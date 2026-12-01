@@ -92,161 +92,6 @@ Submit queries, swap models, view token usage and statistics:
 - *RAG* -- Index local documents and source code; retrieve relevant context via semantic search; inline =@rag(query)= syntax; configurable embedding backend (Ollama =/api/embed= or any OpenAI-compatible =/v1/embeddings= service, e.g. LM Studio)
 - *In-Buffer Replace* -- Stream LLM output directly into the source buffer, replacing the selected region in-place; accept/reject confirmation; inline diff view (=C-c d=) with word-level smerge highlighting; automatic code-fence stripping
 
-* Alternative LLM Feature Comparison Matrix
-
-A cross-cutting view of key features across the major chat clients, to the best of my knowledge, I will try and keep up-to-date, but things are moving quickly!
-
-| Feature                     | [[https://github.com/karthink/gptel][gptel]] | [[https://github.com/xenodium/chatgpt-shell][chatgpt-shell]] | [[https://github.com/s-kostyaev/ellama][ellama]] | [[https://github.com/rksm/org-ai][org-ai]] | [[https://github.com/captainflasmr/ollama-buddy][ollama-buddy]] |
-|-----------------------------+-------+---------------+--------+--------+--------------|
-| Zero-config Ollama          | No    | No            | No     | No     | Yes          |
-| Works in any buffer         | Yes   | Yes           | Yes    | Yes    | Yes          |
-| Dedicated chat buffer       | Yes   | Yes           | Yes    | Yes    | Yes          |
-| Org-mode native output      | Yes   | Yes           | Yes    | Yes    | Yes          |
-| Streaming                   | Yes   | Yes           | Yes    | Yes    | Yes          |
-| Vision / image input        | Yes   | Yes           | Yes    | No     | Yes          |
-| Thinking block support      | Yes   | Yes           | Yes    | No     | Yes          |
-| Tool calling                | Yes   | Yes           | Yes    | No     | Yes          |
-| MCP support                 | Yes   | No            | Yes    | No     | No           |
-| RAG / document indexing     | No    | No            | Yes    | No     | Yes          |
-| Web search integration      | No    | No            | No     | No     | Yes          |
-| In-buffer replace / rewrite | Yes   | No            | Yes    | No     | Yes          |
-| Inline code completion      | No    | No            | No     | No     | Yes          |
-| Session save/load           | Yes   | Yes           | Yes    | Yes    | Yes          |
-| Transient menu              | Yes   | No            | Yes    | No     | Yes          |
-| Prompt history              | No    | Yes           | No     | No     | Yes          |
-| Multi-model comparison      | No    | No            | No     | No     | Yes          |
-| Slash commands              | No    | No            | No     | No     | Yes          |
-| Image generation            | No    | Yes           | No     | Yes    | No           |
-| Speech input/output         | No    | No            | No     | Yes    | No           |
-| Project integration         | No    | No            | No     | No     | Yes          |
-| Ollama Cloud models         | No    | No            | No     | No     | Yes          |
-| Curl backend fallback       | No    | No            | No     | No     | Yes          |
-| MELPA                       | Yes   | Yes           | Yes    | Yes    | Yes          |
-| Emacs requirement           | 27.1  | 28.1          | 28.1   | 27.1   | 29.1         |
-
-* Updates
-
-** What's New (v7.4.2)
-
-Kimi K2.6 cloud model support.
-
-- *Kimi K2.6 Cloud Model* -- Added =kimi-k2.6:cloud= to =ollama-buddy-cloud-models= (appears in =C-c m= with the =☁= indicator).  Moonshot AI's native multimodal agentic model, running on Ollama's cloud (NVIDIA Blackwell hardware) with long-horizon coding, coding-driven design, autonomous execution, and swarm orchestration capabilities.  *Requires a paid Ollama cloud subscription* ([[https://ollama.com/upgrade]]) -- without one, prompts return an authentication error pointing to the upgrade page.  Most other entries in =ollama-buddy-cloud-models= still run on the free tier.
-
-** What's New (v7.4.1)
-
-Response post-processing hook and a thinking-block point-anchor fix.
-
-- *=ollama-buddy-response-post-process-functions=* -- New hook run on the streamed response region just before markdown-to-org conversion.  Each function is called with =(START END)= buffer positions and may edit the region freely.
-- *=ollama-buddy--normalize-numbered-lists=* -- Default hook entry that splits glued numbered-list items of the form =N. [CATEGORY] ...= onto their own lines when dense models (notably cloud gemma) emit them as a single paragraph.  Idempotent on already-clean input.
-- *Thinking-block point anchor fix* -- Fixed the first response token being inserted at the top of the folded thinking block instead of after =*** Response=.  Both the API-style (=message.thinking=) and tag-style (=</think>=) paths now re-anchor to =(point-max)= after =finalize-thinking-block= returns.
-- *Emacs Blog Reviewer prompt* -- New user prompt that reviews an Emacs blog post for grammar and technical accuracy (function/variable names, key bindings, elisp syntax, deprecated APIs, version claims).  One-line-per-issue output format.
-
-** What's New (v7.4.0)
-
-Directory-scale project annotation via structured output.
-
-- *=/annotate-dir=* -- Batch-annotate every source file in a directory.  Each file is attached, sent as its own request, and the returned JSON is auto-applied to =.simply-annotations.el= when the response finishes.  Prefix arg recurses.  Cancel with =/annotate-cancel=.
-- *Context-aware batching* -- Estimated token cost (chars / 4) is checked against the current model's context window; oversized files are skipped.  Configurable via =ollama-buddy-annotate-context-reserve= (default 0.5).
-- *Structured-output skill auto-load* -- The batch installs the =Annotate Project= skill and its =#+FORMAT:= JSON schema before starting, so structured output is guaranteed.  The schema now allows =file=, =defun=, and =line= tags.
-- *=C-c A=* -- New chat-buffer binding for =ollama-buddy-annotate-apply-last-response=.
-- *New cloud models* -- Added =deepseek-v3.2:cloud=, =gemini-3-flash-preview:cloud=, =qwen3-next:80b-cloud=, and =nemotron-3-super:cloud=.
-
-** What's New (v7.3.0)
-
-Direct launch support for external agents.
-
-- *Direct Agent Launch* -- The =/launch= system now supports external tools that are not built-in =ollama launch= integrations.  Registry entries with =:direct t= are invoked as standalone executables in a terminal, bypassing =ollama launch= entirely.  Direct agents only require their own executable on PATH (no =ollama= dependency).
-- *Oh My Pi (omp)* -- Added to the built-in agent registry as the first direct agent.
-- *Flexible Model Passing* -- Direct agents receive =--model MODEL= by default.  The =:model-flag= property lets entries customise or disable model passing.
-- *Detached Terminal Sessions* -- Launched terminals are fully decoupled from Emacs; closing Emacs no longer kills running agent sessions.
-- *Standalone Launch* -- =M-x ollama-buddy-launch-external= (or transient =v=) launches an agent from the current directory without requiring the chat buffer.  In Dired, opens in the displayed directory.
-
-** What's New (v7.2.0)
-
-Small model warning for agent launch.
-
-- *Small Model Launch Warning* -- When launching a local model below 7B parameters via =/launch= or the Model Management =Launch= button, a confirmation warning now explains that coding agents prepend 20,000+ tokens of system prompt to every request, which can cause small models to appear frozen or take many minutes to respond.  Configurable via =ollama-buddy-launch-small-model-threshold= (default 7; set to =nil= to disable).  Cloud models skip the warning.
-
-** What's New (v7.1.4)
-
-Expanded launch agent registry.
-
-- *Full =ollama launch= Agent Registry* -- The built-in agent registry now includes all frontends supported by =ollama launch=: Cline, Droid, OpenCode, OpenClaw, and Pi, in addition to Claude Code and Codex.  Each agent only appears when its executable is found on PATH.
-
-** What's New (v7.1.3)
-
-Fix process-filter crash on cloud usage limit responses.
-
-- *Cloud limit crash fix* -- Sending a prompt to an Ollama cloud model when the session was at 100% used to spam =error in process filter: Wrong type argument: listp, 82= and never surface a real message.  The non-2xx response body's chunked-transfer chunk-size prefix (e.g. =82\r\n{...}=) was being parsed as an integer and crashing =alist-get= downstream.  The streaming filter now strips leading non-={= bytes before parsing and requires the parsed value to be a cons; =handle-http-error= is also defensive against non-alist input.  Cloud usage limits now produce a clean error in the chat buffer.
-
-** What's New (v7.1.2)
-
-GLM 5.1 cloud model support.
-
-- *GLM 5.1 Cloud Model* -- Added =glm-5.1:cloud= to =ollama-buddy-cloud-models= (appears in =C-c m= with the =☁= indicator).  GLM-5.1 is Z.ai's next-generation flagship model for agentic engineering, with significantly stronger coding capabilities and support for tools and thinking.
-
-** What's New (v7.1.1)
-
-Gemma 4 model support.
-
-- *Gemma 4 Cloud Model* -- Added =gemma4:31b-cloud= to =ollama-buddy-cloud-models= (appears in =C-c m= with the =☁= indicator).
-- *Gemma 4 Recommended Models* -- Added =gemma4:e2b=, =gemma4:e4b=, =gemma4:latest= and =gemma4:26b= to the "Efficient & Capable" category shown via =C-c L=.  =gemma4:26b= is a Mixture-of-Experts model with only 4B active parameters, so it runs comfortably on 16GB GPUs (with partial CPU offload) and on Apple Silicon with shared memory.  The dense =gemma4:31b= is still left off the recommended list.
-- *Gemma 4 Vision Support* -- All Gemma 4 variants are registered as vision models, so the =⊙= indicator lights up and image attachment works with them.
-
-** What's New (v7.1.0)
-
-Thinking toggle and Ollama offline detection.
-
-- *Thinking Toggle* -- =/think= slash command (or transient =T=) controls whether reasoning models emit a thinking block.  When disabled, models skip reasoning for faster, cheaper responses.  Header shows =✦= (enabled) or =✧= (disabled).
-
-** What's New (v7.0.0)
-
-Plan mode — structured task planning with org-mode TODO integration.
-
-- *Plan Mode* -- =/plan= activates a planning workflow where the LLM generates structured plans as org-mode =TODO= headings.  Cycle states with =S-<right>= (=TODO= → =DOING= → =DONE= | =SKIP=).  Execute steps with =/plan-next= (one at a time, with full tool calling) or =/plan-all= (all remaining).  =/plan-done= marks a step complete; =/plan-status= shows progress; =/plan-stop= deactivates.
-- *Tool Calling Progress* -- Status line and echo area now show live feedback: =⚒ Preparing write_file…= during streaming, =⚒ Running write_file…= during execution, =⚒ Tools complete= when finished.
-- *Enhanced =write_file= Tool* -- Reports file size and line count in both the echo area and tool results.
-
-** What's New (v6.0.0)
-
-Launch external frontends and comprehensive code quality improvements.
-
-- *=/launch= Slash Command* -- Launch any Ollama model in an external terminal with a frontend tool (e.g. Claude Code).  Runs =ollama launch claude --model MODEL= with auto-detected terminal emulator.  Detects via =$TERMINAL=, =$TERM_PROGRAM=, =xdg-terminal-exec=, or PATH scan.
-- *Launch in Model Management* -- Each model in =C-c M= now has a =Launch= button when frontends are detected.
-- *Welcome Screen Indicator* -- Shows =⚡ launch: claude (via kitty)= when launch frontends are available on PATH.
-- *Code Quality* -- Fixed process/buffer leaks, added =vectorp= guards for API responses, replaced busy-waits, consolidated duplicate code, improved error handling across the package.
-
-** What's New (v5.1.0)
-
-Unguarded tool mode and MiniMax-M2.7 cloud model.
-
-- *Unguarded Mode* -- =/unguarded= slash command (or transient =G=) bypasses ALL safety prompts, letting tools run to completion without interruption.  No confirmation for unsafe tools, no large-result warnings, safe-mode overridden.  Header line turns *red* and shows =☠= as a clear visual warning.
-- *MiniMax-M2.7 Cloud Model* -- Added =minimax-m2.7:cloud= to =ollama-buddy-cloud-models=.
-
-** What's New (v5.0.1)
-
-Auto-scroll toggle for following streaming output.
-
-- *Auto-Scroll Toggle* -- =C-c g= toggles =ollama-buddy-auto-scroll=, jumping to the end of the buffer when enabled.  Header line shows =↓= when active.  Works when toggled mid-stream.
-
-** What's New (v5.0.0)
-
-Tool calling for all providers — OpenAI, Claude, and Gemini API types all support function calling through =ollama-buddy-provider-create=.
-
-- *Tool Calling for External Providers* -- All three API types (OpenAI-compatible, Claude, Gemini) now support tool calling.  Tools are automatically converted from the internal format to each provider's native schema at send time.  This covers OpenAI, DeepSeek, Grok, OpenRouter, Copilot, Codestral, LM Studio, Anthropic Claude, and Google Gemini.
-
-** What's New (v4.2.0)
-
-Tool-augmented search — LLMs can now autonomously search the web and query local documents during tool calling.
-
-- *=web_search= Tool* -- Models can autonomously search the web for current information during tool calling conversations.  Uses the Ollama web search API; returns plain-text results (titles, URLs, snippets) directly as tool context.
-- *=rag_search= Tool* -- Models can autonomously search local RAG indexes for relevant document chunks during tool calling.  Searches all indexes by default, or a specific one by name.
-- *Emacs 29.1 Minimum* -- Org folding now uses the =org-fold= text-property API directly, fixing thinking block folding issues on modern Emacs.
-- *Thinking Fold Robustness* -- =TAB= to peek at a thinking block mid-stream now stays open instead of being immediately re-folded.
-- *Welcome Screen* -- Extra commands under a folded =** More Commands= heading; project path is a clickable dired link.
-- *Model Management* -- Running models listed individually with per-model Unload buttons; =[x]/[ ]= checkbox removed.
-- *=C-c E=* -- Toggle tool auto-execute from the chat buffer.
-
 * Recent Changes
 
 | Version | Summary                                                                                                                                                                                                                   |
@@ -289,6 +134,38 @@ Tool-augmented search — LLMs can now autonomously search the web and query loc
 | *2.8.0* | Initial in-buffer replace mode — stream rewrites directly into the source buffer; =C-c C-c= accept / =C-c C-k= reject.                                                                                                    |
 
 See [[file:CHANGELOG.org]] for full history.
+
+* Alternative LLM Feature Comparison Matrix
+
+A cross-cutting view of key features across the major chat clients, to the best of my knowledge, I will try and keep up-to-date, but things are moving quickly!
+
+| Feature                     | [[https://github.com/karthink/gptel][gptel]] | [[https://github.com/xenodium/chatgpt-shell][chatgpt-shell]] | [[https://github.com/s-kostyaev/ellama][ellama]] | [[https://github.com/rksm/org-ai][org-ai]] | [[https://github.com/captainflasmr/ollama-buddy][ollama-buddy]] |
+|-----------------------------+-------+---------------+--------+--------+--------------|
+| Zero-config Ollama          | No    | No            | No     | No     | Yes          |
+| Works in any buffer         | Yes   | Yes           | Yes    | Yes    | Yes          |
+| Dedicated chat buffer       | Yes   | Yes           | Yes    | Yes    | Yes          |
+| Org-mode native output      | Yes   | Yes           | Yes    | Yes    | Yes          |
+| Streaming                   | Yes   | Yes           | Yes    | Yes    | Yes          |
+| Vision / image input        | Yes   | Yes           | Yes    | No     | Yes          |
+| Thinking block support      | Yes   | Yes           | Yes    | No     | Yes          |
+| Tool calling                | Yes   | Yes           | Yes    | No     | Yes          |
+| MCP support                 | Yes   | No            | Yes    | No     | No           |
+| RAG / document indexing     | No    | No            | Yes    | No     | Yes          |
+| Web search integration      | No    | No            | No     | No     | Yes          |
+| In-buffer replace / rewrite | Yes   | No            | Yes    | No     | Yes          |
+| Inline code completion      | No    | No            | No     | No     | Yes          |
+| Session save/load           | Yes   | Yes           | Yes    | Yes    | Yes          |
+| Transient menu              | Yes   | No            | Yes    | No     | Yes          |
+| Prompt history              | No    | Yes           | No     | No     | Yes          |
+| Multi-model comparison      | No    | No            | No     | No     | Yes          |
+| Slash commands              | No    | No            | No     | No     | Yes          |
+| Image generation            | No    | Yes           | No     | Yes    | No           |
+| Speech input/output         | No    | No            | No     | Yes    | No           |
+| Project integration         | No    | No            | No     | No     | Yes          |
+| Ollama Cloud models         | No    | No            | No     | No     | Yes          |
+| Curl backend fallback       | No    | No            | No     | No     | Yes          |
+| MELPA                       | Yes   | Yes           | Yes    | Yes    | Yes          |
+| Emacs requirement           | 27.1  | 28.1          | 28.1   | 27.1   | 29.1         |
 
 * Installation
 
