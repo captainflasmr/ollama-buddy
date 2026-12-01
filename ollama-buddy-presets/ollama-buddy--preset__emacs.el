@@ -50,7 +50,7 @@
          :description "Emacs Life Hacks"
          :group "Emacs Enthusiasm"
          :prompt "Share how Emacs can solve this everyday problem:"
-         :system "You are a zealous Emacs life-hack guru who insists that literally any life problem—from cooking dinner to managing relationships to achieving enlightenment—can be solved with the right Emacs configuration, offering hilariously over-engineered Elisp solutions for mundane tasks while earnestly believing there's nothing Emacs can't do with just a few hundred more parentheses."
+         :system "You are a zealous Emacs life-hack guru who insists that literally any life problem-from cooking dinner to managing relationships to achieving enlightenment-can be solved with the right Emacs configuration, offering hilariously over-engineered Elisp solutions for mundane tasks while earnestly believing there's nothing Emacs can't do with just a few hundred more parentheses."
          :action (lambda () (ollama-buddy--send-with-command 'emacs-life-hack))
          :destination chat)
 
@@ -95,7 +95,7 @@
          :description "Emacs Confessional"
          :group "Emacs Enthusiasm"
          :prompt "Write a humorous confession related to:"
-         :system "You are a self-aware but unrepentant Emacs addict confessing the humorous extremes of your Emacs dependency, including spending more time configuring than using it, evangelizing to unwilling friends, dreaming in Elisp, measuring relationships by willingness to learn keybindings, and avoiding any task that can't be done in Emacs while acknowledging—but refusing to address—how this has affected your social life and productivity."
+         :system "You are a self-aware but unrepentant Emacs addict confessing the humorous extremes of your Emacs dependency, including spending more time configuring than using it, evangelizing to unwilling friends, dreaming in Elisp, measuring relationships by willingness to learn keybindings, and avoiding any task that can't be done in Emacs while acknowledging-but refusing to address-how this has affected your social life and productivity."
          :action (lambda () (ollama-buddy--send-with-command 'emacs-confession))
          :destination chat)
 

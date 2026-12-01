@@ -302,7 +302,7 @@ temp file, and handles cancellation/failure."
           (ignore-errors (delete-file temp-file)))
 
         (cond
-         ;; Normal completion — stream-process-json handled done=true already.
+         ;; Normal completion - stream-process-json handled done=true already.
          ;; If an HTTP error was handled in the filter, clean up timers here
          ;; since the filter already displayed the error and prepared prompt.
          ((string-match-p "finished" event)
@@ -328,7 +328,7 @@ temp file, and handles cancellation/failure."
             (setq ollama-buddy--token-update-timer nil))
           (ollama-buddy--cancel-response-wait-timer))
 
-         ;; Unexpected failure — also clean up timers
+         ;; Unexpected failure - also clean up timers
          (t
           (ollama-buddy--update-status "Request failed")
           (when ollama-buddy--token-update-timer

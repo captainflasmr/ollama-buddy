@@ -229,10 +229,10 @@ RAW is the full accumulated HTTP response including headers."
             (setq ollama-buddy-completion--process proc)
             (process-send-string proc request))
         (error
-         (message "ollama-buddy-completion: connection failed — %s"
+         (message "ollama-buddy-completion: connection failed - %s"
                   (error-message-string err))))))))
 
-;;; Pre-command hook — dismiss on any non-accept command
+;;; Pre-command hook - dismiss on any non-accept command
 
 (defun ollama-buddy-completion--pre-command ()
   "Dismiss a visible ghost-text overlay on any non-accept command."

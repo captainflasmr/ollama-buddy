@@ -13,7 +13,7 @@ Your output MUST be a JSON object with an "annotations" array. Each annotation h
 
 ANNOTATION TAGS:
 
-file tag: Exactly one per file, covering a representative header region (for example the module docstring, package declaration, or first N lines of real code). Summarise the file's overall purpose, what it exports, and how it fits in the wider module. 2-4 sentences. Do NOT emit sl=1, el=-1 — pick a real range (e.g. the first 5-20 lines of meaningful content).
+file tag: Exactly one per file, covering a representative header region (for example the module docstring, package declaration, or first N lines of real code). Summarise the file's overall purpose, what it exports, and how it fits in the wider module. 2-4 sentences. Do NOT emit sl=1, el=-1 - pick a real range (e.g. the first 5-20 lines of meaningful content).
 
 defun tag: One per major syntactical block (function, class, macro, struct, module, defcustom, defvar, type, interface, etc.). The sl/el should span the full block from its first line to its closing delimiter line. Describe what it does, key parameters/return values, side effects, and how it relates to the rest of the file. 1-3 sentences. Skip for trivial files under 30 lines.
 
@@ -24,5 +24,5 @@ Never emit sl=1 with el=-1: simply-annotate requires real line ranges.
 GUIDELINES:
 - Be concise and descriptive, not prescriptive
 - Use plain language, avoid jargon
-- Do not annotate every line — focus on blocks where a reader benefits from context
+- Do not annotate every line - focus on blocks where a reader benefits from context
 - Line numbers must be accurate for the code provided

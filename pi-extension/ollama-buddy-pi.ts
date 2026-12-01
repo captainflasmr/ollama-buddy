@@ -1,4 +1,4 @@
-/// ollama-buddy-pi.ts — pi-coding-agent extension
+/// ollama-buddy-pi.ts - pi-coding-agent extension
 ///
 /// Bridges ollama-buddy assets (user prompts / skills) into pi-mono and adds
 /// context-aware tooling inspired by ollama-buddy's safety model.
@@ -26,9 +26,9 @@ const USER_PROMPTS_DIR = join(REPO_ROOT, "ollama-buddy-user-prompts");
 /**
  * Tiered tool safety (inspired by ollama-buddy's tool calling model):
  *
- * SAFE_TOOLS      — read-only, always auto-approved silently
- * STANDARD_TOOLS  — write operations, auto-approved but logged
- * Everything else — always prompts for confirmation (e.g. bash, eval)
+ * SAFE_TOOLS      - read-only, always auto-approved silently
+ * STANDARD_TOOLS  - write operations, auto-approved but logged
+ * Everything else - always prompts for confirmation (e.g. bash, eval)
  */
 const SAFE_TOOLS = new Set(["read", "list_directory", "search_files", "glob"]);
 const STANDARD_TOOLS = new Set(["write", "edit", "bash"]);
@@ -73,7 +73,7 @@ function trimToolOutput(output: string, toolName?: string): string {
 
     return (
         head +
-        `\n\n[... ${dropped} characters trimmed — keeping ${isBash ? "more tail (errors)" : "even split"} ...]\n\n` +
+        `\n\n[... ${dropped} characters trimmed - keeping ${isBash ? "more tail (errors)" : "even split"} ...]\n\n` +
         tail
     );
 }
@@ -155,7 +155,7 @@ export default function (pi: ExtensionAPI) {
             return;
         }
 
-        // Dangerous tool — always confirm
+        // Dangerous tool - always confirm
         const ok = await ctx.ui.confirm(
             `Allow tool: ${event.toolName}`,
             `The model wants to call "${event.toolName}". Approve?`
@@ -225,7 +225,7 @@ export default function (pi: ExtensionAPI) {
 
         if (pct >= 90) {
             ctx.ui.notify(
-                `Context at ${pct.toFixed(0)}% — consider /compact or starting a new session`,
+                `Context at ${pct.toFixed(0)}% - consider /compact or starting a new session`,
                 "warning"
             );
         } else if (pct >= 80) {

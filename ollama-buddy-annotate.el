@@ -111,7 +111,7 @@ TAG is a string like \"file\", \"defun\", or \"line\"."
   "Convert ANNOTATIONS for FILEPATH into the simply-annotate on-disk format.
 Each input annotation is an alist with keys sl, el, text, and (new) tag
 or (legacy) level.  Output entries are alists with start, end, text,
-text-hash, and text-context — matching `simply-annotate--serialize-annotations'."
+text-hash, and text-context - matching `simply-annotate--serialize-annotations'."
   (if (not (file-exists-p filepath))
       (progn
         (message "WARNING: File not found, skipping: %s" filepath)
@@ -427,12 +427,12 @@ Skips files that exceed the model's context budget."
           (ignore-errors
             (setq ollama-buddy--current-attachments nil))
           ;; Suppress the "file type may not be well-supported" y-or-n-p
-          ;; prompt during batch runs — the user has already confirmed the
+          ;; prompt during batch runs - the user has already confirmed the
           ;; whole batch.
           (cl-letf (((symbol-function 'y-or-n-p) (lambda (&rest _) t)))
             (ollama-buddy-attach-file next))
           (ollama-buddy--update-status
-           (format "%s — %s"
+           (format "%s - %s"
                    (ollama-buddy-annotate--progress-label)
                    (file-name-nondirectory next)))
           (ollama-buddy--send
@@ -551,7 +551,7 @@ whose estimated token cost exceeds the model context budget are skipped."
               (cl-incf errors))
             (when (and level (not (memq level '(file defun line))))
               (cl-incf errors))))))
-    (message "Validation: %d files, %d annotations, %d errors, %d warnings — %s"
+    (message "Validation: %d files, %d annotations, %d errors, %d warnings - %s"
              (length db) total errors warnings
              (if (zerop errors) "OK" "FAIL"))))
 

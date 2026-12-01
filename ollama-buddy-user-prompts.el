@@ -261,7 +261,7 @@ Returns the parsed JSON value (string or alist), or nil if not present."
           (org-back-to-heading t)
         (error (user-error "Point is not under a heading")))
       (when (= (org-outline-level) 1)
-        (user-error "Point is on a category heading — move to a prompt heading"))
+        (user-error "Point is on a category heading - move to a prompt heading"))
       (let* ((title (org-get-heading t t t t))
              (prompt (cl-find title prompts :test #'string= :key (lambda (p) (plist-get p :title)))))
         (unless prompt

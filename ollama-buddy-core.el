@@ -552,7 +552,7 @@ These are the only parameters that will be sent to Ollama."
      :description "Describe code"
      :group "Custom"
      :prompt "Describe the following code, returning only the description with no preamble:"
-     :system "You are a technical documentation specialist. Return ONLY the description — no introductory phrase, no preamble. Provide a high-level summary covering main components, control flow, notable patterns, and any complex parts explained in accessible language."
+     :system "You are a technical documentation specialist. Return ONLY the description - no introductory phrase, no preamble. Provide a high-level summary covering main components, control flow, notable patterns, and any complex parts explained in accessible language."
      :action (lambda () (ollama-buddy--send-with-command 'describe-code))
      :destination chat)
 
@@ -1121,7 +1121,7 @@ When empty, `ollama-buddy-web-search-api-key' is used as a fallback."
     ("urxvt"          . "-e")
     ("xterm"          . "-e"))
   "Alist of (TERMINAL . FLAG) candidates for auto-detection.
-Ordered by preference — modern GPU-accelerated terminals first.")
+Ordered by preference - modern GPU-accelerated terminals first.")
 
 (defun ollama-buddy--detect-terminal ()
   "Detect an available terminal emulator.
@@ -1134,12 +1134,12 @@ Returns (TERMINAL . FLAG) or nil if none found."
   (let ((env-terminal (getenv "TERMINAL"))
         (term-program (getenv "TERM_PROGRAM")))
     (cond
-     ;; $TERMINAL — look up its flag, or default to -e
+     ;; $TERMINAL - look up its flag, or default to -e
      ((and env-terminal (executable-find env-terminal))
       (let ((known (assoc (file-name-nondirectory env-terminal)
                           ollama-buddy--terminal-candidates)))
         (if known known (cons env-terminal "-e"))))
-     ;; $TERM_PROGRAM — usually the bare name (e.g. "kitty", "WezTerm")
+     ;; $TERM_PROGRAM - usually the bare name (e.g. "kitty", "WezTerm")
      ((and term-program
            (let ((name (downcase term-program)))
              (cl-find-if (lambda (entry)
@@ -1255,21 +1255,6 @@ Direct agents only require their own executable."
             (or (plist-get agent :direct) ollama-available)))
      (ollama-buddy--get-agent-registry))))
 
-(defun ollama-buddy--format-launch-summary ()
-  "Build a launch-tools summary string for the intro screen.
-Returns a formatted string or nil if no agents are available."
-  (let ((agents (ollama-buddy--detect-available-agents))
-        (terminal (or ollama-buddy-launch-terminal
-                      (car (ollama-buddy--detect-terminal)))))
-    (when (and agents terminal)
-      (format "⚡ /launch: %s (via %s)"
-              (mapconcat (lambda (a)
-                           (if (plist-get a :direct)
-                               (format "%s*" (plist-get a :name))
-                             (plist-get a :name)))
-                         agents ", ")
-              terminal))))
-
 (defvar ollama-buddy-current-session-name nil
   "The name of the currently loaded session.")
 
@@ -1313,7 +1298,7 @@ For remote models keys are the full prefixed name with fields:
   "Alist mapping model prefix string to provider display name.")
 
 (defvar ollama-buddy--context-window-table
-  '(;; OpenAI — longer/more-specific prefixes must come before shorter ones
+  '(;; OpenAI - longer/more-specific prefixes must come before shorter ones
     ("gpt-4.1-mini"         . 1047576)
     ("gpt-4.1-nano"         . 1047576)
     ("gpt-4.1"              . 1047576)
@@ -1328,7 +1313,7 @@ For remote models keys are the full prefixed name with fields:
     ("o3-mini"              . 200000)
     ("o3"                   . 200000)
     ("o4-mini"              . 200000)
-    ;; Anthropic Claude — newer naming (no "3-") first, then legacy
+    ;; Anthropic Claude - newer naming (no "3-") first, then legacy
     ("claude-opus-4"        . 200000)
     ("claude-sonnet-4"      . 200000)
     ("claude-haiku-4"       . 200000)
@@ -1640,7 +1625,7 @@ the next model in the sequence is tried.  Set to nil to disable."
          (backend (ollama-buddy--get-effective-backend)))
     (if (and ollama-buddy-airplane-mode
              (ollama-buddy--internet-model-p model))
-        (message "✈ Airplane mode is active — %s requires internet access" model)
+        (message "✈ Airplane mode is active - %s requires internet access" model)
       (cond
        ((eq backend 'curl)
         (ollama-buddy-curl--send prompt specified-model tool-continuation-p))
@@ -2009,7 +1994,7 @@ Returns the size from `ollama-buddy-fallback-context-sizes' or 4096 as default."
           (when (and (not fallback-size)
                      (string-match-p (car entry) model))
             (setq fallback-size (cdr entry)))))
-      ;; Cloud/internet models have large context windows — use 128K as default.
+      ;; Cloud/internet models have large context windows - use 128K as default.
       ;; Local models fall back to the conservative 4096.
       (or fallback-size
           (if (ollama-buddy--internet-model-p model) 131072 4096)))))
@@ -2099,7 +2084,7 @@ PROMPT, SPECIFIED-MODEL and TOOL-CONTINUATION-P are passed through."
           (funcall handler prompt model))
       (funcall orig-fun prompt specified-model tool-continuation-p))))
 
-;; Apply the advice to ollama-buddy--send (idempotent — safe to reload)
+;; Apply the advice to ollama-buddy--send (idempotent - safe to reload)
 (unless (advice-member-p #'ollama-buddy--dispatch-to-handler 'ollama-buddy--send)
   (advice-add 'ollama-buddy--send :around #'ollama-buddy--dispatch-to-handler))
 
@@ -2233,20 +2218,15 @@ Each element is a plist with :name, :authenticated, and :enabled."
        providers
        " | "))))
 
-;;; Tips
+;;; Welcome screen
 
-(require 'ollama-buddy-tips)
-
-(defcustom ollama-buddy-show-tips t
-  "When non-nil, display a random tip in the welcome screen."
-  :type 'boolean
+(defcustom ollama-buddy-welcome-logo-size 80
+  "Pixel width of the logo shown on the chat welcome screen.
+Set to nil to hide the logo.  The logo is only displayed in
+graphical Emacs frames."
+  :type '(choice (integer :tag "Pixel width")
+                 (const :tag "Hide logo" nil))
   :group 'ollama-buddy)
-
-(defun ollama-buddy--get-random-tip ()
-  "Return a random tip string from `ollama-buddy-tips'.
-Returns nil when `ollama-buddy-show-tips' is nil or the list is empty."
-  (when (and ollama-buddy-show-tips ollama-buddy-tips)
-    (nth (random (length ollama-buddy-tips)) ollama-buddy-tips)))
 
 (defun ollama-buddy--create-logo-image (&optional size)
   "Return a propertized string displaying the Ollama Buddy SVG logo.
@@ -2421,152 +2401,137 @@ SIZE is the pixel width (default 80).  Returns nil in terminal Emacs."
       (dom-append-child svg grp)
       (propertize " " 'display (svg-image svg :ascent 'center :scale 1.0)))))
 
+(defconst ollama-buddy--welcome-menu-hint
+  "Press *?* for the full transient menu - all commands are grouped there."
+  "Hint pointing users at the transient menu on the welcome screen.")
+
+(defun ollama-buddy--provider-summary-entry (entry)
+  "Parse provider summary ENTRY into (NAME . COUNT).
+ENTRY has the form \"a: OpenAI (9)\"."
+  (when (string-match "\\`[^ ]+ \\(.+\\) (\\([0-9]+\\))\\'" entry)
+    (cons (match-string 1 entry)
+          (string-to-number (match-string 2 entry)))))
+
 (defun ollama-buddy--format-provider-summary ()
-  "Build the provider summary string for the intro screen.
-Returns a formatted string with provider names and model counts
-in two-column layout, or nil if no providers are active."
+  "Build a compact provider summary for the intro screen.
+Returns a one-line string such as \"Providers: Ollama 18 · Claude 9\",
+or nil when no external providers are loaded.  Providers with no
+models are omitted."
   (ollama-buddy--ensure-cloud-models)
-  (let* ((external-providers (ollama-buddy--get-enabled-external-providers))
-         (ollama-count (length (or ollama-buddy--models-cache
-                                   (ollama-buddy--get-models))))
-         (cloud-count (length ollama-buddy-cloud-models))
-         (use-prefixes (ollama-buddy--should-use-marker-prefix))
-         (parts nil))
-    ;; Only show "o: Ollama" with prefix when external providers are loaded
-    (when (and (> ollama-count 0) use-prefixes)
-      (push (format "o: Ollama (%d)" ollama-count) parts))
+  (let ((external-providers (ollama-buddy--get-enabled-external-providers)))
     (when external-providers
-      (setq parts (nconc (nreverse parts) external-providers)
-            parts (nreverse parts)))
-    ;; Only show "u: Cloud" with prefix when external providers are loaded
-    (when (and (> cloud-count 0) use-prefixes)
-      (push (format "u: Cloud (%d)" cloud-count) parts))
-    (setq parts (nreverse parts))
-    (when parts
-      (let* ((items parts)
-             (col-width 24)
-             (lines nil))
-        (while items
-          (let ((left (pop items))
-                (right (pop items)))
-            (push (if right
-                      (format (format "%%-%ds %%s" col-width) left right)
-                    left)
-                  lines)))
-        (mapconcat #'identity (nreverse lines) "\n")))))
+      (let ((ollama-count (length (or ollama-buddy--models-cache
+                                        (ollama-buddy--get-models))))
+            (cloud-count (length ollama-buddy-cloud-models))
+            (parts nil))
+        (when (> ollama-count 0)
+          (push (format "Ollama %d" ollama-count) parts))
+        (dolist (entry external-providers)
+          (let ((parsed (ollama-buddy--provider-summary-entry entry)))
+            (when (and parsed (> (cdr parsed) 0))
+              (push (format "%s %d" (car parsed) (cdr parsed)) parts))))
+        (when (> cloud-count 0)
+          (push (format "Cloud %d" cloud-count) parts))
+        (when parts
+          (concat "Providers: "
+                  (mapconcat #'identity (nreverse parts) " · ")))))))
 
 (defun ollama-buddy--refresh-intro-provider-summary ()
-  "Update the provider summary section in the chat buffer intro.
+  "Update the provider summary line in the chat buffer intro.
 Called after async model fetches complete so counts are accurate."
   (when-let ((buf (get-buffer ollama-buddy--chat-buffer)))
     (with-current-buffer buf
       (save-excursion
         (goto-char (point-min))
-        ;; The provider summary sits between the intro content and the
-        ;; command list.  Find the command list anchor.
-        (when (re-search-forward "^- /Ask me anything!/" nil t)
-          (beginning-of-line)
-          (let ((commands-start (point))
-                (inhibit-read-only t)
-                ;; Find start of existing provider summary (lines matching
-                ;; "X: Provider (N)" pattern) above the commands
-                (summary-start nil)
-                (summary-end nil))
-            ;; Search backwards for the provider summary block
-            (save-excursion
-              (forward-line -1)
-              ;; Skip blank lines and launch summary between provider
-              ;; summary and commands
-              (while (and (not (bobp))
-                          (or (looking-at-p "^\\s-*$")
-                              (looking-at-p "^⚡")))
+        (let ((inhibit-read-only t)
+              (new-summary (ollama-buddy--format-provider-summary)))
+          (if (re-search-forward "^Providers: .*$" nil t)
+              ;; Replace (or remove) the existing summary line.
+              (let ((start (line-beginning-position))
+                    (end (line-end-position)))
+                (if new-summary
+                    (progn
+                      (goto-char start)
+                      (delete-region start (min (1+ end) (point-max)))
+                      (insert (propertize new-summary 'face '(:inherit bold))
+                              "\n"))
+                  (delete-region start (min (1+ end) (point-max)))))
+            ;; No summary yet: insert one above the menu hint.
+            (when (and new-summary
+                       (progn
+                         (goto-char (point-min))
+                         (search-forward ollama-buddy--welcome-menu-hint
+                                         nil t)))
+              (beginning-of-line)
+              ;; Sit directly under the context lines, before the blank
+              ;; line that separates the intro from the menu hint.
+              (when (save-excursion
+                      (forward-line -1)
+                      (looking-at-p "^\\s-*$"))
                 (forward-line -1))
-              ;; Now check if we're on a provider summary line
-              (when (looking-at-p "^[a-z]: .+ ([0-9]+)")
-                (setq summary-end (line-end-position))
-                (setq summary-start (line-beginning-position))
-                ;; Walk back to find the start of the summary block
-                (while (and (not (bobp))
-                            (save-excursion
-                              (forward-line -1)
-                              (looking-at-p "^[a-z]: .+ ([0-9]+)")))
-                  (forward-line -1)
-                  (setq summary-start (line-beginning-position)))))
-            (let ((new-summary (ollama-buddy--format-provider-summary)))
-              (cond
-               ;; Update existing summary
-               ((and summary-start summary-end new-summary)
-                (let ((new-text (propertize new-summary 'face '(:inherit bold))))
-                  (goto-char summary-start)
-                  (delete-region summary-start (+ summary-end 1)) ; include trailing newline
-                  (insert new-text "\n")))
-               ;; Insert new summary (none existed before)
-               ((and (not summary-start) new-summary)
-                (goto-char commands-start)
-                (let ((new-text (propertize new-summary 'face '(:inherit bold))))
-                  (insert new-text "\n\n")))))))))))
+              (insert (propertize new-summary 'face '(:inherit bold))
+                      "\n"))))))))
+
+(defun ollama-buddy--package-version ()
+  "Return the ollama-buddy version string, or \"dev\" if unknown."
+  (or (let* ((lib (locate-library "ollama-buddy"))
+             (source (cond
+                      ((null lib) nil)
+                      ((string-match-p "\\.elc\\'" lib)
+                       (concat (file-name-sans-extension lib) ".el"))
+                      (t lib))))
+        (when (and source (file-readable-p source))
+          (with-temp-buffer
+            (insert-file-contents source)
+            (goto-char (point-min))
+            (when (re-search-forward "^;; Version: \\([^ \t\n]+\\)" nil t)
+              (match-string 1)))))
+      (and (fboundp 'package-get-version)
+           (ignore-errors (package-get-version)))
+      "dev"))
 
 (defun ollama-buddy--create-intro-message ()
-  "Create minimal welcome message with essential commands in org format."
+  "Create a compact welcome message with essential commands in Org format."
   (setq-local org-hide-emphasis-markers t)
   (setq-local org-hide-leading-stars t)
   (let* ((provider-summary (ollama-buddy--format-provider-summary))
-         (launch-summary (ollama-buddy--format-launch-summary))
          (project-root (when (and (featurep 'ollama-buddy-project)
                                   (fboundp 'ollama-buddy-project-current-root))
                          (ollama-buddy-project-current-root)))
          (project-info (when project-root
                          (ollama-buddy-project-get-status-string)))
+         (init-hint (when (and project-root
+                               (not (file-exists-p
+                                     (expand-file-name
+                                      ollama-buddy-project-summary-file
+                                      project-root))))
+                      "Type =/init= to generate a project summary"))
+         (context-line (mapconcat #'identity
+                                  (delq nil (list project-info init-hint))
+                                  " · "))
          (message-text
           (concat
            (when (= (buffer-size) 0)
-             (concat "#+TITLE: Ollama Buddy Chat"))
-           "\n\n* Ollama Buddy [v7.6.0]\n"
-           (if-let ((logo (ollama-buddy--create-logo-image 140)))
-               (concat logo "\n")
-             (concat
-              "#+begin_example\n"
-              "┌───────────────────────────────────┐\n"
-              "│  O L L A M A   B U D D Y          │\n"
-              "└───────────────────────────────────┘\n"
-              "#+end_example\n\n"))
-           (when-let ((tip (ollama-buddy--get-random-tip)))
-             (concat tip "\n\n"))
-           (if project-info (concat project-info "\n") "")
-           (when (and project-root
-                      (not (file-exists-p
-                            (expand-file-name
-                             ollama-buddy-project-summary-file
-                             project-root))))
-             "\nHint: Type =/init= to generate a project summary — it will be auto-loaded as context in future sessions.\n")
-           (when project-root "\n")
+             "#+TITLE: Ollama Buddy Chat")
+           "\n\n* Ollama Buddy [v" (ollama-buddy--package-version) "]\n"
            (when (not (ollama-buddy--check-status))
-             "** *THERE IS NO OLLAMA RUNNING*\n
-please run =ollama serve=\n\n")
+             "⚠ Ollama is not running - start it with =ollama serve=\n")
+           (if-let ((logo (when ollama-buddy-welcome-logo-size
+                            (ollama-buddy--create-logo-image
+                             ollama-buddy-welcome-logo-size))))
+               (concat logo "\n")
+             "")
+           (when (not (string-empty-p context-line))
+             (concat context-line "\n"))
            (when provider-summary
-             (concat provider-summary "\n\n"))
-           (when launch-summary
-             (concat launch-summary "\n\n"))
-           "- /Ask me anything!/       *C-c C-c* OR *C-c RET*
-- /Main transient menu/    *C-c O*
-- /Select model/           *C-c m*
-- /Pull new model/         *C-c l*
-** More Commands
-- /Browse prompt history/  *M-p/n/r*
-- /Manage models/          *C-c M*
-- /Recommended models/     *C-c L*
-- /Load session/           *C-c f*
-- /Save session/           *C-c s*
-- /In-buffer replace/      *C-c W*
-- /Toggle airplane mode/   *C-c !*
-- /Slash commands/         */*
-- /ollama-buddy Manual/    *C-c ?*"
+             (concat provider-summary "\n"))
+           "\n"
+           ollama-buddy--welcome-menu-hint
            (when (or (not (file-directory-p ollama-buddy-roles-directory))
                      (and (boundp 'ollama-buddy-user-prompts-directory)
                           (not (file-directory-p
                                 (symbol-value 'ollama-buddy-user-prompts-directory)))))
-             "\n\nPresets/prompts not installed. Use *C-c O* → *I* to install extras for the full experience.")
-           )))
+             "\n\nPresets/prompts not installed. Use *?* → *I* to install extras for the full experience."))))
     (add-face-text-property 0 (length message-text) '(:inherit bold) nil message-text)
     message-text))
 
@@ -2941,7 +2906,7 @@ will sit under a *** Response sub-heading."
           ;; Fix common encoding issues
           (goto-char (point-min))
           (while (re-search-forward "â€" nil t)
-            (replace-match "—"))
+            (replace-match "-"))
 
           ;; Restore inline code as =code=
           (dolist (item inline-codes)
@@ -3084,7 +3049,7 @@ When SYSTEM-PROMPT is non-nil, mark as a system prompt."
                  ;; Invalidate status cache so next check re-probes
                  (setq ollama-buddy--last-status-check nil
                        ollama-buddy--status-cache nil)
-                 (message "Ollama server is not running (%s:%d) — start it with `ollama serve'"
+                 (message "Ollama server is not running (%s:%d) - start it with `ollama serve'"
                           ollama-buddy-host ollama-buddy-port))
              (message "Ollama request error (%s): %s" endpoint msg)))
          nil)))))
@@ -3132,7 +3097,7 @@ When complete, CALLBACK is called with the status response and result."
            (fboundp 'ollama-buddy-curl--test-connection))
       (ollama-buddy-curl--test-connection))
      (t
-      ;; Use a direct TCP connection test — more reliable than
+      ;; Use a direct TCP connection test - more reliable than
       ;; url-retrieve-synchronously which can return a buffer even on
       ;; connection refused without signaling an error.
       (condition-case nil
@@ -3316,7 +3281,7 @@ is disabled, preventing any internet access from this package."
   (when (fboundp 'ollama-buddy--update-status)
     (ollama-buddy--update-status (or (bound-and-true-p ollama-buddy--status) "")))
   (message "Airplane mode %s"
-           (if ollama-buddy-airplane-mode "enabled ✈ — local Ollama only" "disabled")))
+           (if ollama-buddy-airplane-mode "enabled ✈ - local Ollama only" "disabled")))
 
 (defun ollama-buddy-toggle-in-buffer-replace ()
   "Toggle in-buffer replacement mode on/off.
@@ -3413,7 +3378,7 @@ Inserts the error into the chat buffer, updates cloud auth status
 if needed, and prepares the prompt area.  Returns the status string
 for `ollama-buddy--update-status'.
 
-ERROR-JSON may be any Lisp value — when it isn't an alist (e.g. the
+ERROR-JSON may be any Lisp value - when it isn't an alist (e.g. the
 body parsed as a bare integer or string because of chunked-transfer
 prefixes), fall back to a generic message instead of crashing on
 `alist-get'."
@@ -3673,7 +3638,7 @@ Returns a propertized string with the SVG image."
                    ("#00BCD4" . ,rag-tok)
                    ("#F44336" . ,prompt-tok)
                    ("#E0E0E0" . ,free-tok))))
-            ;; No breakdown available — single filled/empty bar
+            ;; No breakdown available - single filled/empty bar
             `(("#4CAF50" . ,total-tokens)
               ("#E0E0E0" . ,free-tok))))
          (total (max 1 max-size))

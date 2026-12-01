@@ -1,4 +1,4 @@
-#+title: In-Buffer Replace — Manual Test Samples
+#+title: In-Buffer Replace - Manual Test Samples
 #+author: James Dyer
 #+email: captainflasmr@gmail.com
 #+language: en
@@ -24,7 +24,7 @@ Tip: use =C-c C-k= at any point during streaming to cancel and restore the origi
 
 Select the function body between the markers and invoke Refactor Code.
 
-** Sample 1 — Elisp: poor names, no docstring, repetition
+** Sample 1 - Elisp: poor names, no docstring, repetition
 
 #+begin_src emacs-lisp
 (defun do-stuff (x y z)
@@ -43,7 +43,7 @@ Select the function body between the markers and invoke Refactor Code.
     (+ a b c)))
 #+end_src
 
-** Sample 2 — Elisp: imperative loop, no error handling
+** Sample 2 - Elisp: imperative loop, no error handling
 
 #+begin_src emacs-lisp
 (defun count-words-in-file (f)
@@ -57,7 +57,7 @@ Select the function body between the markers and invoke Refactor Code.
     count))
 #+end_src
 
-** Sample 3 — Python: duplicated logic, magic numbers
+** Sample 3 - Python: duplicated logic, magic numbers
 
 #+begin_src python
 def calculate_bmi(weight_kg, height_cm):
@@ -78,7 +78,7 @@ def calculate_bmi(weight_kg, height_cm):
 
 Select the function and invoke Describe Code.
 
-** Sample 1 — Elisp: marker-based streaming insert
+** Sample 1 - Elisp: marker-based streaming insert
 
 #+begin_src emacs-lisp
 (defun ollama-buddy--rewrite-insert-content (content)
@@ -104,7 +104,7 @@ Select the function and invoke Describe Code.
                                    ollama-buddy-rewrite t))))))))
 #+end_src
 
-** Sample 2 — Python: recursive descent parser fragment
+** Sample 2 - Python: recursive descent parser fragment
 
 #+begin_src python
 def parse_expr(tokens, pos):
@@ -130,7 +130,7 @@ def parse_term(tokens, pos):
 
 Select a single word and invoke Dictionary Lookup.
 
-** Samples — select one word at a time
+** Samples - select one word at a time
 
 ephemeral
 
@@ -148,7 +148,7 @@ obstreperous
 
 Select a single word and invoke Word Synonym.
 
-** Samples — select one word at a time
+** Samples - select one word at a time
 
 happy
 
@@ -166,15 +166,15 @@ beautiful
 
 Select the paragraph and invoke Proofread Text.
 
-** Sample 1 — General prose with mixed errors
+** Sample 1 - General prose with mixed errors
 
 The ollama-buddy package provide a convinient way to intergrate local large language models in to your emacs workflow.  It support both local ollama models and sevral remote providers, like OpenAI Claude and gemini.  User can attach files, search the web, and mange there conversation history all from whithin a single coherant interface.  The package are designed to be lightwieght and require no external dependancies beyond emacs itself.
 
-** Sample 2 — Technical writing with punctuation and style issues
+** Sample 2 - Technical writing with punctuation and style issues
 
 In-buffer replace mode, is activated by pressing W in the transient menu it allows commands that operate on selected regions, to stream their response back in to the source buffer.  The original text are preserved in memory so if you decide you dont want the rewrite, pressing C-c C-k will discard the streamed content and restore what was their before.  This make it possible to refactor code, proofread prose, or lookup definitions without ever leaving the file your currently editing.
 
-** Sample 3 — Code comment with errors
+** Sample 3 - Code comment with errors
 
 ;; This function calculates the total price including tax.
 ;; It take a base price and a tax rate as it's arguements and

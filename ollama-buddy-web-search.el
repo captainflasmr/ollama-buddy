@@ -287,7 +287,7 @@ Delegates to the canonical implementation in ollama-buddy-core.")
   "Fetch web search results for QUERY asynchronously.
 CALLBACK is called with (success results-or-error)."
   (if (bound-and-true-p ollama-buddy-airplane-mode)
-      (message "✈ Airplane mode is active — web search is disabled")
+      (message "✈ Airplane mode is active - web search is disabled")
     (when (ollama-buddy-web-search--verify-api-key)
     (let* ((url-request-method "POST")
            (url-request-extra-headers
@@ -330,7 +330,7 @@ CALLBACK is called with (success results-or-error)."
   "Fetch web search results for QUERY synchronously.
 Returns (success . results-or-error)."
   (if (bound-and-true-p ollama-buddy-airplane-mode)
-      (message "✈ Airplane mode is active — web search is disabled")
+      (message "✈ Airplane mode is active - web search is disabled")
     (when (ollama-buddy-web-search--verify-api-key)
       (let* ((url-request-method "POST")
              (url-request-extra-headers
@@ -587,7 +587,7 @@ Calls CALLBACK (no args) when done."
            (funcall callback))
        (let ((limited-results (seq-take result ollama-buddy-web-search-max-results)))
          (if (eq ollama-buddy-web-search-content-source 'api)
-             ;; API content — no URL fetching needed
+             ;; API content - no URL fetching needed
              (progn
                (ollama-buddy-web-search--inline-attach-results
                 limited-results query nil)

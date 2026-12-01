@@ -1,6 +1,6 @@
 ;; alternative-llm-configs.el
 ;;
-;; Standalone configurations for gptel and ellama — two alternative Emacs LLM
+;; Standalone configurations for gptel and ellama - two alternative Emacs LLM
 ;; packages for testing against ollama-buddy functionality.  Provided as a
 ;; reference/comparison file; eval the blocks you want rather than loading
 ;; from init.el.
@@ -523,7 +523,7 @@ clarity. Return only the corrected text."))
 ;;; ellama
 ;;; ============================================================
 ;;
-;; More command-oriented than gptel — similar to ollama-buddy's custom menu
+;; More command-oriented than gptel - similar to ollama-buddy's custom menu
 ;; actions.  Built on llm.el which provides a unified backend abstraction.
 ;;
 ;; ellama feature mapping:
@@ -558,7 +558,7 @@ clarity. Return only the corrected text."))
            :chat-model "tinyllama:1.1b"
            :embedding-model "nomic-embed-text:latest"))
 
-  ;; --- Named providers — switch with M-x ellama-change-provider ---
+  ;; --- Named providers - switch with M-x ellama-change-provider ---
   (setopt ellama-providers
           `(("tinyllama"
              . ,(make-llm-ollama :chat-model "tinyllama:1.1b"))

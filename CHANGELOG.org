@@ -66,7 +66,7 @@ Fix =void-function ollama-buddy--open-chat= when the chat is opened from the rol
 
 ** <2026-06-22 Mon> *7.6.0*
 
-Dynamic cloud model discovery — the static =ollama-buddy-cloud-models= list is replaced with automatic fetching from ollama.com.
+Dynamic cloud model discovery - the static =ollama-buddy-cloud-models= list is replaced with automatic fetching from ollama.com.
 
 *** Features
 
@@ -127,7 +127,7 @@ OpenCode Go subscription integration.
 *** Features
 
 - *OpenCode Go provider* -- New =ollama-buddy-opencode.el= integrating the OpenCode Go flat-rate subscription ([[https://opencode.ai/docs/go]]).  All 14 models register under a single prefix (=n:=) with one API key shared via =auth-source=, and the usage budget ($12 / 5h, $30 / week, $60 / month) is shared across the whole subscription.  Per-model dispatch routes the OpenAI-shape models (GLM-5.x, Kimi K2.x, MiMo-V2.x, Qwen3.x) through =/chat/completions= and the Anthropic-shape models (DeepSeek V4, MiniMax M2.x) through =/messages=.  Note: this is the flat-rate Go subscription, distinct from OpenCode's pay-as-you-go Zen API.
-- *Per-model api-type/endpoint dispatch* -- =ollama-buddy-provider-create= now accepts a function =(MODEL) -> value= for both =:api-type= and =:endpoint=, in addition to the existing static forms.  This lets a single provider entry route different models to different API shapes / URLs while sharing one prefix, one API key, and one usage budget — the building block behind the OpenCode Go integration.  All eight existing providers continue to use the static form unchanged.
+- *Per-model api-type/endpoint dispatch* -- =ollama-buddy-provider-create= now accepts a function =(MODEL) -> value= for both =:api-type= and =:endpoint=, in addition to the existing static forms.  This lets a single provider entry route different models to different API shapes / URLs while sharing one prefix, one API key, and one usage budget - the building block behind the OpenCode Go integration.  All eight existing providers continue to use the static form unchanged.
 
 ** <2026-04-24 Thu> *7.4.3*
 
@@ -246,7 +246,7 @@ Thinking toggle and Ollama offline detection.
 
 ** <2026-03-21 Fri> *7.0.0*
 
-Plan mode — structured task planning with org-mode TODO integration.
+Plan mode - structured task planning with org-mode TODO integration.
 
 *** Features
 
@@ -304,7 +304,7 @@ Auto-scroll toggle for following streaming output.
 
 ** <2026-03-17 Mon> *5.0.0*
 
-Tool calling for all providers — OpenAI, Claude, and Gemini API types all support function calling through =ollama-buddy-provider-create=.
+Tool calling for all providers - OpenAI, Claude, and Gemini API types all support function calling through =ollama-buddy-provider-create=.
 
 *** Features
 
@@ -312,7 +312,7 @@ Tool calling for all providers — OpenAI, Claude, and Gemini API types all supp
 
 ** <2026-03-17 Mon> *4.2.0*
 
-Tool-augmented search — LLMs can now autonomously search the web and query local documents during tool calling.
+Tool-augmented search - LLMs can now autonomously search the web and query local documents during tool calling.
 
 *** Features
 
@@ -348,8 +348,8 @@ Recommended Models browser and model letter ordering.
 
 *** Key binding changes
 
-- =C-c L= — Recommended Models (was Session Load)
-- =C-c f= — Session Load (was =C-c L=)
+- =C-c L= - Recommended Models (was Session Load)
+- =C-c f= - Session Load (was =C-c L=)
 - Transient menu: =L= → Recommended, =f= → Load session
 
 ** <2026-03-16 Sun> *4.1.0*
@@ -358,7 +358,7 @@ Response metadata and SVG context bar.
 
 *** Features
 
-- *Org property drawers on response headings* -- Every =** [model: RESPONSE]= heading now gets a =:PROPERTIES:= drawer with =:TIMESTAMP:=, =:TOKENS:=, =:RATE:=, =:ELAPSED:=, and =:WAIT:=.  Queryable via =org-columns=; survives session save/load.  The drawer is folded by default — press =TAB= to reveal.
+- *Org property drawers on response headings* -- Every =** [model: RESPONSE]= heading now gets a =:PROPERTIES:= drawer with =:TIMESTAMP:=, =:TOKENS:=, =:RATE:=, =:ELAPSED:=, and =:WAIT:=.  Queryable via =org-columns=; survives session save/load.  The drawer is folded by default - press =TAB= to reveal.
 
 - *Org file links for attachments* -- Attached files in the chat buffer are now shown as =[[file:path][name]]= org links, clickable with =C-c C-o=.
 
@@ -460,7 +460,7 @@ RAG incremental updates and cancellation.
 
 ** <2026-03-08 Sat> *3.5.1*
 
-Curl backend refactor — unified request pipeline and HTTP error handling.
+Curl backend refactor - unified request pipeline and HTTP error handling.
 
 *** Improvements
 
@@ -475,7 +475,7 @@ Curl backend refactor — unified request pipeline and HTTP error handling.
 
 ** <2026-03-07 Fri> *3.5.0*
 
-Project Init (experimental) — a step towards a more code-oriented LLM workflow.
+Project Init (experimental) - a step towards a more code-oriented LLM workflow.
 
 *** New Features
 
@@ -561,24 +561,24 @@ Cloud usage statistics on the Model Management page.
 
 ** <2026-02-27 Thu> *3.1.0*
 
-Inline ghost-text code completions — a first, simple implementation of Copilot-style completions powered by Ollama's =/api/generate= endpoint.
+Inline ghost-text code completions - a first, simple implementation of Copilot-style completions powered by Ollama's =/api/generate= endpoint.
 
 *** New Features
 
-- *Inline ghost-text completions* (=ollama-buddy-completion=) -- A new module providing manual code completions that appear as dimmed ghost text at point.  This is a first effort and intentionally simple; results will vary depending on the model used — dedicated code models (e.g. =codellama=, =qwen2.5-coder=) work best, while general-purpose and thinking models may produce verbose or less useful suggestions.
+- *Inline ghost-text completions* (=ollama-buddy-completion=) -- A new module providing manual code completions that appear as dimmed ghost text at point.  This is a first effort and intentionally simple; results will vary depending on the model used - dedicated code models (e.g. =codellama=, =qwen2.5-coder=) work best, while general-purpose and thinking models may produce verbose or less useful suggestions.
   - =C-c TAB= triggers a completion at point
   - =TAB= accepts the ghost text into the buffer
   - Any other key dismisses the suggestion
-  - *Fill-in-the-middle* (FIM) — sends both prefix (50 lines) and suffix (20 lines) context to the model, enabling better contextual completions for models that support FIM
-  - *Thinking model support* — handles models that use =thinking= tokens (e.g. cloud thinking models); falls back to thinking output when =response= is empty
-  - *Fence stripping* — automatically removes markdown code fences from model output
+  - *Fill-in-the-middle* (FIM) - sends both prefix (50 lines) and suffix (20 lines) context to the model, enabling better contextual completions for models that support FIM
+  - *Thinking model support* - handles models that use =thinking= tokens (e.g. cloud thinking models); falls back to thinking output when =response= is empty
+  - *Fence stripping* - automatically removes markdown code fences from model output
   - Multi-line ghost text display
   - Configurable via =ollama-buddy-completion-model=, =ollama-buddy-completion-max-tokens= (default 80), =ollama-buddy-completion-context-lines= (default 50), =ollama-buddy-completion-suffix-lines= (default 20)
   - Toggle with =M-x ollama-buddy-completion-mode= or =M-x ollama-buddy-completion-toggle=
 
 ** <2026-02-26 Thu> *3.0.0*
 
-Generic OpenAI-compatible chat provider — connect to LM Studio, llama.cpp, vLLM, Jan, or any OpenAI-API-compatible server.
+Generic OpenAI-compatible chat provider - connect to LM Studio, llama.cpp, vLLM, Jan, or any OpenAI-API-compatible server.
 
 *** New Features
 
@@ -615,7 +615,7 @@ Random tips shown on the welcome screen to help users discover features.
 
 ** <2026-02-24 Mon> *2.9*
 
-Configurable embedding endpoint for RAG — point the RAG module at any OpenAI-compatible embedding service independently of your Ollama instance.
+Configurable embedding endpoint for RAG - point the RAG module at any OpenAI-compatible embedding service independently of your Ollama instance.
 
 *** New Features
 
@@ -640,7 +640,7 @@ Inline diff inspection and polish for in-buffer replace mode.
 
 ** <2026-02-22 Sun> *2.8.0*
 
-Initial in-buffer replace mode — an early-stage feature that streams LLM output directly back into the source buffer instead of the chat buffer.
+Initial in-buffer replace mode - an early-stage feature that streams LLM output directly back into the source buffer instead of the chat buffer.
 
 *** New Features
 

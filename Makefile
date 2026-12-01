@@ -21,7 +21,6 @@ ELISP_FILES = ollama-buddy.el \
               ollama-buddy-openrouter.el \
               ollama-buddy-openai-compat.el \
               ollama-buddy-rag.el \
-              ollama-buddy-tips.el \
               ollama-buddy-tools.el \
               ollama-buddy-project.el \
               ollama-buddy-provider.el \

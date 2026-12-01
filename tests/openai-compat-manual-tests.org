@@ -19,13 +19,13 @@ you should see in ollama-buddy's UI, and specific prompts/actions to verify.
 1. Download LM Studio from https://lmstudio.ai
 2. In the Models tab, download a model
 3. Switch to the Local Server tab
-4. Click =Start Server= — default port is =1234=
+4. Click =Start Server= - default port is =1234=
 
 ** Emacs configuration
 
 #+begin_src elisp
 (require 'ollama-buddy-openai-compat)
-;; LM Studio default — this is the built-in default so no change needed
+;; LM Studio default - this is the built-in default so no change needed
 (setq ollama-buddy-openai-compat-base-url "http://localhost:1234")
 (setq ollama-buddy-openai-compat-provider-name "LM Studio")
 ;; No API key needed for LM Studio
@@ -43,9 +43,9 @@ l:tinyllama-1.1b-chat-v1.0
 
 LM Studio only lists the model currently loaded in the server slot.  If you
 switch models in LM Studio, run =M-x ollama-buddy-openai-compat-refresh-models=
-and check =C-c m= again — the new model should appear (and the old one removed).
+and check =C-c m= again - the new model should appear (and the old one removed).
 
-* LM Studio — RAG Embeddings
+* LM Studio - RAG Embeddings
 
 LM Studio exposes a =POST /v1/embeddings= endpoint (OpenAI-compatible) when an
 embedding model is loaded in its server slot.  This lets you use LM Studio as the
@@ -60,7 +60,7 @@ embedding backend for =ollama-buddy-rag= instead of the Ollama =/api/embed= endp
 2. Switch to the =Local Server= tab.
 3. Load the embedding model into the server slot (use the model drop-down at the
    top of the server panel).
-4. Click =Start Server= if it is not already running — default port =1234=.
+4. Click =Start Server= if it is not already running - default port =1234=.
 5. Confirm the endpoint is live:
    #+begin_src bash
    curl -s http://localhost:1234/v1/embeddings \
@@ -96,16 +96,16 @@ and copy the =id= field of the embedding model entry.
 LM Studio's single server slot means loading an embedding model displaces the
 chat model.  Options:
 
-- *Two LM Studio server ports* — start a second LM Studio instance bound to a
+- *Two LM Studio server ports* - start a second LM Studio instance bound to a
   different port (e.g. =1235=) with the chat model, and keep port =1234= for
   embeddings:
   #+begin_src elisp
   (setq ollama-buddy-openai-compat-base-url "http://localhost:1235")
   (setq ollama-buddy-rag-embedding-base-url "http://localhost:1234")
   #+end_src
-- *Ollama for chat, LM Studio for embeddings* — leave =ollama-buddy-openai-compat=
+- *Ollama for chat, LM Studio for embeddings* - leave =ollama-buddy-openai-compat=
   unconfigured and use Ollama models for chat while LM Studio serves only embeddings.
-- *Reload between uses* — swap the model in LM Studio's server slot and call
+- *Reload between uses* - swap the model in LM Studio's server slot and call
   =M-x ollama-buddy-openai-compat-refresh-models= after switching back to a chat model.
 
 ** Expected: indexing a directory
@@ -127,7 +127,7 @@ RAG: embedding chunk 10/120...
 RAG: index saved → my-project-a1b2c3d4
 #+end_example
 
-No error about the embedding model being unavailable — the code skips the
+No error about the embedding model being unavailable - the code skips the
 Ollama model-availability check when =ollama-buddy-rag-embedding-base-url= is set.
 
 ** Expected: search and attach
@@ -165,4 +165,4 @@ Stop the LM Studio server.  Attempt to index or search.  Expected in =*Messages*
 Embedding error: (error url-queue ...)
 #+end_example
 
-No crash or hang — the indexing operation fails gracefully per chunk.
+No crash or hang - the indexing operation fails gracefully per chunk.

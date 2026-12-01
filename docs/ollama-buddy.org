@@ -4368,7 +4368,7 @@ Minimal setup for LM Studio:
 
 #+begin_src example-preformatted
 (require 'ollama-buddy-openai-compat)
-;; LM Studio runs on localhost:1234 by default — no further config needed.
+;; LM Studio runs on localhost:1234 by default - no further config needed.
 #+end_src
 
 Setup for a password-protected remote server:
@@ -5494,12 +5494,12 @@ After streaming completes, press C-c d to open an inline diff view
 inside the same buffer:
 
 #+begin_src example-preformatted
-[new text — green background]
-  [changed words — brighter green overlay]
+[new text - green background]
+  [changed words - brighter green overlay]
 
 ── Original ────────────────────────────
-[original text — yellow background]
-  [removed words — red strikethrough overlay]
+[original text - yellow background]
+  [removed words - red strikethrough overlay]
 ────────────────────────────────────────
 #+end_src
 

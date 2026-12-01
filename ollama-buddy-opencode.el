@@ -18,7 +18,7 @@
 ;;   - https://opencode.ai/zen/go/v1/chat/completions  (OpenAI-compatible)
 ;;   - https://opencode.ai/zen/go/v1/messages          (Anthropic-compatible)
 ;;
-;; (The /zen/ segment is part of OpenCode's URL routing — these are the
+;; (The /zen/ segment is part of OpenCode's URL routing - these are the
 ;; Go subscription endpoints, not the Zen pay-as-you-go API.)
 ;;
 ;; Models are exposed under a single prefix (`n:' by default) and one
@@ -242,7 +242,7 @@ reflected immediately."
 A model takes the Anthropic-compatible `msg' shape when its bare name
 matches one of `ollama-buddy-opencode-msg-model-families' or is listed
 explicitly in `ollama-buddy-opencode-msg-models'.  Otherwise it falls
-back to `chat' — the OpenAI-compatible endpoint is the more common
+back to `chat' - the OpenAI-compatible endpoint is the more common
 surface and yields a clearer error from the API than a silent shape
 mismatch."
   (let ((bare (ollama-buddy-opencode--bare-name model)))

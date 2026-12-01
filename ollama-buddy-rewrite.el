@@ -11,9 +11,9 @@
 ;; own API shape (OpenAI, Claude, or Gemini) using curl.
 ;;
 ;; After streaming completes:
-;;   C-c C-c  accept  — keep the new text, clear highlight
-;;   C-c C-k  reject  — restore original text
-;;   C-c d    diff    — toggle an inline diff view beneath the new text
+;;   C-c C-c  accept  - keep the new text, clear highlight
+;;   C-c C-k  reject  - restore original text
+;;   C-c d    diff    - toggle an inline diff view beneath the new text
 ;;
 ;; The diff view inserts the original text immediately below the rewrite,
 ;; with word-level smerge highlighting: green on added words in the new
@@ -78,12 +78,12 @@ Applied as smerge overlays on top of `ollama-buddy-rewrite-face'."
 (defvar ollama-buddy--rewrite-state nil
   "Plist holding the current rewrite state, nil when idle.
 Keys:
-  :source-buffer   — buffer being edited
-  :start-marker    — fixed anchor before the replaced text (type nil)
-  :end-marker      — end of new text; type t during streaming, nil after
-  :original-text   — full original region string (for reject)
-  :first-content   — t until first real token arrives
-  :diff-end-marker — end of the inline diff block when visible, else nil")
+  :source-buffer   - buffer being edited
+  :start-marker    - fixed anchor before the replaced text (type nil)
+  :end-marker      - end of new text; type t during streaming, nil after
+  :original-text   - full original region string (for reject)
+  :first-content   - t until first real token arrives
+  :diff-end-marker - end of the inline diff block when visible, else nil")
 
 (defvar ollama-buddy--rewrite-process nil
   "Active network process for an in-progress rewrite, or nil.")
@@ -190,7 +190,7 @@ Keys:
           (goto-char (marker-position start-m))
           (insert original)))))
   (ollama-buddy--rewrite-cleanup)
-  (message "Rewrite rejected — original restored."))
+  (message "Rewrite rejected - original restored."))
 
 (defun ollama-buddy--rewrite-insert-content (content)
   "Insert streaming CONTENT into the source buffer at the rewrite position."
@@ -279,9 +279,9 @@ Accepting (\\[ollama-buddy-rewrite-accept]) or rejecting
     (user-error "No rewrite pending"))
   (when (and ollama-buddy--rewrite-process
              (process-live-p ollama-buddy--rewrite-process))
-    (user-error "Rewrite still streaming — wait for completion before diffing"))
+    (user-error "Rewrite still streaming - wait for completion before diffing"))
   (cond
-   ;; Toggle off: diff block already showing — remove it
+   ;; Toggle off: diff block already showing - remove it
    ((plist-get ollama-buddy--rewrite-state :diff-end-marker)
     (ollama-buddy--rewrite-hide-diff)
     (message "Diff hidden.  C-c C-c accept  ·  C-c C-k reject"))
@@ -390,7 +390,7 @@ SYSTEM-PROMPT and FULL-PROMPT are the message contents.  MODEL is the
 local Ollama model name to use."
   ;; Guards
   (when ollama-buddy--rewrite-state
-    (user-error "Rewrite already pending — accept or reject first (C-c C-c / C-c C-k)"))
+    (user-error "Rewrite already pending - accept or reject first (C-c C-c / C-c C-k)"))
   (unless (ollama-buddy--ollama-running)
     (user-error "Ollama is not running"))
   (deactivate-mark)
@@ -641,10 +641,10 @@ EVENT is the process state change string."
           ;; processed too.
           (ollama-buddy-rewrite--remote-process-buffer proc)
           (cond
-           ;; Cancelled by `ollama-buddy-rewrite-reject' — it restores the text.
+           ;; Cancelled by `ollama-buddy-rewrite-reject' - it restores the text.
            ((string-match-p "\\(?:killed\\|terminated\\)" event)
             nil)
-           ;; Successful completion — finalise the pending rewrite.
+           ;; Successful completion - finalise the pending rewrite.
            ((and (string-match-p "finished" event)
                  (zerop (or (process-exit-status proc) 0))
                  (null (process-get proc :http-error)))
@@ -759,12 +759,12 @@ replace.  SYSTEM-PROMPT and FULL-PROMPT are the message contents."
                                           system-prompt full-prompt model)
   "Stream a rewrite into SOURCE-BUF replacing R-START..R-END.
 ORIGINAL-TEXT is saved for rejection.  SYSTEM-PROMPT and FULL-PROMPT
-are the message contents.  MODEL is the model name to use — either a
+are the message contents.  MODEL is the model name to use - either a
 local Ollama model or a provider-prefixed model such as
 \"n:deepseek-v4.1-flash\"."
   (when ollama-buddy--rewrite-state
     (user-error
-     "Rewrite already pending — accept or reject first (C-c C-c / C-c C-k)"))
+     "Rewrite already pending - accept or reject first (C-c C-c / C-c C-k)"))
   (deactivate-mark)
   (let ((provider (and (fboundp 'ollama-buddy-provider--get-for-model)
                        (ollama-buddy-provider--get-for-model model))))

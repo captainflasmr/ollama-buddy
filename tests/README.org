@@ -46,7 +46,6 @@ elisp_files=(
   "ollama-buddy-rag.el"
   "ollama-buddy-remote.el"
   "ollama-buddy-rewrite.el"
-  "ollama-buddy-tips.el"
   "ollama-buddy-tools.el"
   "ollama-buddy-transient.el"
   "ollama-buddy-user-prompts.el"

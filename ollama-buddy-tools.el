@@ -297,7 +297,7 @@ then splicing the fragment into the corresponding region of the original."
                            frag-lines
                            (cl-subseq orig-lines (1+ end-idx)))
                    "\n")
-      ;; Could not locate fragment in original — return fragment as-is
+      ;; Could not locate fragment in original - return fragment as-is
       fragment)))
 
 ;;; Tool Execution
@@ -336,7 +336,7 @@ Returns the result string, possibly truncated, or signals an error if cancelled.
       (let ((token-estimate (ollama-buddy--estimate-token-count result)))
         (if (<= token-estimate threshold)
             result
-          ;; Large result — always prompt, even during auto-execute
+          ;; Large result - always prompt, even during auto-execute
           (let ((answer (read-char-choice
                          (format "%s returned ~%d tokens (%d chars). (p)roceed (t)runcate to %d tokens (c)ancel: "
                                  tool-name token-estimate (length result) threshold)
@@ -376,7 +376,7 @@ Returns the result as a string, or an error message if execution fails."
                    (not ollama-buddy-tools-unguarded)
                    (not (plist-get spec :safe)))
           (error "Tool %s is not safe for execution in safe mode" name-str))
-        ;; Confirmation check — unsafe tools always require confirmation
+        ;; Confirmation check - unsafe tools always require confirmation
         ;; (skipped entirely in unguarded mode)
         (unless ollama-buddy-tools-unguarded
           (when (or (not ollama-buddy-tools-auto-execute)
@@ -391,7 +391,7 @@ Returns the result as a string, or an error message if execution fails."
                 (?a (setq ollama-buddy-tools-auto-execute t))
                 (?n (error "Tool execution cancelled by user"))))))
         ;; If this tool is marked terminal, flag that auto-continuation should
-        ;; stop after this batch — set before calling in case of error.
+        ;; stop after this batch - set before calling in case of error.
         (when (plist-get spec :terminal)
           (setq ollama-buddy-tools--stop-after-batch t))
         ;; Some models send arguments as a JSON string rather than a JSON object.
@@ -695,7 +695,7 @@ Returns a list of tool result messages to append to the conversation."
     ;; propose_file_changes - Provide full new file content and review via Emacs ediff
     (ollama-buddy-tools-register
      'propose_file_changes
-     "Propose changes to a file by providing the COMPLETE new file content with all modifications applied. Opens Emacs ediff so the user can review every change interactively and selectively copy hunks across. IMPORTANT: You MUST provide the ENTIRE file contents including all unchanged lines — not just the changed portion. Read the file first if needed, then return the full file with your modifications applied. Providing only a snippet will result in a poor diff experience."
+     "Propose changes to a file by providing the COMPLETE new file content with all modifications applied. Opens Emacs ediff so the user can review every change interactively and selectively copy hunks across. IMPORTANT: You MUST provide the ENTIRE file contents including all unchanged lines - not just the changed portion. Read the file first if needed, then return the full file with your modifications applied. Providing only a snippet will result in a poor diff experience."
      '((type . "object")
        (required . ["file_path" "new_content"])
        (properties . ((file_path . ((type . "string")
@@ -754,13 +754,13 @@ Returns a list of tool result messages to append to the conversation."
                      (kill-buffer proposed-buf))
                    (when (file-exists-p proposed-tmp)
                      (delete-file proposed-tmp)))))
-             (format "Ediff session created for %s%s (left: proposed, right: original). Inform the user they can open it at any time with M-x ediff-show-registry — for example in a new frame or tab. In ediff: 'n'/'p' navigate differences, 'b' copies a hunk left-to-right into the original, then save the file."
+             (format "Ediff session created for %s%s (left: proposed, right: original). Inform the user they can open it at any time with M-x ediff-show-registry - for example in a new frame or tab. In ediff: 'n'/'p' navigate differences, 'b' copies a hunk left-to-right into the original, then save the file."
                      file-path
                      (if fragment-p
-                         " [fragment detected — merged into full file]"
+                         " [fragment detected - merged into full file]"
                        "")))))))
-     nil  ; not safe — launches ediff UI
-     t)   ; terminal — stop LLM auto-continuation after ediff session created
+     nil  ; not safe - launches ediff UI
+     t)   ; terminal - stop LLM auto-continuation after ediff session created
 
     ;; get_project_info - Get current project information via project.el
     (ollama-buddy-tools-register
@@ -915,7 +915,7 @@ Returns a list of tool result messages to append to the conversation."
          (let* ((query (alist-get 'query args))
                 (result (ollama-buddy-web-search--fetch-sync query)))
            (if (and result (car result))
-               ;; Format as plain text for LLM consumption — org markup in tool
+               ;; Format as plain text for LLM consumption - org markup in tool
                ;; results confuses the model and API content fields may be empty.
                (let ((results (cdr result)))
                  (concat
@@ -1018,7 +1018,7 @@ When enabling, warns if the current model does not support tool calling."
   (message "Tool safe mode %s" (if ollama-buddy-tools-safe-mode "enabled" "disabled")))
 
 (defun ollama-buddy-tools-toggle-unguarded ()
-  "Toggle unguarded mode — bypass ALL safety prompts for tool execution.
+  "Toggle unguarded mode - bypass ALL safety prompts for tool execution.
 When enabled, no confirmation is asked for any tool (including unsafe
 ones like `execute_shell'), large-result warnings are suppressed, and
 safe-mode is overridden.  The header line turns red as a warning."
@@ -1029,7 +1029,7 @@ safe-mode is overridden.  The header line turns red as a warning."
   (when (fboundp 'ollama-buddy--update-status)
     (ollama-buddy--update-status
      (if ollama-buddy-tools-unguarded
-         "UNGUARDED mode enabled — all safety prompts bypassed"
+         "UNGUARDED mode enabled - all safety prompts bypassed"
        "Unguarded mode disabled"))))
 
 (defun ollama-buddy-tools-info ()
@@ -1045,7 +1045,7 @@ safe-mode is overridden.  The header line turns red as a warning."
         (insert (format "- *Enabled:*      %s\n" (if ollama-buddy-tools-enabled "Yes" "No")))
         (insert (format "- *Safe Mode:*    %s\n" (if ollama-buddy-tools-safe-mode "On" "Off")))
         (insert (format "- *Auto Execute:* %s\n" (if ollama-buddy-tools-auto-execute "Yes" "No")))
-        (insert (format "- *Unguarded:*    %s\n" (if ollama-buddy-tools-unguarded "YES — all prompts bypassed!" "No")))
+        (insert (format "- *Unguarded:*    %s\n" (if ollama-buddy-tools-unguarded "YES - all prompts bypassed!" "No")))
         (insert (format "- *Total Tools:*  %d\n\n" (length tools)))
         (insert "* Registered Tools\n\n")
         (dolist (name tools)

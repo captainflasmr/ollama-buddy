@@ -112,7 +112,7 @@ Or configure it:
 
 ## Debugging Techniques
 
-### 1. `message` — The Print Debugger
+### 1. `message` - The Print Debugger
 
 ```elisp
 (message "Value of x: %S" x)  ; %S for lisp objects, %s for strings
@@ -122,7 +122,7 @@ Or configure it:
 
 View the `*Messages*` buffer with `C-h e`.
 
-### 2. `debug-on-error` — Automatic Stack Traces
+### 2. `debug-on-error` - Automatic Stack Traces
 
 ```elisp
 (setq debug-on-error t)        ; Enter debugger on any error
@@ -132,18 +132,18 @@ View the `*Messages*` buffer with `C-h e`.
 Toggle interactively: `M-x toggle-debug-on-error`
 
 In the debugger:
-- `c` — continue
-- `d` — step through (single-step)
-- `q` — quit debugger
-- `e` — evaluate expression
-- `h` — help
+- `c` - continue
+- `d` - step through (single-step)
+- `q` - quit debugger
+- `e` - evaluate expression
+- `h` - help
 
-### 3. Edebug — The Source-Level Debugger
+### 3. Edebug - The Source-Level Debugger
 
 **Instrument a function for debugging:**
-- `C-u C-M-x` (`eval-defun` with prefix) — instrument the current defun
-- `M-x edebug-defun` — same thing
-- `M-x edebug-all-defs` — instrument all subsequent defs as they're evaluated
+- `C-u C-M-x` (`eval-defun` with prefix) - instrument the current defun
+- `M-x edebug-defun` - same thing
+- `M-x edebug-all-defs` - instrument all subsequent defs as they're evaluated
 
 **Execution control while in Edebug:**
 
@@ -175,10 +175,10 @@ In the debugger:
 - `U` to unset all breakpoints
 
 **Evaluate expressions during debugging:**
-- `e` — evaluate in minibuffer
-- `M-:` — evaluate with completion
+- `e` - evaluate in minibuffer
+- `M-:` - evaluate with completion
 
-### 4. `trace-function` — Function Call Tracing
+### 4. `trace-function` - Function Call Tracing
 
 ```elisp
 (require 'trace)
@@ -281,7 +281,7 @@ M-x emacs-lisp-byte-compile-and-load
 M-x byte-compile-file
 ```
 
-Always check compiler warnings — they often catch real bugs:
+Always check compiler warnings - they often catch real bugs:
 - Unused variables
 - Undefined functions
 - Obsolete function calls
@@ -293,7 +293,7 @@ Always check compiler warnings — they often catch real bugs:
 
 ### "End of file during parsing"
 
-1. `M-x check-parens` — jumps to the problem
+1. `M-x check-parens` - jumps to the problem
 2. Look for missing close parens near the end of the file
 3. Check for unterminated strings (`"` without matching `"`)
 4. Check for unterminated comments (`;` is fine, but `#|` needs `|#`)
@@ -362,7 +362,7 @@ Always check compiler warnings — they often catch real bugs:
 7. **Use `condition-case`** for operations that might fail
 8. **Use `with-temp-buffer`** instead of creating and managing temp buffers manually
 9. **Check for nil** before calling `car`/`cdr` on potentially empty lists
-10. **Test incrementally** — evaluate each function as you write it
+10. **Test incrementally** - evaluate each function as you write it
 
 ---
 

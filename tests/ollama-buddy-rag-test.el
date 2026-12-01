@@ -744,7 +744,7 @@ Binds `test-dir' to the directory containing the files."
 ;; These tests cover ollama-buddy-rag--embedding-url,
 ;; ollama-buddy-rag--embedding-headers, ollama-buddy-rag--parse-embeddings,
 ;; and the model-availability skip when a custom base URL is set.
-;; All tests are offline — no network calls are made.
+;; All tests are offline - no network calls are made.
 
 ;; -- ollama-buddy-rag--embedding-url ------------------------------------------
 

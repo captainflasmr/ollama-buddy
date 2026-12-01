@@ -9,14 +9,14 @@
 ;; This module provides a generic provider registration system for
 ;; ollama-buddy.  Instead of requiring a separate elisp file per LLM
 ;; provider, users can register any provider with a single
-;; `ollama-buddy-provider-create' call — similar to gptel's
+;; `ollama-buddy-provider-create' call - similar to gptel's
 ;; `gptel-make-openai' pattern.
 ;;
 ;; Three API types are supported:
 ;;
-;;   `openai'  (default) — Any OpenAI-compatible chat/completions API
-;;   `claude'  — Anthropic Claude Messages API
-;;   `gemini'  — Google Gemini generateContent API
+;;   `openai'  (default) - Any OpenAI-compatible chat/completions API
+;;   `claude'  - Anthropic Claude Messages API
+;;   `gemini'  - Google Gemini generateContent API
 ;;
 ;; Usage examples:
 ;;
@@ -80,7 +80,7 @@
 ;;
 ;; This module coexists with the individual provider files
 ;; (ollama-buddy-openai.el, ollama-buddy-claude.el, etc.).  Do not
-;; load both for the same prefix — use one approach or the other.
+;; load both for the same prefix - use one approach or the other.
 
 ;;; Code:
 
@@ -150,7 +150,7 @@ If the stored key is a function, call it.  Returns \"\" when nil."
 ;; ============================================================================
 ;; `:api-type' and `:endpoint' may be a static value (symbol/string) OR a
 ;; function of MODEL.  The function form lets a single provider entry
-;; route different models through different API shapes / endpoints —
+;; route different models through different API shapes / endpoints -
 ;; e.g. one OpenCode Go subscription whose chat models go to
 ;; /chat/completions while message models go to /messages.
 
@@ -477,7 +477,7 @@ TOOLS-SCHEMA is an optional Gemini-format tools vector."
                                nil)))
            (system-prompt (ollama-buddy--effective-system-prompt))
            (full-context (ollama-buddy-remote--build-context))
-           ;; Convert history to Gemini format (no system messages —
+           ;; Convert history to Gemini format (no system messages -
            ;; Gemini uses top-level system_instruction instead)
            (gemini-history (ollama-buddy-remote--convert-history-to-gemini
                             history))
@@ -493,7 +493,7 @@ TOOLS-SCHEMA is an optional Gemini-format tools vector."
                                                             (concat prompt "\n\n"
                                                                     full-context)
                                                           prompt)))))))))))
-           ;; Build endpoints — model name in URL.  When :endpoint is a
+           ;; Build endpoints - model name in URL.  When :endpoint is a
            ;; function it may return either a %s template or a pre-
            ;; substituted URL; format handles both safely.
            (api-endpoint
@@ -680,7 +680,7 @@ SEND-FN is the send function to register with the models.
 Falls back to the static :models list on failure."
   (let* ((models-ep (ollama-buddy-provider-models-endpoint provider))
          (api-key (ollama-buddy-provider--resolve-key provider))
-         ;; Resolve api-type with a nil model — falls back to default
+         ;; Resolve api-type with a nil model - falls back to default
          ;; model.  For static api-type this is identical to the raw
          ;; field; for function api-type it picks the default's shape.
          (api-type (ollama-buddy-provider--resolve-api-type provider nil))
@@ -737,7 +737,7 @@ Falls back to the static :models list on failure."
                          (if models
                              (ollama-buddy-remote--register-models
                               prefix models send-fn)
-                           ;; Empty result — fall back to static
+                           ;; Empty result - fall back to static
                            (when static-models
                              (ollama-buddy-remote--register-models
                               prefix static-models send-fn))))))

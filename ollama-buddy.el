@@ -430,9 +430,9 @@ capabilities are not yet available."
            (name-only (car (split-string base-model ":")))
            (meta (gethash model ollama-buddy--models-metadata-cache)))
       (if (and meta (alist-get 'capabilities-fetched meta))
-          ;; Capabilities fetched from /api/show — trust that data
+          ;; Capabilities fetched from /api/show - trust that data
           (alist-get 'vision meta)
-        ;; Not yet fetched — fall back to static list
+        ;; Not yet fetched - fall back to static list
         (or (member base-model ollama-buddy-vision-models)
             (member name-only ollama-buddy-vision-models))))))
 
@@ -451,15 +451,15 @@ considered tool-capable."
            (name-only (car (split-string base-model ":")))
            (meta (gethash model ollama-buddy--models-metadata-cache)))
       (cond
-       ;; Generic provider models — always tool-capable
+       ;; Generic provider models - always tool-capable
        ((and (featurep 'ollama-buddy-provider)
              (fboundp 'ollama-buddy-provider--model-is-provider-p)
              (ollama-buddy-provider--model-is-provider-p model))
         t)
-       ;; Capabilities fetched from /api/show — trust that data
+       ;; Capabilities fetched from /api/show - trust that data
        ((and meta (alist-get 'capabilities-fetched meta))
         (alist-get 'tools meta))
-       ;; Not yet fetched — fall back to static list
+       ;; Not yet fetched - fall back to static list
        (t
         (or (member base-model ollama-buddy-tools-models)
             (member name-only ollama-buddy-tools-models)))))))
@@ -478,9 +478,9 @@ are not yet available."
            (base-lower (downcase base-model))
            (meta (gethash model ollama-buddy--models-metadata-cache)))
       (if (and meta (alist-get 'capabilities-fetched meta))
-          ;; Capabilities fetched from /api/show — trust that data
+          ;; Capabilities fetched from /api/show - trust that data
           (alist-get 'thinking meta)
-        ;; Not yet fetched — fall back to static lists and patterns
+        ;; Not yet fetched - fall back to static lists and patterns
         (or (member base-model ollama-buddy-thinking-models)
             (member name-only ollama-buddy-thinking-models)
             (cl-some (lambda (pattern)
@@ -1039,7 +1039,7 @@ Typically invoked via `C-u C-u C-c C-c'."
     ("load"       ollama-buddy-sessions-load          "Load a saved chat session")
     ("tools"      ollama-buddy-tools-toggle           "Toggle LLM tool-calling capabilities")
     ("autoexec"   ollama-buddy-tools-toggle-auto-execute "Toggle tool auto-execute (skip confirmation)")
-    ("unguarded"  ollama-buddy-tools-toggle-unguarded  "Toggle unguarded mode — bypass ALL safety prompts")
+    ("unguarded"  ollama-buddy-tools-toggle-unguarded  "Toggle unguarded mode - bypass ALL safety prompts")
     ("context"    ollama-buddy-show-attachments       "View and manage attached context/files")
     ("help"       ollama-buddy--menu-help-assistant    "Show chat interface commands and help")
     ("copy"       ollama-buddy-copy-last-response     "Copy the last AI response to kill ring")
@@ -1075,7 +1075,7 @@ Typically invoked via `C-u C-u C-c C-c'."
     ("annotate-dir" ollama-buddy-annotate-directory         "Batch-annotate every source file in a directory")
     ("annotate-cancel" ollama-buddy-annotate-directory-cancel "Cancel a running annotate-directory batch")
     ("rewind"     (lambda () (interactive) (ollama-buddy-rewind t)) "Rewind conversation to a previous prompt")
-    ("plan"       ollama-buddy-plan-start               "Start plan mode — LLM generates a structured plan")
+    ("plan"       ollama-buddy-plan-start               "Start plan mode - LLM generates a structured plan")
     ("plan-next"  ollama-buddy-plan-execute-next         "Execute the next TODO step in the plan")
     ("plan-all"   ollama-buddy-plan-execute-all          "Execute all remaining plan steps")
     ("plan-done"  ollama-buddy-plan-mark-done            "Mark the current IN-PROGRESS step as DONE")
@@ -1090,7 +1090,7 @@ called interactively."
 (defun ollama-buddy--slash-complete ()
   "Complete a `/' slash command in the prompt area.
 Slash-command completion is offered only when `/' is the first
-non-whitespace character typed in the current prompt — i.e. nothing
+non-whitespace character typed in the current prompt - i.e. nothing
 but whitespace sits between the `>> PROMPT:' marker and point.  In
 every other position (mid-prompt, paths, regex, outside the prompt
 area) a literal `/' is inserted instead, so no special escape key
@@ -1805,7 +1805,7 @@ PROPS should be a sequence of property-value pairs."
 
 (defun ollama-buddy-show-raw-model-info (&optional model)
   "Retrieve and display raw JSON information about the current default MODEL.
-For remote models, /api/show is not available — instead, render any
+For remote models, /api/show is not available - instead, render any
 cached metadata (provider, context window, capabilities) plus a note."
   (interactive)
   (let* ((model (or model
@@ -2286,9 +2286,6 @@ Filters stop words and returns up to 5 key words joined by hyphens."
         (erase-buffer)
         (ollama-buddy-mode 1)
         (insert (ollama-buddy--create-intro-message))
-        (save-excursion
-          (when (re-search-backward "^\\*\\* More Commands$" nil t)
-            (org-fold-hide-subtree)))
         (ollama-buddy--prepare-prompt-area)))
 
     ;; Update status and mode line
@@ -2473,7 +2470,7 @@ Captures the elapsed wait duration before clearing."
 (defun ollama-buddy--update-response-wait-display ()
   "Update the status line and in-buffer countdown with elapsed wait time."
   (if (null ollama-buddy--response-wait-start)
-      ;; First token already arrived — cancel ourselves
+      ;; First token already arrived - cancel ourselves
       (ollama-buddy--cancel-response-wait-timer)
     (let ((elapsed (round (- (float-time) ollama-buddy--response-wait-start))))
       (when (and ollama-buddy-response-wait-threshold
@@ -2756,12 +2753,6 @@ are present, otherwise downloads from GitHub."
       (ollama-buddy-mode 1)
       (ollama-buddy--check-status)
       (insert (ollama-buddy--create-intro-message))
-      ;; Fold the "More Commands" heading so it doesn't clutter the welcome screen
-      (save-excursion
-        (goto-char (point-min))
-        (when (re-search-forward "^\\*\\* More Commands$" nil t)
-          (beginning-of-line)
-          (org-fold-hide-subtree)))
       ;; now set up default model if none exist
       (setq ollama-buddy--current-model ollama-buddy-default-model)
       (when (not ollama-buddy-default-model)
@@ -2771,8 +2762,11 @@ are present, otherwise downloads from GitHub."
               (progn
                 (setq ollama-buddy--current-model model)
                 (setq ollama-buddy-default-model model)
-                (insert (format "\n\n* NO DEFAULT MODEL : Using best guess : %s" model)))
-            (insert "\n\n* OFFLINE : Ollama server is not running — start it with =ollama serve="))))
+                (insert (format "\n\n*No default model* - using best guess: %s" model)))
+            ;; The intro already warns when Ollama is unreachable; only add
+            ;; a hint when the server is up but no models are installed.
+            (when (ollama-buddy--check-status)
+              (insert "\n\n*No models installed* - pull one with =C-c l=.")))))
       ;; Auto-load project summary if available (before prompt area setup)
       (when (featurep 'ollama-buddy-project)
         (ollama-buddy-project-auto-load-summary))
@@ -2906,7 +2900,7 @@ TCP packets split a JSON object across multiple filter calls."
                     (insert (format "\n\n*Authentication Error:* %s\n\nPlease sign in using =C-c A= or =M-x ollama-buddy-cloud-signin=" error-msg))
                   (insert (format "\n\n*Error:* %s" error-msg)))
                 (ollama-buddy--prepare-prompt-area))))
-          ;; Clean up timers — the request is over
+          ;; Clean up timers - the request is over
           (when ollama-buddy--token-update-timer
             (cancel-timer ollama-buddy--token-update-timer)
             (setq ollama-buddy--token-update-timer nil))
@@ -3101,7 +3095,7 @@ TCP packets split a JSON object across multiple filter calls."
                        ollama-buddy--thinking-arrow-marker))
                   ;; Skip leading newlines immediately after a thinking block
                   ;; ends, but only until the first real content arrives.  Once
-                  ;; any non-newline text appears, stop — otherwise the flag
+                  ;; any non-newline text appears, stop - otherwise the flag
                   ;; stays set and swallows newlines mid-response, destroying
                   ;; paragraph/list structure when the backend streams newlines
                   ;; as their own chunks (e.g. gemma with markdown-to-org).
@@ -3468,7 +3462,7 @@ TCP packets split a JSON object across multiple filter calls."
 (defun ollama-buddy--stream-sentinel (_proc event)
   "Handle stream completion EVENT."
   ;; If we already handled an HTTP error in the filter, just reset the
-  ;; status flag and clean up timers — the error message and prompt area
+  ;; status flag and clean up timers - the error message and prompt area
   ;; were already written; no need for the usual "[Stream …]" completion notice.
   (if ollama-buddy--stream-http-status
       (progn
@@ -3639,7 +3633,7 @@ When airplane mode is active, only local Ollama models are offered."
     (ollama-buddy--prepare-prompt-area t t)
     (goto-char (point-max))
     (ollama-buddy--update-status "Idle")
-    ;; Fetch capabilities asynchronously — update prompt area when done
+    ;; Fetch capabilities asynchronously - update prompt area when done
     (when (ollama-buddy--ollama-running)
       (ollama-buddy--fetch-model-context-size-async
        new-model
@@ -3778,7 +3772,7 @@ When DIRECTORY is non-nil, the terminal starts in that directory."
         (when (and param-size threshold (< param-size threshold)
                    (not (ollama-buddy--cloud-model-p model)))
           (unless (yes-or-no-p
-                   (format "%s is a %.0fB parameter model.  Coding agents prepend 20K+ tokens of system prompt to every request — small models may appear frozen or take many minutes to respond, especially without a dedicated GPU.  Continue anyway? "
+                   (format "%s is a %.0fB parameter model.  Coding agents prepend 20K+ tokens of system prompt to every request - small models may appear frozen or take many minutes to respond, especially without a dedicated GPU.  Continue anyway? "
                            model param-size))
             (user-error "Launch cancelled"))))
       (let* ((direct (plist-get agent :direct))
@@ -3994,7 +3988,7 @@ ISO-TIME should be an ISO 8601 timestamp like \"2026-03-06T08:00:00Z\"."
       (if (< (abs value) 0.01)
           (format "$%.4f" value)
         (format "$%.2f" value))
-    "—"))
+    "-"))
 
 (defun ollama-buddy-cloud-show-usage (&optional range)
   "Display Ollama Cloud usage statistics for RANGE.
@@ -4123,9 +4117,6 @@ buffer the user launched from."
     (skip-chars-backward "\n")
     (delete-region (point) (point-max)))
   (insert (ollama-buddy--create-intro-message))
-  (save-excursion
-    (when (re-search-backward "^\\*\\* More Commands$" nil t)
-      (org-fold-hide-subtree)))
   (ollama-buddy--prepare-prompt-area))
 
 (defun ollama-buddy--menu-custom-prompt ()
@@ -4355,7 +4346,7 @@ buffer the user launched from."
 
         ;; Show current context info if available
         (if (not ollama-buddy--current-context-percentage)
-            (insert "No context usage data yet — send a prompt first.\n")
+            (insert "No context usage data yet - send a prompt first.\n")
           (let* ((current-model (or ollama-buddy--current-model "unknown"))
                  (source (ollama-buddy--get-model-context-source current-model))
                  (source-desc (pcase source
@@ -4409,7 +4400,7 @@ buffer the user launched from."
                         (require 'svg)
                         ;; Background ring (unfilled, stroke only)
                         (svg-circle svg cx cy r :fill "none" :stroke "#c0c0c0" :stroke-width 1)
-                        ;; Draw pie slices (skip "Free" — it's the background)
+                        ;; Draw pie slices (skip "Free" - it's the background)
                         (dolist (seg segments)
                           (let* ((tokens (nth 1 seg))
                                  (colour (nth 2 seg))
@@ -4548,7 +4539,7 @@ Calls CALLBACK with modified prompt."
   (if (and (featurep 'ollama-buddy-web-search)
            (fboundp 'ollama-buddy-web-search-process-inline-async))
       (ollama-buddy-web-search-process-inline-async prompt callback)
-    ;; Module not loaded — pass through
+    ;; Module not loaded - pass through
     (funcall callback prompt)))
 
 (defun ollama-buddy--process-inline-rag-async (prompt callback)
@@ -4557,7 +4548,7 @@ Calls CALLBACK with modified prompt."
   (if (and (featurep 'ollama-buddy-rag)
            (fboundp 'ollama-buddy-rag-process-inline-async))
       (ollama-buddy-rag-process-inline-async prompt callback)
-    ;; Module not loaded — pass through
+    ;; Module not loaded - pass through
     (funcall callback prompt)))
 
 (defun ollama-buddy--build-chat-payload (prompt specified-model tool-continuation-p)
@@ -4710,10 +4701,7 @@ TOOL-CONTINUATION-P non-nil means this follows tool execution."
       (goto-char (point-max))
 
       (unless (> (buffer-size) 0)
-        (insert (ollama-buddy--create-intro-message))
-        (save-excursion
-          (when (re-search-backward "^\\*\\* More Commands$" nil t)
-            (org-fold-hide-subtree))))
+        (insert (ollama-buddy--create-intro-message)))
 
       (setq ollama-buddy--current-original-model original-model)
       (setq ollama-buddy--current-has-images has-images)
@@ -4805,7 +4793,7 @@ from `ollama-buddy--send'."
        (ollama-buddy--update-status "OFFLINE")
        (let ((msg (error-message-string err)))
          (if (string-match-p "Connection refused\\|connection refused\\|make client process failed" msg)
-             (user-error "Ollama server is not running (%s:%d) — start it with `ollama serve'"
+             (user-error "Ollama server is not running (%s:%d) - start it with `ollama serve'"
                          ollama-buddy-host ollama-buddy-port)
            (user-error "Failed to connect to Ollama: %s" msg)))))
 
@@ -5638,7 +5626,7 @@ Shows categorized models that are not yet installed locally."
   (ollama-buddy--prepare-prompt-area)
   (goto-char (point-max))
   (ollama-buddy--update-status "Idle")
-  ;; Fetch capabilities asynchronously — update prompt area when done
+  ;; Fetch capabilities asynchronously - update prompt area when done
   (when (ollama-buddy--ollama-running)
     (ollama-buddy--fetch-model-context-size-async
      model

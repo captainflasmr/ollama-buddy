@@ -568,7 +568,7 @@ sends a continuation request through the same provider."
           ;; Clean up accumulator before the handler starts a new request.
           ;; Do NOT reset --streaming-tool-continuation-p here because
           ;; --handle-tool-calls starts a new async request that sets
-          ;; fresh streaming state — resetting after would clobber it.
+          ;; fresh streaming state - resetting after would clobber it.
           (progn
             (setq ollama-buddy-remote--streaming-tool-call-acc nil)
             (ollama-buddy-remote--handle-tool-calls
@@ -588,7 +588,7 @@ sends a continuation request through the same provider."
                      (new-content (concat (if (stringp current) current "")
                                           content)))
                 (set-register reg-char new-content))
-              ;; Add to history (skip for tool continuations — already in history)
+              ;; Add to history (skip for tool continuations - already in history)
               (when (and ollama-buddy-history-enabled (not tool-continuation-p))
                 (ollama-buddy--add-to-history "user" prompt)
                 (ollama-buddy--add-to-history "assistant" content))
@@ -616,7 +616,7 @@ sends a continuation request through the same provider."
         ;; Auto-save transcript
         (when (fboundp 'ollama-buddy--autosave-transcript)
           (ollama-buddy--autosave-transcript))
-        ;; Clean up — only in normal path, not after tool handler
+        ;; Clean up - only in normal path, not after tool handler
         (setq ollama-buddy-remote--streaming-tool-call-acc nil
               ollama-buddy-remote--streaming-tool-continuation-p nil)))))
 
@@ -634,7 +634,7 @@ TOOL-CONTINUATION-P is non-nil if this is already a continuation."
          (iteration (or (bound-and-true-p ollama-buddy--tool-call-iteration) 0)))
 
     (if (>= iteration max-iterations)
-        ;; Iteration limit reached — stop
+        ;; Iteration limit reached - stop
         (progn
           (ollama-buddy--update-status "Tool call iteration limit reached")
           (when (buffer-live-p (get-buffer ollama-buddy--chat-buffer))
@@ -1032,12 +1032,12 @@ Accumulates tool calls in `ollama-buddy-remote--streaming-tool-call-acc'."
                    (delta (alist-get 'delta json-data))
                    (delta-type (when delta (alist-get 'type delta))))
               (cond
-               ;; Text delta — return for display
+               ;; Text delta - return for display
                ((and delta-type (string= delta-type "text_delta"))
                 (let ((text (alist-get 'text delta)))
                   (when (and text (not (eq text :null)))
                     text)))
-               ;; Tool input JSON delta — accumulate
+               ;; Tool input JSON delta - accumulate
                ((and delta-type (string= delta-type "input_json_delta"))
                 (let ((partial (alist-get 'partial_json delta)))
                   (when (and partial
@@ -1120,7 +1120,7 @@ Handles assistant messages with tool_calls and tool result messages."
                                  (content . ,(or content ""))))))
                 result))
 
-         ;; Regular message — pass through
+         ;; Regular message - pass through
          (t (push msg result)))))
     (nreverse result)))
 
@@ -1162,7 +1162,7 @@ Each functionCall has `name' and `args' (already a JSON object)."
                (content (when first (alist-get 'content first)))
                (parts (when content (alist-get 'parts content)))
                (text-result nil))
-          ;; Process all parts — may contain text and/or functionCall
+          ;; Process all parts - may contain text and/or functionCall
           (when (vectorp parts)
             (dotimes (i (length parts))
               (let* ((part (aref parts i))
@@ -1171,7 +1171,7 @@ Each functionCall has `name' and `args' (already a JSON object)."
                 ;; Text part
                 (when (and text (not (eq text :null)))
                   (setq text-result (concat (or text-result "") text)))
-                ;; Function call part — accumulate
+                ;; Function call part - accumulate
                 (when func-call
                   (unless ollama-buddy-remote--streaming-tool-call-acc
                     (setq ollama-buddy-remote--streaming-tool-call-acc
@@ -1286,7 +1286,7 @@ Gemini uses role `model' for assistant, `user' for function results."
                   (parts . ,(vector `((text . ,(or content ""))))))
                 result))
 
-         ;; Anything else — pass through
+         ;; Anything else - pass through
          (t (push msg result)))))
     (nreverse result)))
 

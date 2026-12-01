@@ -365,6 +365,43 @@ are loaded, so the real model name is returned without the prefix."
   (cl-letf (((symbol-function 'featurep) (lambda (_feature &optional _subfeature) nil)))
     (should (equal '() (ollama-buddy--get-enabled-external-providers)))))
 
+(ert-deftest ollama-buddy-test-provider-summary-compact ()
+  "Provider summary is one line and omits providers with no models."
+  :tags '(core)
+  (let ((ollama-buddy--models-cache (make-list 18 nil))
+        (ollama-buddy-cloud-models (make-list 10 nil)))
+    (cl-letf (((symbol-function 'ollama-buddy--ensure-cloud-models)
+               (lambda () nil))
+              ((symbol-function 'ollama-buddy--get-enabled-external-providers)
+               (lambda ()
+                 '("a: OpenAI (9)" "c: Claude (0)" "g: Gemini (7)"))))
+      (should (equal "Providers: Ollama 18 · OpenAI 9 · Gemini 7 · Cloud 10"
+                     (ollama-buddy--format-provider-summary))))))
+
+(ert-deftest ollama-buddy-test-provider-summary-no-external ()
+  "No provider summary is shown when only local models are in use."
+  :tags '(core)
+  (cl-letf (((symbol-function 'ollama-buddy--ensure-cloud-models)
+             (lambda () nil))
+            ((symbol-function 'ollama-buddy--get-enabled-external-providers)
+             (lambda () nil)))
+    (should-not (ollama-buddy--format-provider-summary))))
+
+(ert-deftest ollama-buddy-test-intro-points-to-menu ()
+  "The welcome screen points to the transient menu without listing commands."
+  :tags '(core)
+  (cl-letf (((symbol-function 'ollama-buddy--check-status) (lambda () t))
+            ((symbol-function 'ollama-buddy--format-provider-summary)
+             (lambda () nil))
+            ((symbol-function 'ollama-buddy--create-logo-image)
+             (lambda (&rest _) nil))
+            ((symbol-function 'featurep) (lambda (&rest _) nil)))
+    (let ((intro (ollama-buddy--create-intro-message)))
+      (should (string-match-p (regexp-quote ollama-buddy--welcome-menu-hint)
+                              intro))
+      (should-not (string-match-p "More Commands" intro))
+      (should-not (string-match-p "Browse prompt history" intro)))))
+
 ;;; Cloud Model Auto-Pull Tests
 ;; ============================================================================
 

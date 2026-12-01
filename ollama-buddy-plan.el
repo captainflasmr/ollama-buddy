@@ -112,7 +112,7 @@ RULES:
 - Below each step: 1-3 lines of description (plain text)
 - Use 3-8 steps depending on complexity
 - End with: ** Notes (optional observations)
-- Do NOT use checkboxes or numbered lists — ONLY ** TODO headings
+- Do NOT use checkboxes or numbered lists - ONLY ** TODO headings
 - If you use <think> blocks, keep ALL TODO headings out of them
 
 EXAMPLE:
@@ -294,7 +294,7 @@ The user should then describe their task in the prompt area and send."
     (ollama-buddy-plan--configure-todo-states)
     ;; Update prompt area
     (ollama-buddy--prepare-prompt-area t)
-    (ollama-buddy--update-status "Plan mode active — describe your task")))
+    (ollama-buddy--update-status "Plan mode active - describe your task")))
 
 ;;;###autoload
 (defun ollama-buddy-plan-stop ()
@@ -323,7 +323,7 @@ Marks it DOING and sends it to the LLM for execution."
   (let ((step (ollama-buddy-plan--next-todo-step)))
     (if (not step)
         (progn
-          (ollama-buddy--update-status "Plan complete — no remaining TODO steps")
+          (ollama-buddy--update-status "Plan complete - no remaining TODO steps")
           (message "%s" (ollama-buddy-plan--progress-summary)))
       ;; Mark as doing
       (ollama-buddy-plan--set-step-state step "DOING")

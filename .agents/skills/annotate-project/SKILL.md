@@ -14,14 +14,14 @@ description: >
 # Annotate Project Skill
 
 You are generating a **simply-annotate** database file that describes a
-project's source code using two tag categories — `defun` (functions, classes,
+project's source code using two tag categories - `defun` (functions, classes,
 types, and other major syntactical blocks) and `line` (smaller sub-blocks worth
 calling out). When the user opens files in Emacs with `simply-annotate-mode`,
 they see these as tagged annotations they can filter and step through.
 
 **Important: simply-annotate's annotation model is tag-based, not
 level-based.** The legacy `level` field (`file`/`defun`/`line`) no longer
-exists as a first-class concept — what used to be a level is now a tag on a
+exists as a first-class concept - what used to be a level is now a tag on a
 thread-format annotation. File-wide overview annotations (overlays spanning
 the whole buffer) are **not produced**; that narrative lives exclusively in
 the sibling directory overview `.org` file created in Step 9.
@@ -55,7 +55,7 @@ After discovering files, **count them** and report the total to the user
 1. The total number of source files found.
 2. A breakdown by immediate subdirectory (top 10 by count).
 3. Any directories that look auto-generated (containing `generated`, `gensrc`,
-   `gen`, `proto/generated`, `pb.go`, `.pb.h`, etc.) — flag these and ask
+   `gen`, `proto/generated`, `pb.go`, `.pb.h`, etc.) - flag these and ask
    whether to include them.
 
 If the file count exceeds **100 files**, warn the user:
@@ -100,7 +100,7 @@ generate, validate). Refer to it below as `$DB_PATH`.
 
 Since the annotations target Emacs, use a **native elisp batch script** to
 convert line numbers to Emacs point positions. This guarantees byte offsets
-match what Emacs sees — no manual conversion needed.
+match what Emacs sees - no manual conversion needed.
 
 The script produces annotations in the current thread-alist format used by
 simply-annotate:
@@ -123,13 +123,13 @@ simply-annotate:
 
 It also accepts an **optional project root** third argument. When supplied,
 the DB keys are rewritten to project-relative paths (`src/foo.ts` rather than
-`/home/user/project/src/foo.ts`) — this is **required** for project-local
+`/home/user/project/src/foo.ts`) - this is **required** for project-local
 databases, because simply-annotate's `simply-annotate--file-key` returns a
 project-relative path when looking up annotations, and a DB keyed by absolute
 paths will silently find nothing.
 
 Write the following script **verbatim** to `/tmp/gen_annotations.el` at the
-start of the session. Do not modify it — it is tested and known to work.
+start of the session. Do not modify it - it is tested and known to work.
 
 ```elisp
 ;;; gen_annotations.el --- Convert line-based annotation JSON to simply-annotate (thread-tag format) -*- lexical-binding: t; -*-
@@ -304,11 +304,11 @@ Each input annotation has keys sl, el, text, tag."
 
 For each source file, read the contents and produce annotations under two
 tags: `defun` and `line`. Record annotations using **line numbers** (`sl`/`el`)
-— the helper script will convert to byte offsets.
+- the helper script will convert to byte offsets.
 
 **Do not produce file-wide overlay annotations.** In the previous model there
 was a `file` level covering the whole buffer (`sl: 1, el: -1`). That overlay
-is no longer part of the new format — a single annotation spanning the whole
+is no longer part of the new format - a single annotation spanning the whole
 file overlaps every other annotation and confuses tag filtering. The file's
 high-level narrative belongs in the sibling `.org` overview file created in
 Step 9, where it can be read as prose.
@@ -348,7 +348,7 @@ Annotations for smaller but meaningful sub-blocks within defun-tagged regions:
 - Key variable assignments that control flow
 - Non-obvious expressions that benefit from explanation
 
-Do NOT annotate every line — focus on blocks where a reader would benefit from
+Do NOT annotate every line - focus on blocks where a reader would benefit from
 context. Aim for roughly 3-8 `line`-tagged annotations per `defun`-tagged
 block, fewer for simple functions. **Skip `line` annotations entirely for
 simple functions.**
@@ -370,7 +370,7 @@ the project-root argument in Step 7):
 }
 ```
 
-Note there is **no file-wide entry** (`sl: 1, el: -1`) — that narrative goes
+Note there is **no file-wide entry** (`sl: 1, el: -1`) - that narrative goes
 into the `.org` overview file in Step 9.
 
 Write this JSON to `/tmp/annotations.json`.
@@ -395,7 +395,7 @@ If something goes wrong, restore with: `cp "$DB_PATH.bak" "$DB_PATH"`.
 
 Run the elisp helper script (written in Step 3) against `$DB_PATH`. **Pass
 the project root as a third argument** so keys are written as project-relative
-paths — without this, simply-annotate will fail to find the annotations when
+paths - without this, simply-annotate will fail to find the annotations when
 the user opens a file:
 
 ```bash
@@ -414,7 +414,7 @@ The script handles everything:
 - **Thread format**: each annotation's `text` is a full thread alist with
   `tags`, matching the current simply-annotate on-disk format.
 - **Format**: output is written with `prin1`, matching
-  `simply-annotate--save-database` format — a raw alist readable by
+  `simply-annotate--save-database` format - a raw alist readable by
   `read-from-string`. No `(setq ...)` wrapper.
 
 ---
@@ -563,7 +563,7 @@ name as the directory. For example, annotating `/project/java/client` creates
 The org file should contain:
 
 ```org
-#+TITLE: <directory-name> — Directory Overview
+#+TITLE: <directory-name> - Directory Overview
 #+AUTO_TANGLE: nil
 
 * Purpose
@@ -573,7 +573,7 @@ wider project.>
 
 * Structure
 
-<Brief description of how the directory is organised — subdirectories, key
+<Brief description of how the directory is organised - subdirectories, key
 groupings of files, and the relationships between them.>
 
 ** <subdirectory-or-grouping-1>
@@ -604,11 +604,11 @@ important interfaces, etc. Skip this section if there is nothing noteworthy.>
 
 ### Rules for the org file
 
-- **One org file per annotated directory scope** — if the user annotates
+- **One org file per annotated directory scope** - if the user annotates
   `java/client`, create `java/client.org`. If they annotate `java/cuis-server`,
   create `java/cuis-server.org`.
 - The file sits **alongside** (as a sibling of) the directory, not inside it.
-- Keep it concise — this is a quick-reference map, not exhaustive documentation.
+- Keep it concise - this is a quick-reference map, not exhaustive documentation.
 - The `Key Files` table and `Structure` section are the **primary home** for
   file-wide narrative (since there is no file-level overlay annotation). Each
   file's one-line summary here is what a file-level annotation used to
@@ -622,7 +622,7 @@ important interfaces, etc. Skip this section if there is nothing noteworthy.>
 
 After writing, report:
 - Number of files annotated
-- Total annotations generated (broken down by tag — `defun` and `line`)
+- Total annotations generated (broken down by tag - `defun` and `line`)
 - The database file path (clearly state whether it is project-local or global)
 - Validation result (pass/fail)
 - The directory overview org file path
@@ -641,7 +641,7 @@ After writing, report:
 - **Use plain language**: Avoid jargon where possible. The goal is to help
   someone unfamiliar with the codebase orient themselves.
 - **Process files in parallel**: Use the Agent tool to analyse multiple files
-  simultaneously when practical — but keep batches reasonable (10-20 files per
+  simultaneously when practical - but keep batches reasonable (10-20 files per
   agent).
 - **Handle large files**: For files over 1000 lines, you may need to read them
   in chunks. Still produce annotations for the full file.
