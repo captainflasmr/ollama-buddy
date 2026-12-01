@@ -176,7 +176,20 @@ First character is for filled portion, second for empty portion."
     ("qwen3:4b" . 8192)
     ("qwen3:8b" . 8192)
     ("deepseek-r1:7b" . 8192)
-    ("deepseek-r1:1.5b" . 4096))
+    ("deepseek-r1:1.5b" . 4096)
+    ("gemma4" . 131072)
+    ("gemma4:e2b" . 131072)
+    ("gemma4:e4b" . 131072)
+    ("gemma4:12b" . 131072)
+    ("gemma4:26b" . 131072)
+    ("gemma4:31b" . 131072)
+    ("qwen3.5" . 262144)
+    ("qwen3.6" . 262144)
+    ("qwen3.8" . 262144)
+    ("qwen3-vl" . 262144)
+    ("lfm3" . 262144)
+    ("lfm3-vl" . 262144)
+    ("mimo-v2.6" . 262144))
   "Mapping of model names to their default context sizes.
 Used as a fallback when context size can't be determined from the API."
   :type '(alist :key-type string :value-type integer)
@@ -206,21 +219,33 @@ Second value (1.0) is the red threshold (at or exceeding limit)."
   :type 'boolean
   :group 'ollama-buddy)
 
-(defcustom ollama-buddy-vision-models '("gemma3:4b" "llama3.2:3b" "llama3.2:8b"
-                                         "gemma4:e2b" "gemma4:e4b" "gemma4:latest"
-                                         "gemma4:26b" "gemma4:31b" "gemma4:31b-cloud")
+(defcustom ollama-buddy-vision-models
+  '("gemma3:4b" "gemma3n" "llama3.2:3b" "llama3.2:8b"
+    "gemma4:e2b" "gemma4:e4b" "gemma4:latest"
+    "gemma4:12b" "gemma4:26b" "gemma4:31b" "gemma4:31b-cloud"
+    "qwen3.5" "qwen3.6" "qwen3.8" "qwen3-vl"
+    "lfm3-vl" "lfm3-omni" "mimo-v2.6" "inkling-2-mini"
+    "inkling-2-small" "muse-glimmer" "nemotron-3.5-bolt"
+    "bonsai-2" "minicpm-v4.6" "granite3.2-vision"
+    "translategemma" "autotrust-jev" "d1" "d3")
   "List of models known to support vision capabilities."
   :type '(repeat string)
   :group 'ollama-buddy)
 
 (defcustom ollama-buddy-tools-models
   '("qwen3" "qwen3:32b" "qwen3:14b" "qwen3:8b"
-    "qwen3.5"
-    "qwen3-coder-next" "qwen3-coder:480b"
-    "deepseek-v3.1:671b" "gpt-oss:120b" "gpt-oss:20b"
+    "qwen3.5" "qwen3.6" "qwen3.8" "qwen3-vl"
+    "qwen3-coder" "qwen3-coder-next"
+    "deepseek-r1" "deepseek-v3.1:671b"
+    "gpt-oss" "gpt-oss:120b" "gpt-oss:20b"
     "glm-4.7" "glm-4.7-flash"
-    "llama3.1" "llama3.3" "mistral" "mistral-nemo"
-    "command-r+" "granite4")
+    "gemma4" "llama3.1" "llama3.3" "mistral" "mistral-nemo"
+    "command-r+" "granite4" "granite4.1" "granite4.2"
+    "granite3.2-vision"
+    "lfm3" "lfm3-vl" "mimo-v2.6" "inkling-2-mini"
+    "ripple-preview" "flint" "laguna-xs-2.1"
+    "nemotron-3-nano" "nemotron-3.5-bolt" "muse-glimmer"
+    "rnj-1" "devstral-small-2")
   "List of models known to support tool calling."
   :type '(repeat string)
   :group 'ollama-buddy)
@@ -230,8 +255,17 @@ Second value (1.0) is the red threshold (at or exceeding limit)."
     "deepseek-r1:14b" "deepseek-r1:32b" "deepseek-r1:70b" "deepseek-r1:671b"
     "qwen3" "qwen3:0.6b" "qwen3:1.7b" "qwen3:4b" "qwen3:8b"
     "qwen3:14b" "qwen3:30b" "qwen3:32b" "qwen3:235b"
-    "qwen3.5"
+    "qwen3.5" "qwen3.6" "qwen3.8" "qwen3-vl"
+    "qwen3-coder-next"
+    "gpt-oss" "gpt-oss:20b" "gpt-oss:120b"
+    "glm-4.7" "glm-4.7-flash"
+    "gemma4" "gemma4:12b" "gemma4:26b" "gemma4:31b"
     "phi4-mini-reasoning" "phi4-reasoning"
+    "lfm2.5-thinking" "lfm3" "lfm3-vl"
+    "mimo-v2.6" "inkling-2-mini" "ripple-preview"
+    "flint" "laguna-xs-2.1" "nemotron-3-nano"
+    "nemotron-3.5-bolt" "muse-glimmer" "bonsai-2"
+    "magistral" "granite4.2"
     "marco-o1" "skyfall" "deepthink")
   "List of models known to support thinking/reasoning capabilities.
 These models emit extended reasoning in <think>...</think> blocks.
@@ -726,7 +760,8 @@ The \"In-Buffer\" tone is automatically applied when
   :group 'ollama-buddy)
 
 (defcustom ollama-buddy-new-models
-  '("devstral:24b" "qwen3.5:0.8b" "qwen3.5:2b" "qwen3.5:4b" "qwen3.5:9b" "qwen3.5:27b" "qwen3.5:35b" "gemma4:e2b" "gemma4:e4b" "gemma4:latest" "gemma4:26b")
+  '("inkling-2-mini" "ripple-preview" "mimo-v2.6:9b" "lfm3:1.7b"
+    "lfm3-vl:2b" "qwen3.8:27b" "qwen3.6:27b" "nemotron-3.5-bolt:e4b")
   "List of newly released models to highlight in the Recommended Models buffer.
 These appear in a dedicated \"New\" section at the top of the buffer."
   :type '(repeat (string :tag "Model name"))
@@ -735,28 +770,49 @@ These appear in a dedicated \"New\" section at the top of the buffer."
 (defcustom ollama-buddy-available-models
   '((:name "General Chat"
            :description "Everyday conversation, Q&A and general tasks"
-           :models ("llama3.2:1b" "llama3.2:3b" "llama3.1:8b" "qwen3.5:0.8b" "qwen3.5:2b" "qwen3.5:4b" "qwen3.5:9b" "qwen3.5:27b" "qwen3.5:35b" "mistral:latest"))
+           :models ("gemma4:latest" "qwen3.5:4b" "qwen3.5:9b" "qwen3.5:27b"
+                    "qwen3.6:27b" "qwen3.8:27b" "muse-glimmer:30b"
+                    "llama3.1:8b" "mistral:latest"))
     (:name "Reasoning (Thinking Models)"
            :description "Step-by-step problem solving and analysis"
-           :models ("qwen3.5:0.8b" "qwen3.5:2b" "qwen3.5:4b" "qwen3.5:9b" "qwen3.5:27b" "qwen3.5:35b" "deepseek-r1:1.5b" "deepseek-r1:7b" "deepseek-r1:14b" "deepseek-r1:32b"))
+           :models ("qwen3.5:4b" "qwen3.5:9b" "qwen3.5:27b"
+                    "qwen3.6:27b" "qwen3.8:27b" "gpt-oss:20b"
+                    "deepseek-r1:8b" "phi4-reasoning:14b"
+                    "lfm2.5-thinking:1.2b" "nemotron-3-nano:4b"))
     (:name "Efficient & Capable"
-           :description "Balanced speed and quality from Google Gemma"
-           :models ("gemma2:2b" "gemma2:9b"
-                    "gemma4:e2b" "gemma4:e4b" "gemma4:latest" "gemma4:26b"))
-    (:name "Coding"
-           :description "Code generation, review and debugging"
-           :models ("qwen2.5-coder:1.5b" "qwen2.5-coder:7b" "qwen2.5-coder:14b" "qwen2.5-coder:32b" "starcoder2:3b" "starcoder2:7b"))
+           :description "Smaller models balancing speed, quality and memory"
+           :models ("gemma4:e2b" "gemma4:e4b" "gemma4:12b" "gemma4:26b"
+                    "gemma3n:e2b" "gemma3n:e4b" "lfm3:1.7b"
+                    "nemotron-3.5-bolt:e4b" "granite4.2:3b"))
+    (:name "Coding & Agentic"
+           :description "Code generation, review, debugging and agent workflows"
+           :models ("qwen3-coder:30b" "qwen3-coder-next" "devstral-small-2:24b"
+                    "glm-4.7-flash" "rnj-1:8b" "mimo-v2.6:9b"
+                    "ripple-preview" "flint:40b" "laguna-xs-2.1"
+                    "qwen2.5-coder:7b"))
     (:name "General Alternatives"
            :description "Other popular and versatile models"
-           :models ("phi3:latest" "phi3.5:latest" "qwen2.5:0.5b" "qwen2.5:1.5b" "qwen2.5:7b"))
+           :models ("llama3.3:70b" "mistral-small3.2:24b" "granite4.2:8b"
+                    "olmo-3:7b" "phi4:14b" "command-r7b" "smollm2:1.7b"))
+    (:name "Vision & Multimodal"
+           :description "Image, video and document understanding"
+           :models ("qwen3-vl:8b" "qwen3-vl:30b" "gemma4:12b"
+                    "lfm3-vl:2b" "mimo-v2.6:9b" "minicpm-v4.6:1b"
+                    "granite3.2-vision:2b" "gemma3n:e4b"))
     (:name "Embedding (RAG)"
            :description "Models for generating embeddings used by RAG search"
-           :models ("nomic-embed-text" "mxbai-embed-large" "all-minilm" "bge-m3"))
+           :models ("embeddinggemma" "embeddinggemma-2" "qwen3-embedding:0.6b"
+                    "nomic-embed-text" "nomic-embed-text-v2-moe"
+                    "mxbai-embed-large" "bge-m3"))
     (:name "Testing"
            :description "Tiny models for fast local testing - speed over accuracy"
-           :models ("tinyllama:latest" "tinydolphin:latest" "qwen2.5:0.5b" "llama3.2:1b")))
+           :models ("tinyllama:latest" "qwen2.5:0.5b" "llama3.2:1b"
+                    "qwen3:0.6b" "smollm2:135m" "lfm3:1.7b")))
   "Categorized list of recommended models from the Ollama Hub.
-Each entry is a plist with :name, :description and :models keys."
+Each entry is a plist with :name, :description and :models keys.
+This is a curated list: Ollama does not publish a JSON API for the
+full public library.  Local installed models come from /api/tags and
+cloud models from https://ollama.com/api/tags."
   :type '(repeat (plist :options
                         ((:name (string :tag "Category name"))
                          (:description (string :tag "Category description"))

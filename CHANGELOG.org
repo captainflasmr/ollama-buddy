@@ -20,6 +20,8 @@ Thinking levels, official cloud usage APIs, and a single usage report.
 
 - *Model Management ordering* -- The =*Ollama Models Management*= buffer now lists =** Local= before =** ☁ Cloud Models=, and model-letter assignments follow the displayed order so local models receive the first shortcut letters.  Section spacing was tightened to one blank line.
 
+- *Recommended Models refreshed* -- =*Ollama Recommended Models*= now highlights current families including Inkling 2 Mini, Ripple Preview, MiMo V2.6, LFM3/LFM3-VL, Qwen 3.5/3.6/3.8, Gemma 4, Granite 4.2, Nemotron 3.x, and the latest coding and embedding models.  The list remains curated because Ollama does not publish a JSON API for the full public library; local models come from =/api/tags= and cloud models from =https://ollama.com/api/tags=.
+
 *** Bug Fixes
 
 - *Thinking toggle now actually disables thinking* -- Previously, disabling thinking omitted the API =think= field, which meant "use the model default"; models that think by default (qwen3, gpt-oss, deepseek-r1, etc.) kept reasoning even though the header showed =✧=.  The chat payload now sends =think: false= when the toggle is off, and boolean =true= or the configured named level when enabled.
