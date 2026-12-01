@@ -6,10 +6,37 @@
 #+todo: TODO DOING | DONE
 #+startup: showall
 
-This document contains the release notes for each tagged commit on the
-project's main git repository: [[https://github.com/captainflasmr/ollama-buddy
-
 * Versions
+
+** <2026-12-01 Tue> *7.7.0*
+
+Thinking levels, official cloud usage APIs, and a single usage report.
+
+*** Features
+
+- *Named thinking levels* -- Thinking-capable models now expose the named levels advertised by =/api/show= (=thinking.values= and =thinking.default=).  Set a level with the new =/think-level= slash command, =M-x ollama-buddy-set-thinking-level=, or =V= in the main transient menu.  The header indicator includes the active level, for example =✦high=.  A new =ollama-buddy-thinking-level= defcustom provides the default level; unsupported values fall back to the model default.
+
+- *Official cloud usage and balance* -- Ollama Cloud usage and balance are now fetched from the official =/api/balance= and =/api/usage= endpoints using =ollama-buddy-cloud-api-key= (with fallback to =ollama-buddy-web-search-api-key=).  The new report buffer is available from =M-x ollama-buddy-cloud-show-usage=, =u= in the Auth menu (=C-c A=), and includes current balance or plan limits plus a per-model usage breakdown for 24h, 7d, or 30d.
+
+- *Model Management ordering* -- The =*Ollama Models Management*= buffer now lists =** Local= before =** ☁ Cloud Models=, and model-letter assignments follow the displayed order so local models receive the first shortcut letters.  Section spacing was tightened to one blank line.
+
+*** Bug Fixes
+
+- *Thinking toggle now actually disables thinking* -- Previously, disabling thinking omitted the API =think= field, which meant "use the model default"; models that think by default (qwen3, gpt-oss, deepseek-r1, etc.) kept reasoning even though the header showed =✧=.  The chat payload now sends =think: false= when the toggle is off, and boolean =true= or the configured named level when enabled.
+
+- *Structured output no longer sent to Ollama Cloud* -- Ollama Cloud does not support the =format= request field, so a JSON/schema format is now omitted for cloud models with a one-time warning.  The header format indicator is hidden for cloud models, and the README/manual note the local-only limitation.
+
+*** Breaking Changes
+
+- *Cookie-based cloud usage removed* -- =ollama-buddy-cloud-session-token= and the fragile HTML scraping of =ollama.com/settings= have been removed.  Configure =ollama-buddy-cloud-api-key= instead; the official balance API also supports legacy session/weekly plan shapes.
+
+- *Usage removed from the header and Model Management* -- Cloud usage pies and percentages no longer appear in the chat header line or =*Ollama Models Management*=.  Usage is shown only in the dedicated report buffer.  The unused pie/bar rendering helpers were removed.
+
+- *OpenCode Go usage tracking removed* -- =ollama-buddy-opencode-usage-url=, =ollama-buddy-opencode-session-token=, and =ollama-buddy-opencode--fetch-usage= were removed.  The OpenCode Go provider and model routing are unchanged.
+
+*** Maintenance
+
+- *Tests and documentation* -- Added payload tests for =think: false=, named levels, cloud =format= omission, and balance parsing; documented the new thinking controls, API-key setup, usage report, and removal of the legacy cookie and OpenCode usage displays.  Full test suite: 153 tests passing.
 
 ** <2026-10-19 Mon> *7.6.2*
 

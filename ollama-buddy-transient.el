@@ -34,6 +34,7 @@
 (declare-function ollama-buddy-cloud-signout "ollama-buddy")
 (declare-function ollama-buddy-cloud-status "ollama-buddy")
 (declare-function ollama-buddy-cloud-sync-models "ollama-buddy")
+(declare-function ollama-buddy-cloud-show-usage "ollama-buddy")
 (declare-function ollama-buddy-show-raw-model-info "ollama-buddy")
 (declare-function ollama-buddy--multishot-prompt "ollama-buddy")
 (declare-function ollama-buddy-roles-switch-role "ollama-buddy")
@@ -187,6 +188,7 @@
     ("l" "Pull Model" ollama-buddy-pull-model)
     ("x" "Toggle Stream" ollama-buddy-toggle-streaming)
     ("T" "Toggle Think" ollama-buddy-toggle-thinking)
+    ("V" "Think Level" ollama-buddy-set-thinking-level)
     ("e" "Switch Backend" ollama-buddy-switch-communication-backend)
     ("!" "Airplane Mode" ollama-buddy-toggle-airplane-mode)]
 
@@ -326,6 +328,7 @@
     ("c" "Sign In" ollama-buddy-cloud-signin)
     ("x" "Sign Out" ollama-buddy-cloud-signout)
     ("s" "Status" ollama-buddy-cloud-status)
+    ("u" "Usage Report" ollama-buddy-cloud-show-usage)
     ("y" "Sync Models" ollama-buddy-cloud-sync-models)]
    [:if (lambda () (featurep 'ollama-buddy-copilot))
         "GitHub Copilot"

@@ -247,7 +247,6 @@ language models (LLMs) directly within your Emacs workflow.
   - [[#Cloud-Model-Indicator][16.6 Cloud Model Indicator]]
   - [[#Cloud-Usage-Stats][16.7 Cloud Usage Stats]]
   - [[#OpenCode-Go][16.8 OpenCode Go]]
-    - [[#OpenCode-Go-Usage-Stats][16.8.1 OpenCode Go Usage Stats]]
   - [[#Configuration-3][16.9 Configuration]]
 - [[#Launching-External-Frontends][17 Launching External Frontends]]
   - [[#Overview-5][17.1 Overview]]
@@ -1417,9 +1416,14 @@ Available =/= commands (filtered by loaded modules):
   (=ollama-buddy-toggle-streaming=).
 
 - =think= :: Toggle thinking/reasoning output
-  (=ollama-buddy-toggle-thinking=). When disabled, reasoning-capable
-  models skip their thinking phase entirely for faster responses. Header
+  (=ollama-buddy-toggle-thinking=). When disabled, =think: false= is
+  sent so models that default to reasoning actually switch off. Header
   shows =✦= (enabled) or =✧= (disabled).
+
+- =think-level= :: Choose a named thinking level advertised by the
+  current model (for example =low=, =medium=, or =high=) via
+  `/api/show= (=ollama-buddy-set-thinking-level=). Also available as
+  =V= in the main transient menu.
 
 - =reset= :: Reset system prompt to default
   (=ollama-buddy-reset-system-prompt=).
@@ -4505,42 +4509,40 @@ indicate cloud model usage.
 :CUSTOM_ID: cloud-usage-stats
 :CLASS: section
 :END:
-The Model Management page (=C-c M=) displays your Ollama cloud usage
-(session and weekly percentages) as pie charts in the Cloud Models
-section (falling back to text bars in terminal Emacs). The header line
-also shows compact pie chart indicators (e.g. session and weekly) when a
-cloud model is selected.
+Ollama Cloud usage and balance are shown in a dedicated report buffer.
+Open it with =M-x ollama-buddy-cloud-show-usage= or =u= in the Auth menu
+(=C-c A=). The report includes the current balance or plan limits plus a
+per-model usage breakdown. No usage data is shown in the Model Management
+buffer or the chat header line.
 
-To enable this, set =ollama-buddy-cloud-session-token= to the value of
-the =__Secure-session= cookie from ollama.com:
-
-1. Sign in at [[https://ollama.com]]
-2. Open browser DevTools (F12)
-3. Go to Application (Chrome) or Storage (Firefox) > Cookies >
-   ollama.com
-4. Copy the value of the =__Secure-session= cookie
-5. Set it in Emacs:
+To enable this, create an API key at
+[[https://ollama.com/settings/keys]] and set
+=ollama-buddy-cloud-api-key=:
 
 #+begin_src example-preformatted
-(setq ollama-buddy-cloud-session-token "your-cookie-value")
+(setq ollama-buddy-cloud-api-key "your-api-key")
 #+end_src
 
 Or use =auth-source=:
 
 #+begin_src example-preformatted
-(setq ollama-buddy-cloud-session-token
+(setq ollama-buddy-cloud-api-key
       (auth-source-pick-first-password
-       :host "ollama-buddy-cloud" :user "session"))
+       :host "ollama-buddy-cloud" :user "apikey"))
 #+end_src
 
-Usage data is cached for 5 minutes (configurable via
-=ollama-buddy-cloud-usage-cache-seconds=). Use
-=M-x ollama-buddy-cloud-refresh-usage= or the “Refresh” button on the
-Model Management page to re-fetch.
+The same key is used by the web search API when
+=ollama-buddy-web-search-api-key= is empty.
 
-If usage stats stop appearing, the =__Secure-session= cookie may have
-changed. Re-copy the fresh value from your browser and update
-=ollama-buddy-cloud-session-token=.
+The report defaults to the last 7 days; use a prefix argument with
+=M-x ollama-buddy-cloud-show-usage= to choose the 24-hour or 30-day
+range. Balance data is cached for 5 minutes (configurable via
+=ollama-buddy-cloud-usage-cache-seconds=). Use the “Refresh” button in
+the report or =M-x ollama-buddy-cloud-refresh-usage= to clear the cache
+and reopen the report.
+
+If usage stats stop appearing, check that the API key is valid and has
+not been revoked at [[https://ollama.com/settings/keys]].
 
 --------------
 
@@ -4556,28 +4558,6 @@ Up: [[#Ollama-Cloud-Models][Ollama Cloud Models]]  
 =ollama-buddy-opencode.el= provides integration with the OpenCode Go
 flat-rate subscription.
 
-- [[#OpenCode-Go-Usage-Stats][OpenCode Go Usage Stats]]
-
-<<OpenCode-Go-Usage-Stats>>
-**** 16.8.1 OpenCode Go Usage Stats [[#OpenCode-Go-Usage-Stats][¶]]
-:PROPERTIES:
-:CUSTOM_ID: opencode-go-usage-stats
-:CLASS: subsection
-:END:
-If =ollama-buddy-opencode= is loaded, the Model Management page
-(=C-c M=) can also display your Go subscription usage. To enable this,
-you must set your unique workspace URL and your session cookie:
-
-1. Set =ollama-buddy-opencode-usage-url= to your workspace Go page URL
-   (e.g. =https://opencode.ai/workspace/wrk_.../go=).
-2. Sign in at [[https://opencode.ai]] and copy the =auth= cookie value
-   from browser DevTools (Application/Storage > Cookies).
-3. Set =ollama-buddy-opencode-session-token= to this value.
-
-Like Ollama Cloud, the OpenCode =auth= cookie may rotate upon
-re-authentication. If usage stats stop appearing, re-copy the fresh
-value from your browser.
-
 <<Configuration-3>>
 *** 16.9 Configuration [[#Configuration-3][¶]]
 :PROPERTIES:
@@ -4590,11 +4570,18 @@ value from your browser.
 - =ollama-buddy-ollama-executable= :: Path to the ollama CLI executable
   (default: "ollama"). Used for signin/signout commands.
 
-- =ollama-buddy-cloud-session-token= :: Session token (cookie value) for
-  fetching cloud usage stats from ollama.com.
+- =ollama-buddy-cloud-api-key= :: API key for Ollama Cloud usage and
+  balance endpoints. Falls back to =ollama-buddy-web-search-api-key=
+  when empty.
+
+- =ollama-buddy-cloud-balance-url= :: Endpoint for cloud balance and
+  credit information (default: =https://ollama.com/api/balance=).
+
+- =ollama-buddy-cloud-usage-url= :: Endpoint for cloud usage statistics
+  (default: =https://ollama.com/api/usage=).
 
 - =ollama-buddy-cloud-usage-cache-seconds= :: Seconds to cache cloud
-  usage data before re-fetching (default: 300).
+  balance data before re-fetching (default: 300).
 
 --------------
 
@@ -5214,7 +5201,8 @@ When a model emits =<think>= tags or uses the DeepSeek
 
 The =✦= symbol appears in the header line and prompt line when thinking
 is enabled for the active model. When thinking is disabled (via
-=/think=), the symbol changes to =✧=.
+=/think=), the symbol changes to =✧=.  If a named level is active, the
+indicator includes it, for example =✦high=.
 
 <<Key-Bindings>>
 *** 21.3 Key Bindings [[#Key-Bindings][¶]]
@@ -5232,12 +5220,20 @@ is enabled for the active model. When thinking is disabled (via
 :CUSTOM_ID: configuration-5
 :CLASS: section
 :END:
-- =ollama-buddy-thinking-enabled= :: When non-nil (default =t=), the
-  Ollama API =think= parameter is sent to reasoning-capable models so
-  they produce a thinking block. When nil, models skip reasoning
-  entirely for faster, cheaper responses. Toggle with =/think=,
+- =ollama-buddy-thinking-enabled= :: When non-nil (default =t=),
+  boolean =true= is sent as the Ollama API =think= parameter for
+  reasoning-capable models. When nil, =false= is sent so models that
+  default to reasoning actually switch off (models that cannot disable
+  thinking use their lowest supported level). Toggle with =/think=,
   transient T, or =M-x ollama-buddy-toggle-thinking=. The header line
   shows =✦= when enabled or =✧= when disabled.
+
+- =ollama-buddy-thinking-level= :: Optional model-defined thinking
+  level such as =low=, =medium=, or =high=. When nil (default),
+  boolean =true= requests the model default. Named values are discovered
+  from =/api/show=; use =/think-level= or
+  =M-x ollama-buddy-set-thinking-level= to choose one.  Unsupported
+  values fall back to the model default.
 
 - =ollama-buddy-collapse-thinking= :: When non-nil (default =t=),
   thinking content is automatically collapsed to the =*** ✦ Think=

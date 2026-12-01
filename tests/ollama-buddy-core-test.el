@@ -42,6 +42,66 @@
   (let ((text "one two three four five six seven eight nine ten"))
     (should (= 13 (ollama-buddy--estimate-token-count text)))))
 
+;;; Thinking Control Tests
+;; ============================================================================
+
+(ert-deftest ollama-buddy-test-thinking-request-value-disabled ()
+  "Disabled thinking must send an explicit false value."
+  :tags '(core)
+  (let ((ollama-buddy-thinking-enabled nil)
+        (ollama-buddy-thinking-level "low"))
+    (should (eq :json-false
+                (ollama-buddy--thinking-request-value "qwen3:8b")))))
+
+(ert-deftest ollama-buddy-test-thinking-request-value-default ()
+  "Enabled thinking without a named level sends boolean true."
+  :tags '(core)
+  (let ((ollama-buddy-thinking-enabled t)
+        (ollama-buddy-thinking-level nil)
+        (ollama-buddy--models-metadata-cache (make-hash-table :test 'equal)))
+    (should (eq t (ollama-buddy--thinking-request-value "qwen3:8b")))))
+
+(ert-deftest ollama-buddy-test-thinking-request-value-named-level ()
+  "A supported named level is sent verbatim."
+  :tags '(core)
+  (let ((ollama-buddy-thinking-enabled t)
+        (ollama-buddy-thinking-level "low")
+        (ollama-buddy--models-metadata-cache (make-hash-table :test 'equal)))
+    (puthash "gpt-oss:20b"
+             '((thinking-values . ["low" "medium" "high"]))
+             ollama-buddy--models-metadata-cache)
+    (should (equal "low"
+                   (ollama-buddy--thinking-request-value "gpt-oss:20b")))))
+
+(ert-deftest ollama-buddy-test-thinking-unsupported-level-falls-back ()
+  "An unsupported named level falls back to boolean true."
+  :tags '(core)
+  (let ((ollama-buddy-thinking-enabled t)
+        (ollama-buddy-thinking-level "extreme")
+        (ollama-buddy--models-metadata-cache (make-hash-table :test 'equal)))
+    (puthash "gpt-oss:20b"
+             '((thinking-values . ["low" "medium" "high"]))
+             ollama-buddy--models-metadata-cache)
+    (should (eq t
+                (ollama-buddy--thinking-request-value "gpt-oss:20b")))))
+
+(ert-deftest ollama-buddy-test-thinking-indicator-shows-level ()
+  "The header indicator reflects the active named level."
+  :tags '(core)
+  (let ((ollama-buddy-thinking-enabled t)
+        (ollama-buddy-thinking-level "high")
+        (ollama-buddy--models-metadata-cache (make-hash-table :test 'equal)))
+    (puthash "gpt-oss:20b"
+             '((thinking-values . ["low" "medium" "high"]))
+             ollama-buddy--models-metadata-cache)
+    (cl-letf (((symbol-function 'ollama-buddy--model-supports-thinking)
+               (lambda (_) t)))
+      (should (equal "✦high"
+                     (ollama-buddy--thinking-indicator "gpt-oss:20b")))
+      (setq ollama-buddy-thinking-enabled nil)
+      (should (equal "✧"
+                     (ollama-buddy--thinking-indicator "gpt-oss:20b"))))))
+
 ;;; Cloud Model Detection Tests
 ;; ============================================================================
 

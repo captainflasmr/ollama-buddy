@@ -251,6 +251,7 @@ Tool-augmented search — LLMs can now autonomously search the web and query loc
 
 | Version | Summary                                                                                                                                                                                                                   |
 |---------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| *7.7.0* | Named thinking levels and real =think: false= support; official cloud balance/usage report via API key; cloud structured-output guard; local-first Model Management ordering; removed cookie-based and OpenCode usage tracking. |
 | *7.6.2* | OpenCode Go requests send the required =x-opencode-session= header (stable UUID plus identifying User-Agent); model discovery clears its "Fetching ... models..." status; in-buffer rewrite supports provider-prefixed models (e.g. =n:=). |
 | *7.6.0* | Dynamic cloud model discovery — =ollama-buddy-cloud-models= auto-fetched from =ollama.com/api/tags=; =/sync= force-refresh; =?= opens transient.                                                                       |
 | *7.5.0* | OpenCode Go subscription integration — single =n:= prefix exposes all 14 models with one shared API key; =ollama-buddy-provider-create= now accepts function forms for =:api-type= / =:endpoint= for per-model dispatch. |
@@ -468,7 +469,6 @@ Configure targets:
         (auth-source-pick-first-password :host "ollama-buddy-cloud" :user "apikey"))
   (setq ollama-buddy-web-search-api-key
         (auth-source-pick-first-password :host "ollama-buddy-web-search" :user "apikey"))
-  (setq ollama-buddy-cloud-session-token "<session-token>"
 
   ;; Generic provider registration (replaces individual require files)
   (require 'ollama-buddy-provider)
@@ -621,8 +621,8 @@ Configure targets:
 | =model=      | Yes       | Per-command or global via =ollama-buddy-default-model=           |
 | =messages=   | Yes       | Full conversation history support                                |
 | =tools=      | Yes       | Tool calling via =ollama-buddy-tools.el= (v2.0.0+)               |
-| =think=      | Yes       | Reasoning model support with visibility toggle                   |
-| =format=     | Partial   | JSON mode not yet exposed                                        |
+| =think=      | Yes       | Reasoning toggle plus model-defined levels from =/api/show=      |
+| =format=     | Yes       | =ollama-buddy-set-response-format= (local models; cloud unsupported) |
 | =options=    | Yes       | Full implementation of all model parameters                      |
 | =stream=     | Yes       | Toggleable with =ollama-buddy-toggle-streaming=                  |
 | =keep_alive= | Yes       | Set via =ollama-buddy-set-keepalive= or =ollama-buddy-keepalive= |
@@ -663,11 +663,11 @@ Used by =ollama-buddy-completion.el= for inline ghost-text completions and for m
 | Streaming responses         | Yes       | Default mode, toggleable                            |
 | Tool calling                | Yes       | Built-in tools + custom tool registration (v2.0.0+) |
 | Vision/Images               | Yes       | Base64 image encoding for multimodal models         |
-| Structured outputs (JSON)   | No        | Not yet exposed                                     |
+| Structured outputs (JSON)   | Yes       | Local models only; Ollama Cloud does not support =format= |
 | Reproducible outputs (seed) | Yes       | Via parameters                                      |
 | Load/Unload models          | Yes       | Via model management buffer                         |
 | Cloud models                | Yes       | Auto-fetched from =ollama.com/api/tags= (v7.6+)     |
-| Thinking/Reasoning models   | Yes       | =think= parameter with visibility toggle            |
+| Thinking/Reasoning models   | Yes       | =think= toggle plus model-defined levels             |
 
 * Roadmap
 
@@ -675,10 +675,13 @@ Used by =ollama-buddy-completion.el= for inline ghost-text completions and for m
 
 *** Structured Outputs (JSON Schema)
 
-The =format= parameter supports JSON schema for structured responses.
+Implemented via =ollama-buddy-set-response-format=, which sends either
+=format: "json"= or a complete JSON schema.  Ollama Cloud currently does
+not support structured outputs, so the field is omitted for cloud models
+with a warning; use a local model for schema-constrained responses.
 
-*Implementation considerations:*
-- Define output schemas per command
+*Possible extensions:*
+- Define reusable output schemas per command
 - Integration with org-mode tables
 - Structured data extraction workflows
 

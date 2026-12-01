@@ -295,6 +295,17 @@ slash command."
   :type 'boolean
   :group 'ollama-buddy)
 
+(defcustom ollama-buddy-thinking-level nil
+  "Named thinking level to request when thinking is enabled.
+When nil, boolean `true' is sent and the model uses its default
+thinking behaviour.  A string selects a model-defined level such as
+\"low\", \"medium\", or \"high\".  Use
+`ollama-buddy-set-thinking-level' to choose from the values advertised
+by the current model via `/api/show'."
+  :type '(choice (const :tag "Model default" nil)
+                 (string :tag "Named level"))
+  :group 'ollama-buddy)
+
 
 (defcustom ollama-buddy-reasoning-markers
   '(("<think>" . "</think>")
@@ -353,6 +364,21 @@ own default of five minutes."
 Can be the string \"json\" for plain JSON mode, or an alist representing
 a JSON schema for structured output.  Set via `ollama-buddy-set-response-format'
 and cleared with `ollama-buddy-clear-response-format'.")
+
+(defvar ollama-buddy--cloud-format-warning-shown nil
+  "Non-nil once the cloud structured-output warning has been displayed.")
+
+(defun ollama-buddy--warn-cloud-structured-output (model)
+  "Warn that structured output is unavailable for cloud MODEL.
+Ollama Cloud does not support the `format' request field.  The warning
+is shown once per Emacs session to avoid flooding the echo area."
+  (unless ollama-buddy--cloud-format-warning-shown
+    (setq ollama-buddy--cloud-format-warning-shown t)
+    (display-warning
+     'ollama-buddy
+     (format "Ollama Cloud does not support structured outputs; omitting `format' for %s. Use a local model for JSON/schema output."
+             model)
+     :warning)))
 
 (defvar ollama-buddy-post-response-hook nil
   "Hook run after a normal (non-multishot, non-tool) response completes.
@@ -840,15 +866,15 @@ full display name including any prefix.")
   "Assign letters to LOCAL-MODELS and cloud models.
 LOCAL-MODELS should be the list already obtained from
 `ollama-buddy--get-models'.  Cloud models from
-`ollama-buddy-cloud-models' are appended with the `u:' prefix
-only when external providers are loaded.
+`ollama-buddy-cloud-models' follow the local models with the `u:'
+prefix only when external providers are loaded.
 Supports more than 26 models by using `@a', `@b', etc. for
 additional models beyond the first 26.
 Updates `ollama-buddy--model-letters'."
   (ollama-buddy--ensure-cloud-models)
   (let* ((cloud-models (mapcar #'ollama-buddy--get-full-cloud-model-name
                                ollama-buddy-cloud-models))
-         (all-models (append cloud-models local-models))
+         (all-models (append local-models cloud-models))
          (model-count (length all-models))
          (alphabet "abcdefghijklmnopqrstuvwxyz")
          (alphabet-length (length alphabet))
@@ -1002,13 +1028,22 @@ Does nothing if already fetched or if airplane mode is active."
       (when fetched
         (setq ollama-buddy-cloud-models fetched)))))
 
-(defcustom ollama-buddy-cloud-session-token ""
-  "Session token for fetching Ollama cloud usage stats.
-This is the value of the `__Secure-session' cookie from ollama.com.
-To obtain it: sign in at https://ollama.com, open browser DevTools (F12),
-go to Application > Cookies > ollama.com, and copy the `__Secure-session' value.
-Note: this cookie can change when you re-authenticate. If usage stats
-stop appearing, re-copy the fresh cookie and update this variable."
+(defcustom ollama-buddy-cloud-api-key ""
+  "API key for Ollama's cloud usage and balance endpoints.
+Create a key at https://ollama.com/settings/keys and treat it like a
+password; consider using `auth-source' instead of setting it directly.
+When empty, `ollama-buddy-web-search-api-key' is used as a fallback."
+  :type 'string
+  :risky t
+  :group 'ollama-buddy)
+
+(defcustom ollama-buddy-cloud-balance-url "https://ollama.com/api/balance"
+  "Endpoint for Ollama Cloud balance and credit information."
+  :type 'string
+  :group 'ollama-buddy)
+
+(defcustom ollama-buddy-cloud-usage-url "https://ollama.com/api/usage"
+  "Endpoint for Ollama Cloud usage statistics."
   :type 'string
   :group 'ollama-buddy)
 
@@ -2537,17 +2572,112 @@ please run =ollama serve=\n\n")
       (let ((ollama-buddy--status combined-status))
         (ollama-buddy--update-status combined-status)))))
 
+(defun ollama-buddy--thinking-values-for-model (model)
+  "Return the named thinking levels advertised for MODEL by `/api/show'.
+The result is a list of strings, or nil when no metadata has been
+fetched.  Boolean on/off values are omitted."
+  (when model
+    (let* ((real-model (ollama-buddy--get-real-model-name model))
+           (meta (or (gethash model ollama-buddy--models-metadata-cache)
+                     (gethash real-model ollama-buddy--models-metadata-cache)))
+           (values (and meta (alist-get 'thinking-values meta))))
+      (delq nil (mapcar (lambda (value)
+                          (when (stringp value) value))
+                        (append values nil))))))
+
+(defun ollama-buddy--thinking-level-for-model (model)
+  "Return the effective named thinking level for MODEL, or nil.
+`ollama-buddy-thinking-level' is used when it is supported by the
+model.  If the model advertises levels and the configured level is not
+one of them, nil is returned so the model default is used."
+  (when model
+    (let ((level (and (stringp ollama-buddy-thinking-level)
+                      (not (string-empty-p ollama-buddy-thinking-level))
+                      ollama-buddy-thinking-level))
+          (values (ollama-buddy--thinking-values-for-model model)))
+      (when (and level
+                 (or (null values)
+                     (member level values)))
+        level))))
+
+(defun ollama-buddy--thinking-request-value (model)
+  "Return the value to send in the `think' field for MODEL.
+When thinking is disabled, return `:json-false' so Ollama actually
+disables it instead of falling back to the model default.  Otherwise
+return the configured named level, or t for the model default."
+  (if (not ollama-buddy-thinking-enabled)
+      :json-false
+    (or (ollama-buddy--thinking-level-for-model model) t)))
+
+(defun ollama-buddy--thinking-indicator (model)
+  "Return a header-line thinking indicator for MODEL."
+  (when (ollama-buddy--model-supports-thinking model)
+    (if (not ollama-buddy-thinking-enabled)
+        "✧"
+      (let ((level (ollama-buddy--thinking-level-for-model model)))
+        (if level
+            (format "✦%s" (substring level 0 (min 4 (length level))))
+          "✦")))))
+
+(defun ollama-buddy--refresh-thinking-ui ()
+  "Refresh mode line and chat prompt indicators after a thinking change."
+  (ollama-buddy-update-mode-line)
+  (when (and (boundp 'ollama-buddy--chat-buffer)
+             (get-buffer ollama-buddy--chat-buffer)
+             (fboundp 'ollama-buddy--prepare-prompt-area))
+    (with-current-buffer (get-buffer ollama-buddy--chat-buffer)
+      (ollama-buddy--prepare-prompt-area t t))))
+
 (defun ollama-buddy-toggle-thinking ()
   "Toggle thinking/reasoning output for models that support it.
 When enabled, thinking-capable models emit a reasoning block before
-responding.  When disabled, they respond directly without thinking."
+responding.  When disabled, `think: false' is sent so models that
+default to thinking are actually switched off."
   (interactive)
   (setq ollama-buddy-thinking-enabled (not ollama-buddy-thinking-enabled))
-  (ollama-buddy--update-status
-   (if ollama-buddy-thinking-enabled "Thinking enabled" "Thinking disabled"))
-  (ollama-buddy-update-mode-line)
-  (message "Ollama Buddy thinking mode: %s"
-           (if ollama-buddy-thinking-enabled "enabled" "disabled")))
+  (ollama-buddy--refresh-thinking-ui)
+  (let* ((model (or (bound-and-true-p ollama-buddy--current-model)
+                    ollama-buddy-default-model))
+         (level (and ollama-buddy-thinking-enabled
+                     (ollama-buddy--thinking-level-for-model model))))
+    (ollama-buddy--update-status
+     (if ollama-buddy-thinking-enabled "Thinking enabled" "Thinking disabled"))
+    (message "Ollama Buddy thinking mode: %s"
+             (if ollama-buddy-thinking-enabled
+                 (if level (format "enabled (%s)" level) "enabled")
+               "disabled"))))
+
+(defun ollama-buddy-set-thinking-level ()
+  "Choose the thinking level for the current model.
+The available named levels come from `/api/show' when the model
+advertises them.  Choose \"model default\" to send boolean true, or
+\"off\" to disable thinking entirely."
+  (interactive)
+  (let* ((model (or (bound-and-true-p ollama-buddy--current-model)
+                    ollama-buddy-default-model))
+         (values (ollama-buddy--thinking-values-for-model model))
+         (choices (delete-dups (append '("model default" "off") values)))
+         (choice (completing-read
+                  (format "Thinking level for %s: " (or model "current model"))
+                  choices nil (and values t))))
+    (cond
+     ((string= choice "off")
+      (setq ollama-buddy-thinking-enabled nil)
+      (message "Thinking disabled"))
+     ((string= choice "model default")
+      (setq ollama-buddy-thinking-enabled t
+            ollama-buddy-thinking-level nil)
+      (message "Thinking enabled (model default)"))
+     (t
+      (setq ollama-buddy-thinking-enabled t
+            ollama-buddy-thinking-level choice)
+      (message "Thinking level set to %s" choice)))
+    (ollama-buddy--refresh-thinking-ui)
+    (ollama-buddy--update-status
+     (if ollama-buddy-thinking-enabled
+         (format "Thinking: %s" (or (ollama-buddy--thinking-level-for-model model)
+                                    "default"))
+       "Thinking disabled"))))
 
 (defun ollama-buddy-toggle-streaming ()
   "Toggle streaming mode for Ollama responses.
@@ -2816,9 +2946,7 @@ When SYSTEM-PROMPT is non-nil, mark as a system prompt."
          (cloud-indicator (if (ollama-buddy--cloud-model-p model) "☁" ""))
          (tools-indicator (if (ollama-buddy--model-supports-tools model) "⚒" ""))
          (vision-indicator (if (ollama-buddy--model-supports-vision model) "⊙" ""))
-         (thinking-indicator (if (ollama-buddy--model-supports-thinking model)
-                                (if ollama-buddy-thinking-enabled "✦" "✧")
-                              ""))
+         (thinking-indicator (or (ollama-buddy--thinking-indicator model) ""))
          (in-buffer-indicator (if (bound-and-true-p ollama-buddy-in-buffer-replace) "✎" ""))
          (indicators (string-trim (concat cloud-indicator tools-indicator
                                           vision-indicator thinking-indicator
@@ -3008,7 +3136,8 @@ preserving any capability data already fetched from /api/show."
   (when result
     (let ((new-names nil)
           ;; Collect capability keys to preserve per model.
-          (cap-keys '(capabilities-fetched tools vision thinking)))
+          (cap-keys '(capabilities-fetched tools vision thinking
+                      thinking-values thinking-default)))
       (dolist (m (append (alist-get 'models result) nil))
         (let* ((raw-name (alist-get 'name m))
                (full-name (ollama-buddy--get-full-model-name raw-name))
@@ -3087,13 +3216,6 @@ manifest is already present."
         (unless (zerop exit-code)
           (user-error "Failed to pull cloud model manifest for %s (exit code %d)"
                       raw exit-code))))))
-
-(defun ollama-buddy--round-pct (pct-string)
-  "Round a percentage string like \"45.2%\" to an integer string like \"45%\".
-Returns \"?\" if PCT-STRING is nil."
-  (if pct-string
-      (format "%d%%" (round (string-to-number (replace-regexp-in-string "%" "" pct-string))))
-    "?"))
 
 (defun ollama-buddy--cloud-model-p (model)
   "Return non-nil if MODEL is a cloud model.
@@ -3511,9 +3633,7 @@ ACTUAL-MODEL is the model being used instead."
                                     (propertize "X" 'face '(:foreground "red"))
                                   ""))
            (vision-indicator (if (ollama-buddy--model-supports-vision model) "⊙" ""))
-           (thinking-indicator (if (ollama-buddy--model-supports-thinking model)
-                                    (if ollama-buddy-thinking-enabled "✦" "✧")
-                                  ""))
+           (thinking-indicator (or (ollama-buddy--thinking-indicator model) ""))
            (attachment-indicator (if ollama-buddy--current-attachments
                                      (propertize (format "≡%d" (length ollama-buddy--current-attachments))
                                                  'face '(:weight bold))
@@ -3530,7 +3650,8 @@ ACTUAL-MODEL is the model being used instead."
                                           'face '(:weight bold))
                             ""))
            (scroll-indicator (if ollama-buddy-auto-scroll "↓" ""))
-           (format-indicator (if ollama-buddy--response-format
+           (format-indicator (if (and ollama-buddy--response-format
+                                      (not (ollama-buddy--cloud-model-p model)))
                                 (propertize "⚙" 'face '(:weight bold))
                               ""))
            (curl-indicator (if (eq ollama-buddy-communication-backend 'curl) "⇄" ""))
@@ -3539,29 +3660,12 @@ ACTUAL-MODEL is the model being used instead."
                              (if (or (null tone) (string= tone "Normal"))
                                  ""
                                (propertize (format "~%c" (aref tone 0))
-                                           'face '(:weight bold)))))
-           (cloud-usage-indicator
-            (if (ollama-buddy--cloud-model-p model)
-                (if (eq ollama-buddy--cloud-auth-status 'not-authenticated)
-                    (propertize " [not signed in]" 'face '(:weight bold))
-                  (if (fboundp 'ollama-buddy--fetch-cloud-usage)
-                      (let ((usage (ollama-buddy--fetch-cloud-usage)))
-                        (if usage
-                            (if (fboundp 'ollama-buddy--cloud-usage-pie-indicator)
-                                (ollama-buddy--cloud-usage-pie-indicator usage)
-                              (let* ((session (alist-get 'session usage))
-                                     (weekly (alist-get 'weekly usage)))
-                                (format " %s %s"
-                                        (ollama-buddy--round-pct session)
-                                        (ollama-buddy--round-pct weekly))))
-                          ""))
-                    ""))
-              "")))
+                                           'face '(:weight bold))))))
       (setq header-line-format
             (replace-regexp-in-string
              "%" "%%"
             (concat
-             (format "%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s %s%s%s%s %s%s%s"
+             (format "%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s %s%s%s %s%s%s"
                      airplane-indicator
                      curl-indicator
                      scroll-indicator
@@ -3591,7 +3695,6 @@ ACTUAL-MODEL is the model being used instead."
                      (if (ollama-buddy--check-status)
                          (propertize model 'face `(:weight bold :box (:line-width 1 :style flat-button)))
                        (propertize model 'face `(:weight bold :inherit shadow :box (:line-width 1 :style flat-button))))
-                     cloud-usage-indicator
                      status
                      system-indicator
                      (or params ""))

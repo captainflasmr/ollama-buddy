@@ -1,7 +1,7 @@
 ;;; ollama-buddy.el --- Friendly AI assistant for Ollama and cloud LLMs -*- lexical-binding: t; -*-
 ;;
 ;; Author: James Dyer <captainflasmr@gmail.com>
-;; Version: 7.6.2
+;; Version: 7.7.0
 ;; Package-Requires: ((emacs "29.1") (transient "0.4.0"))
 ;; Keywords: applications, tools, convenience
 ;; URL: https://github.com/captainflasmr/ollama-buddy
@@ -122,7 +122,6 @@
 (declare-function ollama-buddy-annotate-apply-last-response "ollama-buddy-annotate")
 (declare-function ollama-buddy-annotate-directory "ollama-buddy-annotate")
 (declare-function ollama-buddy-annotate-directory-cancel "ollama-buddy-annotate")
-(declare-function ollama-buddy-opencode--fetch-usage "ollama-buddy-opencode")
 (declare-function ollama-buddy-curl--process-filter "ollama-buddy-curl")
 (declare-function ollama-buddy-curl--process-json-line "ollama-buddy-curl")
 (declare-function ollama-buddy-curl--handle-content "ollama-buddy-curl")
@@ -296,13 +295,19 @@ Returns the position where the response content should start."
   "General store of a starting point.")
 
 (defvar ollama-buddy--cloud-usage-cache nil
-  "Cached cloud usage data: ((session . \"N%\") (weekly . \"N%\")).")
+  "Cached cloud balance data from `ollama-buddy--fetch-cloud-usage'.
+May contain session/weekly percentages for legacy plans, or included
+credit and purchased balance fields for current plans.")
 
 (defvar ollama-buddy--cloud-usage-cache-time nil
   "Time when cloud usage was last fetched.")
 
+(defvar ollama-buddy--cloud-usage-failure-time nil
+  "Time of the last failed cloud usage request.
+Used to avoid retrying on every header-line update.")
+
 (defcustom ollama-buddy-cloud-usage-cache-seconds 300
-  "Seconds to cache cloud usage data before re-fetching."
+  "Seconds to cache cloud balance data before re-fetching."
   :type 'integer
   :group 'ollama-buddy)
 
@@ -485,8 +490,8 @@ are not yet available."
 (defun ollama-buddy--fetch-model-capabilities (models)
   "Proactively fetch /api/show capabilities for MODELS.
 Populates the metadata cache with thinking, vision and tool
-capabilities so that indicators are accurate before any model
-is selected."
+capabilities, including the model's named thinking levels, so that
+indicators are accurate before any model is selected."
   (when (ollama-buddy--ollama-running)
     (dolist (model models)
       ;; Skip models that already have capabilities cached.
@@ -510,10 +515,16 @@ static-list fallbacks would have shown (i.e. indicators changed)."
         (old-vision (ollama-buddy--model-supports-vision model))
         (old-thinking (ollama-buddy--model-supports-thinking model)))
     (let* ((capabilities (append (alist-get 'capabilities response) nil))
+           (thinking-meta (alist-get 'thinking response))
+           (thinking-values (append (alist-get 'values thinking-meta) nil))
+           (thinking-default (alist-get 'default thinking-meta))
            (cached-meta (or (gethash model ollama-buddy--models-metadata-cache) '())))
       (push '(capabilities-fetched . t) cached-meta)
-      (when (member "thinking" capabilities)
+      (when (or (member "thinking" capabilities) thinking-meta)
         (push '(thinking . t) cached-meta))
+      (when thinking-meta
+        (push (cons 'thinking-values thinking-values) cached-meta)
+        (push (cons 'thinking-default thinking-default) cached-meta))
       (when (member "vision" capabilities)
         (push '(vision . t) cached-meta))
       (when (member "tools" capabilities)
@@ -1036,6 +1047,7 @@ Typically invoked via `C-u C-u C-c C-c'."
     ("tone"       ollama-buddy-set-tone               "Set the response tone/style")
     ("streaming"  ollama-buddy-toggle-streaming       "Toggle real-time response streaming")
     ("think"      ollama-buddy-toggle-thinking        "Toggle thinking/reasoning output")
+    ("think-level" ollama-buddy-set-thinking-level    "Set named thinking level for the current model")
     ("skill"      ollama-buddy-user-prompts-load      "Load a skill as system prompt")
     ("reset"      ollama-buddy-reset-system-prompt    "Clear the current system prompt")
     ("completion" ollama-buddy-completion-toggle      "Toggle inline code completions")
@@ -3792,135 +3804,127 @@ Prompts for a model, then for an agent if multiple are available."
          (real-model (ollama-buddy--get-real-model-name model)))
     (ollama-buddy--launch-model real-model dir)))
 
+(defun ollama-buddy--cloud-api-key ()
+  "Return the Ollama Cloud API key, or nil.
+Falls back to `ollama-buddy-web-search-api-key' because one key works
+for both web search and the cloud usage endpoints."
+  (let ((key (or (let ((value (bound-and-true-p ollama-buddy-cloud-api-key)))
+                   (and (stringp value)
+                        (not (string-empty-p (string-trim value)))
+                        value))
+                 (let ((value (bound-and-true-p ollama-buddy-web-search-api-key)))
+                   (and (stringp value)
+                        (not (string-empty-p (string-trim value)))
+                        value)))))
+    (when key
+      (string-trim key))))
+
+(defun ollama-buddy--cloud-api-get-json (url)
+  "Fetch URL as JSON using the Ollama Cloud API key.
+Signals a `user-error' when no key is configured."
+  (let ((key (ollama-buddy--cloud-api-key)))
+    (unless key
+      (user-error "Set `ollama-buddy-cloud-api-key' to use Ollama Cloud APIs"))
+    (let ((url-request-method "GET")
+          (url-request-extra-headers
+           `(("Authorization" . ,(concat "Bearer " key))
+             ("Accept" . "application/json")))
+          (json-object-type 'alist)
+          (json-array-type 'list)
+          (json-key-type 'symbol))
+      (with-temp-buffer
+        (url-insert-file-contents url)
+        (goto-char (point-min))
+        (json-read)))))
+
+(defun ollama-buddy--cloud-percent-string (value)
+  "Format VALUE as a percentage string, or return nil."
+  (when (numberp value)
+    (format "%.1f%%" (max 0.0 (min 100.0 (float value))))))
+
+(defun ollama-buddy--cloud-balance->usage (response)
+  "Convert `/api/balance' RESPONSE into the cloud usage alist.
+Supports both the current included-credit shape and the legacy
+session/weekly-percentage shape.  Returns nil when RESPONSE contains
+no recognisable balance data."
+  (let* ((included (alist-get 'included response))
+         (purchased (alist-get 'purchased response))
+         (session (alist-get 'session included))
+         (weekly (alist-get 'weekly included))
+         (balance (alist-get 'balance_usd included))
+         (allowance (alist-get 'allowance_usd included))
+         (period (alist-get 'period included))
+         (purchased-balance (alist-get 'balance_usd purchased)))
+    (cond
+     ;; Legacy session/weekly percentages.
+     ((or session weekly)
+      (let* ((session-remaining (alist-get 'remaining_percent session))
+             (weekly-remaining (alist-get 'remaining_percent weekly))
+             (session-used (when (numberp session-remaining)
+                             (- 100.0 session-remaining)))
+             (weekly-used (when (numberp weekly-remaining)
+                            (- 100.0 weekly-remaining))))
+        (when (or session-used weekly-used)
+          `((session . ,(or (ollama-buddy--cloud-percent-string session-used)
+                            "N/A"))
+            (weekly . ,(or (ollama-buddy--cloud-percent-string weekly-used)
+                           "N/A"))
+            ,@(when-let* ((reset (alist-get 'resets_at session)))
+                `((session-reset . ,reset)))
+            ,@(when-let* ((reset (alist-get 'resets_at weekly)))
+                `((weekly-reset . ,reset)))
+            (plan . legacy)
+            ,@(when (numberp purchased-balance)
+                `((purchased-usd . ,purchased-balance)))))))
+     ;; Current included-credit balance.
+     ((and (numberp balance) (numberp allowance) (> allowance 0))
+      (let ((used (* 100.0 (/ (- allowance balance) allowance))))
+        `((session . ,(ollama-buddy--cloud-percent-string used))
+          (weekly . nil)
+          ,@(when-let* ((until (alist-get 'until period)))
+              `((session-reset . ,until)))
+          (plan . credits)
+          (balance-usd . ,balance)
+          (allowance-usd . ,allowance)
+          ,@(when (numberp purchased-balance)
+              `((purchased-usd . ,purchased-balance))))))
+     (t nil))))
+
 (defun ollama-buddy--fetch-cloud-usage ()
-  "Fetch cloud usage stats from ollama.com/settings.
-Returns an alist ((session . \"N.N%\") (weekly . \"N.N%\")) or nil on failure.
-Uses `ollama-buddy-cloud-session-token' cookie for authentication via curl.
-Results are cached for `ollama-buddy-cloud-usage-cache-seconds'."
-  (when (and (stringp ollama-buddy-cloud-session-token)
-             (not (string-empty-p ollama-buddy-cloud-session-token)))
-    ;; Return cached value if still fresh
-    (if (and ollama-buddy--cloud-usage-cache
-             ollama-buddy--cloud-usage-cache-time
-             (< (float-time (time-subtract (current-time)
-                                           ollama-buddy--cloud-usage-cache-time))
-                ollama-buddy-cloud-usage-cache-seconds))
-        ollama-buddy--cloud-usage-cache
-      ;; Fetch fresh data using curl with session cookie
-      (condition-case err
-          (let ((buf (generate-new-buffer " *ollama-cloud-usage*")))
-            (unwind-protect
-                (let ((exit-code
-                       (call-process
-                        ollama-buddy-curl-executable nil buf nil
-                        "-s"
-                        "-b" (concat "__Secure-session=" ollama-buddy-cloud-session-token)
-                        "https://ollama.com/settings")))
-                  (when (zerop exit-code)
-                    (let ((html (with-current-buffer buf (buffer-string)))
-                          session-pct weekly-pct session-reset weekly-reset)
-                      ;; Extract session usage - look for width style after "Session usage"
-                      (when (string-match "Session usage" html)
-                        (let ((start (match-end 0)))
-                          (when (string-match "width:\\s-*\\([0-9]+\\(?:\\.[0-9]+\\)?\\)%" html start)
-                            (setq session-pct (concat (match-string 1 html) "%")))
-                          (when (string-match "data-time=\"\\([^\"]+\\)\"" html start)
-                            (setq session-reset (match-string 1 html)))))
-                      ;; Extract weekly usage - look for width style after "Weekly usage"
-                      (when (string-match "Weekly usage" html)
-                        (let ((start (match-end 0)))
-                          (when (string-match "width:\\s-*\\([0-9]+\\(?:\\.[0-9]+\\)?\\)%" html start)
-                            (setq weekly-pct (concat (match-string 1 html) "%")))
-                          (when (string-match "data-time=\"\\([^\"]+\\)\"" html start)
-                            (setq weekly-reset (match-string 1 html)))))
-                      (when (or session-pct weekly-pct)
-                        (let ((result `((session . ,(or session-pct "N/A"))
-                                        (weekly . ,(or weekly-pct "N/A"))
-                                        ,@(when session-reset
-                                            `((session-reset . ,session-reset)))
-                                        ,@(when weekly-reset
-                                            `((weekly-reset . ,weekly-reset))))))
-                          (setq ollama-buddy--cloud-usage-cache result
-                                ollama-buddy--cloud-usage-cache-time (current-time))
-                          result)))))
-              (kill-buffer buf)))
-        (error
-         (message "Failed to fetch cloud usage: %s" (error-message-string err))
-         nil)))))
-
-(defun ollama-buddy--cloud-usage-bar (percentage &optional width)
-  "Generate a text progress bar for PERCENTAGE string like \"45.2%\".
-WIDTH is the total bar width in characters (default 10)."
-  (let* ((w (or width 10))
-         (pct (string-to-number (replace-regexp-in-string "%" "" percentage)))
-         (filled (round (* w (/ pct 100.0))))
-         (empty (- w filled)))
-    (concat (make-string filled ?█)
-            (make-string empty ?░))))
-
-(defun ollama-buddy--cloud-usage-pie (percentage &optional size)
-  "Generate an SVG pie chart image for PERCENTAGE string like \"45.2%\".
-SIZE is the diameter in pixels (default 16).  Returns a propertized
-string with the SVG image displayed inline, or a text fallback for
-terminal Emacs."
-  (let* ((sz (or size 16))
-         (pct (/ (string-to-number
-                  (replace-regexp-in-string "%" "" percentage))
-                 100.0))
-         (pct (max 0.0 (min 1.0 pct))))
-    (if (not (display-graphic-p))
-        ;; Terminal fallback: use the text bar
-        (ollama-buddy--cloud-usage-bar percentage 5)
-      (require 'svg)
-      (let* ((cx (/ sz 2.0))
-             (cy (/ sz 2.0))
-             (r (* cx 0.875))
-             ;; Colour based on usage level
-             (fill-colour (cond
-                           ((< pct 0.5) "#4CAF50")   ; green
-                           ((< pct 0.75) "#FF9800")  ; amber
-                           (t "#F44336")))            ; red
-             (svg (svg-create sz sz)))
-        ;; Background ring (unfilled, stroke only)
-        (svg-circle svg cx cy r :fill "none" :stroke "#c0c0c0" :stroke-width 1)
-        ;; Pie slice (skip if 0%, full circle if ~100%)
-        (cond
-         ((<= pct 0.0) nil)
-         ((>= pct 0.995)
-          (svg-circle svg cx cy r :fill fill-colour))
-         (t
-          (let* ((start-angle (- (/ float-pi 2))) ; 12 o'clock
-                 (end-angle (+ start-angle (* 2 float-pi pct)))
-                 (x1 (+ cx (* r (cos start-angle))))
-                 (y1 (+ cy (* r (sin start-angle))))
-                 (x2 (+ cx (* r (cos end-angle))))
-                 (y2 (+ cy (* r (sin end-angle))))
-                 (large-arc (if (> pct 0.5) 1 0)))
-            (dom-append-child
-             svg
-             (dom-node 'path
-                       `((d . ,(format "M %f,%f L %f,%f A %f %f 0 %d 1 %f,%f Z"
-                                       cx cy x1 y1 r r large-arc x2 y2))
-                         (fill . ,fill-colour)))))))
-        (propertize " "
-                    'display (svg-image svg :ascent 'center :scale 1.0))))))
-
-(defun ollama-buddy--cloud-usage-pie-indicator (usage)
-  "Build a header-line cloud usage indicator with pie charts from USAGE alist.
-Returns a propertized string with two pie charts (session, weekly) and
-percentage labels, or a text fallback for terminal Emacs."
-  (let* ((session-pct (alist-get 'session usage))
-         (weekly-pct (alist-get 'weekly usage))
-         (session-str (ollama-buddy--round-pct session-pct))
-         (weekly-str (ollama-buddy--round-pct weekly-pct)))
-    (if (display-graphic-p)
-        (concat " "
-                (ollama-buddy--cloud-usage-pie session-pct)
-                (propertize session-str 'face '(:height 0.9))
-                " "
-                (ollama-buddy--cloud-usage-pie weekly-pct)
-                (propertize weekly-str 'face '(:height 0.9)))
-      (format " %s %s" session-str weekly-str))))
+  "Fetch Ollama Cloud balance statistics.
+Uses `/api/balance' with `ollama-buddy-cloud-api-key' and caches the
+result for `ollama-buddy-cloud-usage-cache-seconds'.  Returns nil when
+no API key is configured or the request fails."
+  (if (and ollama-buddy--cloud-usage-cache
+           ollama-buddy--cloud-usage-cache-time
+           (< (float-time (time-subtract (current-time)
+                                         ollama-buddy--cloud-usage-cache-time))
+              ollama-buddy-cloud-usage-cache-seconds))
+      ollama-buddy--cloud-usage-cache
+    (when (ollama-buddy--cloud-api-key)
+      (if (and ollama-buddy--cloud-usage-failure-time
+               (< (float-time
+                   (time-subtract (current-time)
+                                  ollama-buddy--cloud-usage-failure-time))
+                  60))
+          nil
+        (setq ollama-buddy--cloud-usage-failure-time (current-time))
+        (let ((result
+               (condition-case err
+                   (ollama-buddy--cloud-balance->usage
+                    (ollama-buddy--cloud-api-get-json
+                     ollama-buddy-cloud-balance-url))
+                 (error
+                  (message "Failed to fetch cloud balance: %s"
+                           (error-message-string err))
+                  nil))))
+          (if result
+              (progn
+                (setq ollama-buddy--cloud-usage-cache result
+                      ollama-buddy--cloud-usage-cache-time (current-time)
+                      ollama-buddy--cloud-usage-failure-time nil)
+                result)
+            nil))))))
 
 (defun ollama-buddy--cloud-reset-time-string (iso-time)
   "Format ISO-TIME string as a human-readable \"resets in\" string.
@@ -3939,20 +3943,129 @@ ISO-TIME should be an ISO 8601 timestamp like \"2026-03-06T08:00:00Z\"."
              (t (format "resets in %dd %dh" days (% hours 24)))))))
     (error "?")))
 
-(defun ollama-buddy-cloud-refresh-usage ()
-  "Clear cached cloud usage and re-fetch.
-Refreshes the model management buffer if visible."
-  (interactive)
+(defun ollama-buddy--clear-cloud-usage-cache ()
+  "Clear cached Ollama Cloud balance data."
   (setq ollama-buddy--cloud-usage-cache nil
-        ollama-buddy--cloud-usage-cache-time nil)
-  (let ((usage (ollama-buddy--fetch-cloud-usage)))
-    (if usage
-        (message "Cloud usage - Session: %s | Weekly: %s"
-                 (alist-get 'session usage)
-                 (alist-get 'weekly usage))
-      (message "Could not fetch cloud usage (check API key)")))
-  (when (get-buffer "*ollama-buddy-models*")
-    (ollama-buddy-manage-models)))
+        ollama-buddy--cloud-usage-cache-time nil
+        ollama-buddy--cloud-usage-failure-time nil))
+
+(defun ollama-buddy-cloud-refresh-usage ()
+  "Clear cached balance data and open a fresh usage report."
+  (interactive)
+  (ollama-buddy--clear-cloud-usage-cache)
+  (ollama-buddy-cloud-show-usage))
+
+(defun ollama-buddy--cloud-format-usd (value)
+  "Format VALUE as US dollars, or return a dash."
+  (if (numberp value)
+      (if (< (abs value) 0.01)
+          (format "$%.4f" value)
+        (format "$%.2f" value))
+    "—"))
+
+(defun ollama-buddy-cloud-show-usage (&optional range)
+  "Display Ollama Cloud usage statistics for RANGE.
+RANGE is one of \"24h\", \"7d\", or \"30d\" (default \"7d\").
+With a prefix argument, prompt for the range."
+  (interactive
+   (list (if current-prefix-arg
+             (completing-read "Usage range: " '("24h" "7d" "30d") nil t)
+           "7d")))
+  (let ((range (or range "7d")))
+    (condition-case err
+        (let* ((url (format "%s?range=%s&group_by=model"
+                            ollama-buddy-cloud-usage-url range))
+               (response (ollama-buddy--cloud-api-get-json url))
+               (totals (alist-get 'totals response))
+               (groups (alist-get 'groups totals))
+               (balance-usage (ollama-buddy--fetch-cloud-usage))
+               (buffer (get-buffer-create "*ollama-buddy-cloud-usage*")))
+          (with-current-buffer buffer
+            (let ((inhibit-read-only t))
+              (erase-buffer)
+              (insert (format "#+title: Ollama Cloud usage (%s)\n\n" range))
+              ;; Balance/credits from the official balance endpoint.
+              (when balance-usage
+                (let ((session (alist-get 'session balance-usage))
+                      (weekly (alist-get 'weekly balance-usage))
+                      (session-reset (alist-get 'session-reset balance-usage))
+                      (weekly-reset (alist-get 'weekly-reset balance-usage))
+                      (balance (alist-get 'balance-usd balance-usage))
+                      (allowance (alist-get 'allowance-usd balance-usage))
+                      (purchased (alist-get 'purchased-usd balance-usage)))
+                  (insert "* Balance\n\n")
+                  (cond
+                   ((and session weekly)
+                    (insert (format "- Session: %s used" session))
+                    (when session-reset
+                      (insert (format " (%s)"
+                                      (ollama-buddy--cloud-reset-time-string
+                                       session-reset))))
+                    (insert "\n")
+                    (insert (format "- Weekly: %s used" weekly))
+                    (when weekly-reset
+                      (insert (format " (%s)"
+                                      (ollama-buddy--cloud-reset-time-string
+                                       weekly-reset))))
+                    (insert "\n"))
+                   (session
+                    (insert (format "- Included credits: %s used" session))
+                    (when session-reset
+                      (insert (format " (%s)"
+                                      (ollama-buddy--cloud-reset-time-string
+                                       session-reset))))
+                    (insert "\n")
+                    (when (and (numberp balance) (numberp allowance))
+                      (insert (format "- Remaining: %s of %s\n"
+                                      (ollama-buddy--cloud-format-usd balance)
+                                      (ollama-buddy--cloud-format-usd allowance))))
+                    (when (numberp purchased)
+                      (insert (format "- Purchased credits: %s\n"
+                                      (ollama-buddy--cloud-format-usd purchased)))))
+                   (weekly
+                    (insert (format "- Weekly: %s used" weekly))
+                    (when weekly-reset
+                      (insert (format " (%s)"
+                                      (ollama-buddy--cloud-reset-time-string
+                                       weekly-reset))))
+                    (insert "\n")))
+                  (insert "\n")))
+              (insert "* Totals\n\n")
+              (insert (format "- Requests: %s\n"
+                              (or (alist-get 'request_count totals) 0)))
+              (insert (format "- Usage: %s\n"
+                              (ollama-buddy--cloud-format-usd
+                               (alist-get 'usage_usd totals))))
+              (insert (format "- Input tokens: %s (cached: %s)\n"
+                              (or (alist-get 'input_tokens totals) 0)
+                              (or (alist-get 'cached_input_tokens totals) 0)))
+              (insert (format "- Output tokens: %s\n\n"
+                              (or (alist-get 'output_tokens totals) 0)))
+              (insert "* By model\n\n")
+              (if groups
+                  (dolist (group groups)
+                    (insert (format "- %s: %s requests, %s, %s in / %s out\n"
+                                    (or (alist-get 'model group) "unknown")
+                                    (or (alist-get 'request_count group) 0)
+                                    (ollama-buddy--cloud-format-usd
+                                     (alist-get 'usage_usd group))
+                                    (or (alist-get 'input_tokens group) 0)
+                                    (or (alist-get 'output_tokens group) 0))))
+                (insert "- No model usage recorded for this range.\n"))
+              (insert "\n* Actions\n\n")
+              (insert-text-button
+               "[Refresh]"
+               'action (lambda (_)
+                         (ollama-buddy--clear-cloud-usage-cache)
+                         (ollama-buddy-cloud-show-usage range))
+               'help-echo "Refresh usage report")
+              (insert "\n"))
+            (org-mode)
+            (goto-char (point-min)))
+          (pop-to-buffer buffer))
+      (error
+       (user-error "Could not fetch cloud usage: %s"
+                   (error-message-string err))))))
 
 ;; Update buffer initialization to check status
 (defun ollama-buddy--open-chat ()
@@ -4494,13 +4607,16 @@ Returns a plist with keys:
                         `((model . ,(ollama-buddy--get-real-model-name model))
                           (messages . ,(vconcat [] messages-all))
                           (stream . ,(if ollama-buddy-streaming-enabled t :json-false)))
-                        (when (and ollama-buddy-thinking-enabled
-                                   (ollama-buddy--model-supports-thinking model))
-                          '((think . t)))
+                        (when (ollama-buddy--model-supports-thinking model)
+                          `((think . ,(ollama-buddy--thinking-request-value model))))
                         (when ollama-buddy-keepalive
                           `((keep_alive . ,ollama-buddy-keepalive)))
                         (when ollama-buddy--response-format
-                          `((format . ,ollama-buddy--response-format)))))
+                          (if (ollama-buddy--cloud-model-p model)
+                              (progn
+                                (ollama-buddy--warn-cloud-structured-output model)
+                                nil)
+                            `((format . ,ollama-buddy--response-format))))))
          ;; Add tools schema if applicable
          (with-tools (let* ((suppress (and (boundp 'ollama-buddy--suppress-tools-once)
                                            ollama-buddy--suppress-tools-once))
@@ -5144,9 +5260,7 @@ Modifies the variable in place."
 (defun ollama-buddy-manage-models-refresh ()
   "Refresh the model management buffer, clearing all caches."
   (interactive)
-  (setq ollama-buddy--cloud-usage-cache nil
-        ollama-buddy--cloud-usage-cache-time nil
-        ollama-buddy--models-cache-timestamp nil
+  (setq ollama-buddy--models-cache-timestamp nil
         ollama-buddy--running-models-cache-timestamp nil)
   (ollama-buddy-manage-models))
 
@@ -5204,49 +5318,6 @@ Modifies the variable in place."
           (insert "\n"))
           (insert "\n"))
 
-        ;; Usage section
-        (let* ((cloud-enabled (and ollama-buddy-cloud-models (not ollama-buddy-airplane-mode)))
-               (opencode-enabled (and (featurep 'ollama-buddy-opencode)
-                                      (not (string-empty-p (bound-and-true-p ollama-buddy-opencode-usage-url)))))
-               (ollama-usage (when (and cloud-enabled (not (eq ollama-buddy--cloud-auth-status 'not-authenticated)))
-                               (ollama-buddy--fetch-cloud-usage)))
-               (opencode-usage (when opencode-enabled (ollama-buddy-opencode--fetch-usage))))
-          (when (or cloud-enabled opencode-enabled)
-            (insert "* Usage\n\n")
-            ;; Ollama Cloud
-            (when cloud-enabled
-              (insert "** Ollama Cloud\n")
-              (cond
-               ((eq ollama-buddy--cloud-auth-status 'not-authenticated)
-                (insert "  *Not signed in* — use =C-c A= or =M-x ollama-buddy-cloud-signin=\n\n"))
-               (ollama-usage
-                (let ((session (alist-get 'session ollama-usage))
-                      (weekly (alist-get 'weekly ollama-usage))
-                      (session-reset (alist-get 'session-reset ollama-usage))
-                      (weekly-reset (alist-get 'weekly-reset ollama-usage)))
-                  (insert (format "  Session: %s %s" (ollama-buddy--cloud-usage-pie session 36) session))
-                  (when session-reset
-                    (insert (format " (%s)" (ollama-buddy--cloud-reset-time-string session-reset))))
-                  (insert (format "  |  Weekly: %s %s" (ollama-buddy--cloud-usage-pie weekly 36) weekly))
-                  (when weekly-reset
-                    (insert (format " (%s)" (ollama-buddy--cloud-reset-time-string weekly-reset))))
-                  (insert "\n\n")))
-               ((or (not (stringp ollama-buddy-cloud-session-token)) (string-empty-p ollama-buddy-cloud-session-token))
-                (insert "  (Set ollama-buddy-cloud-session-token for usage stats)\n\n"))))
-            ;; OpenCode Go
-            (when opencode-enabled
-              (insert "** OpenCode Go\n")
-              (if opencode-usage
-                  (let ((session (alist-get 'session opencode-usage))
-                        (weekly (alist-get 'weekly opencode-usage))
-                        (monthly (alist-get 'monthly opencode-usage)))
-                    (insert (format "  Session: %s %s" (ollama-buddy--cloud-usage-pie session 36) session))
-                    (insert (format "  |  Weekly: %s %s" (ollama-buddy--cloud-usage-pie weekly 36) weekly))
-                    (insert (format "  |  Monthly: %s %s" (ollama-buddy--cloud-usage-pie monthly 36) monthly))
-                    (insert "\n\n"))
-                (when (string-empty-p (bound-and-true-p ollama-buddy-opencode-session-token))
-                  (insert "  (Set ollama-buddy-opencode-session-token for usage stats)\n\n"))))))
-
         ;; Actions at bottom
         (insert "* Actions:\n\n")
         (insert-text-button
@@ -5267,48 +5338,7 @@ Modifies the variable in place."
         ;; List of models with status and actions
         (insert "\n\n* Available Models\n\n")
 
-        ;; Cloud models section (hidden in airplane mode)
-        (when (and ollama-buddy-cloud-models
-                   (not ollama-buddy-airplane-mode))
-          (insert (format "** ☁ Cloud Models %s\n\n"
-                          (ollama-buddy--cloud-auth-status-indicator)))
-
-          (dolist (model ollama-buddy-cloud-models)
-            (let* ((display-model (ollama-buddy--get-full-cloud-model-name model))
-                   (letter (ollama-buddy--get-model-letter display-model)))
-              (insert (format "- (%s) "
-                              (or letter " ")))
-              ;; Select button
-              (insert-text-button
-               display-model
-               'action `(lambda (_)
-                          (ollama-buddy-select-model ,(ollama-buddy--get-full-cloud-model-name model)))
-               'help-echo (format "Select cloud model %s" model))
-              (insert " ☁")
-              (when (ollama-buddy--model-supports-tools display-model)
-                (insert "⚒"))
-              (when (ollama-buddy--model-supports-vision display-model)
-                (insert "⊙"))
-              (when (ollama-buddy--model-supports-thinking display-model)
-                (insert "✦"))
-              (insert "  ")
-              ;; Pull manifest button
-              (insert-text-button
-               "Pull Manifest"
-               'action `(lambda (_)
-                          (ollama-buddy--ensure-cloud-model-available ,display-model)
-                          (ollama-buddy-manage-models))
-               'help-echo (format "Pull manifest for %s (required before first use)" model))
-              (when launch-available
-                (insert "  ")
-                (insert-text-button
-                 "Launch"
-                 'action `(lambda (_)
-                            (ollama-buddy--launch-model ,model))
-                 'help-echo (format "Launch %s in external terminal" model)))
-              (insert "\n"))))
-
-        (insert "\n** Local\n\n")
+        (insert "** Local\n\n")
 
         (dolist (model available-models)
           (let* ((is-running (member model running-models))
@@ -5394,6 +5424,47 @@ Modifies the variable in place."
                'help-echo (format "Launch %s in external terminal" model)))
 
             (insert "\n")))
+
+        ;; Cloud models section (hidden in airplane mode)
+        (when (and ollama-buddy-cloud-models
+                   (not ollama-buddy-airplane-mode))
+          (insert (format "\n** ☁ Cloud Models %s\n\n"
+                          (ollama-buddy--cloud-auth-status-indicator)))
+
+          (dolist (model ollama-buddy-cloud-models)
+            (let* ((display-model (ollama-buddy--get-full-cloud-model-name model))
+                   (letter (ollama-buddy--get-model-letter display-model)))
+              (insert (format "- (%s) "
+                              (or letter " ")))
+              ;; Select button
+              (insert-text-button
+               display-model
+               'action `(lambda (_)
+                          (ollama-buddy-select-model ,(ollama-buddy--get-full-cloud-model-name model)))
+               'help-echo (format "Select cloud model %s" model))
+              (insert " ☁")
+              (when (ollama-buddy--model-supports-tools display-model)
+                (insert "⚒"))
+              (when (ollama-buddy--model-supports-vision display-model)
+                (insert "⊙"))
+              (when (ollama-buddy--model-supports-thinking display-model)
+                (insert "✦"))
+              (insert "  ")
+              ;; Pull manifest button
+              (insert-text-button
+               "Pull Manifest"
+               'action `(lambda (_)
+                          (ollama-buddy--ensure-cloud-model-available ,display-model)
+                          (ollama-buddy-manage-models))
+               'help-echo (format "Pull manifest for %s (required before first use)" model))
+              (when launch-available
+                (insert "  ")
+                (insert-text-button
+                 "Launch"
+                 'action `(lambda (_)
+                            (ollama-buddy--launch-model ,model))
+                 'help-echo (format "Launch %s in external terminal" model)))
+              (insert "\n"))))
 
         )
       (goto-char (point-min))
