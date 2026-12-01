@@ -2513,14 +2513,15 @@ Called after async model fetches complete so counts are accurate."
           (concat
            (when (= (buffer-size) 0)
              "#+TITLE: Ollama Buddy Chat")
-           "\n\n* Ollama Buddy [v" (ollama-buddy--package-version) "]\n"
-           (when (not (ollama-buddy--check-status))
-             "⚠ Ollama is not running - start it with =ollama serve=\n")
+           "\n\n* "
            (if-let ((logo (when ollama-buddy-welcome-logo-size
                             (ollama-buddy--create-logo-image
                              ollama-buddy-welcome-logo-size))))
-               (concat logo "\n")
+               (concat logo " ")
              "")
+           "Ollama Buddy [v" (ollama-buddy--package-version) "]\n"
+           (when (not (ollama-buddy--check-status))
+             "⚠ Ollama is not running - start it with =ollama serve=\n")
            (when (not (string-empty-p context-line))
              (concat context-line "\n"))
            (when provider-summary
