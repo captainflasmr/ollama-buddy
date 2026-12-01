@@ -42,6 +42,70 @@
   (let ((text "one two three four five six seven eight nine ten"))
     (should (= 13 (ollama-buddy--estimate-token-count text)))))
 
+;;; Exact Response Metric Tests
+;; ============================================================================
+
+(ert-deftest ollama-buddy-test-capture-final-metrics ()
+  "Final chunk metrics are captured and durations become seconds."
+  :tags '(core)
+  (let ((ollama-buddy--last-response-metrics nil))
+    (let ((metrics
+           (ollama-buddy--capture-final-metrics
+            '((eval_count . 120)
+              (prompt_eval_count . 50)
+              (prompt_eval_cached_count . 30)
+              (eval_duration . 2000000000)
+              (total_duration . 3000000000)
+              (load_duration . 500000000)))))
+      (should (= 120 (plist-get metrics :eval-count)))
+      (should (= 50 (plist-get metrics :prompt-eval-count)))
+      (should (= 30 (plist-get metrics :prompt-eval-cached-count)))
+      (should (= 2.0 (plist-get metrics :eval-duration)))
+      (should (= 3.0 (plist-get metrics :total-duration)))
+      (should (= 0.5 (plist-get metrics :load-duration)))
+      (should (equal metrics ollama-buddy--last-response-metrics)))))
+
+(ert-deftest ollama-buddy-test-response-stats-prefers-exact-metrics ()
+  "Exact eval_count and eval_duration drive tokens, elapsed and rate."
+  :tags '(core)
+  (let ((stats (ollama-buddy--response-stats
+                '(:eval-count 100
+                  :eval-duration 4.0
+                  :prompt-eval-count 25
+                  :prompt-eval-cached-count 10)
+                500 10.0)))
+    (should (= 100 (plist-get stats :tokens)))
+    (should (= 4.0 (plist-get stats :elapsed)))
+    (should (= 25.0 (plist-get stats :rate)))
+    (should (= 25 (plist-get stats :prompt-tokens)))
+    (should (= 10 (plist-get stats :cached-tokens)))))
+
+(ert-deftest ollama-buddy-test-response-stats-falls-back ()
+  "Missing exact metrics fall back to the streamed estimate."
+  :tags '(core)
+  (let ((stats (ollama-buddy--response-stats nil 42 3.0)))
+    (should (= 42 (plist-get stats :tokens)))
+    (should (= 3.0 (plist-get stats :elapsed)))
+    (should (= 14.0 (plist-get stats :rate)))))
+
+(ert-deftest ollama-buddy-test-update-context-from-metrics ()
+  "Exact prompt counts update context usage and percentage."
+  :tags '(core)
+  (let ((ollama-buddy--current-context-tokens nil)
+        (ollama-buddy--current-context-max-size nil)
+        (ollama-buddy--current-context-percentage nil)
+        (ollama-buddy--current-context-breakdown
+         '(:history-tokens 10 :prompt-tokens 5 :total-tokens 15))
+        (ollama-buddy--model-context-sizes (make-hash-table :test 'equal)))
+    (puthash "test-model" 1000 ollama-buddy--model-context-sizes)
+    (ollama-buddy--update-context-from-metrics
+     "test-model" '(:prompt-eval-count 250))
+    (should (= 250 ollama-buddy--current-context-tokens))
+    (should (= 1000 ollama-buddy--current-context-max-size))
+    (should (= 0.25 ollama-buddy--current-context-percentage))
+    (should (= 250 (plist-get ollama-buddy--current-context-breakdown
+                              :total-tokens)))))
+
 ;;; Thinking Control Tests
 ;; ============================================================================
 

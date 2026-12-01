@@ -1189,15 +1189,25 @@ is ever needed."
           ;; Calculate summary stats in a single pass
           (let* ((total-tokens 0)
                  (total-rate 0.0)
+                 (total-prompt 0)
+                 (total-cached 0)
                  (count (length ollama-buddy--token-usage-history))
                  (_ (dolist (info ollama-buddy--token-usage-history)
-                      (cl-incf total-tokens (plist-get info :tokens))
-                      (cl-incf total-rate (plist-get info :rate))))
+                      (cl-incf total-tokens (or (plist-get info :tokens) 0))
+                      (cl-incf total-rate (or (plist-get info :rate) 0))
+                      (when (numberp (plist-get info :prompt-tokens))
+                        (cl-incf total-prompt (plist-get info :prompt-tokens)))
+                      (when (numberp (plist-get info :cached-tokens))
+                        (cl-incf total-cached (plist-get info :cached-tokens)))))
                  (avg-rate (/ total-rate (float count))))
 
             ;; Summary section
-            (insert (format "Total tokens generated: *%d*  |  Average token rate: *%.2f* tokens/sec\n\n"
-                            total-tokens avg-rate)))
+            (insert (format "Total tokens generated: *%d*  |  Average token rate: *%.2f* tokens/sec\n"
+                            total-tokens avg-rate))
+            (when (> total-prompt 0)
+              (insert (format "Prompt tokens: *%d*  |  Cached prompt tokens: *%d*\n"
+                              total-prompt total-cached)))
+            (insert "\n"))
 
           ;; Group by model
           (let ((model-data (make-hash-table :test 'equal))
@@ -2866,6 +2876,10 @@ TCP packets split a JSON object across multiple filter calls."
 (defun ollama-buddy--stream-process-json (json-data)
   "Process a single parsed JSON-DATA object from the Ollama stream."
   (save-match-data
+    ;; Capture exact token metrics from the final chunk before the
+    ;; response is finalized.  Ollama includes these on done=true.
+    (when (eq (alist-get 'done json-data) t)
+      (ollama-buddy--capture-final-metrics json-data))
     (let* ((error-msg (alist-get 'error json-data))
            (message-data (alist-get 'message json-data))
            (text (when message-data (alist-get 'content message-data)))
@@ -3317,23 +3331,41 @@ TCP packets split a JSON object across multiple filter calls."
                       (cancel-timer ollama-buddy--token-update-timer)
                       (setq ollama-buddy--token-update-timer nil))
 
-                    ;; Calculate final statistics
-                    (let* ((elapsed-time (- (float-time) ollama-buddy--current-token-start-time))
-                           (token-rate (if (> elapsed-time 0)
-                                           (/ ollama-buddy--current-token-count elapsed-time)
-                                         0))
+                    ;; Calculate final statistics.  Prefer the exact
+                    ;; metrics from the final chunk and fall back to the
+                    ;; streamed-chunk estimate when they are unavailable.
+                    (let* ((metrics ollama-buddy--last-response-metrics)
+                           (fallback-elapsed
+                            (if ollama-buddy--current-token-start-time
+                                (- (float-time) ollama-buddy--current-token-start-time)
+                              0.0))
+                           (stats (ollama-buddy--response-stats
+                                   metrics
+                                   ollama-buddy--current-token-count
+                                   fallback-elapsed))
+                           (tokens (plist-get stats :tokens))
+                           (elapsed-time (plist-get stats :elapsed))
+                           (token-rate (plist-get stats :rate))
                            (token-info (list :model ollama-buddy--current-model
-                                             :tokens ollama-buddy--current-token-count
+                                             :tokens tokens
                                              :elapsed elapsed-time
                                              :rate token-rate
                                              :wait-time ollama-buddy--response-wait-duration
+                                             :prompt-tokens (plist-get stats :prompt-tokens)
+                                             :cached-tokens (plist-get stats :cached-tokens)
+                                             :load-duration (plist-get stats :load-duration)
+                                             :total-duration (plist-get stats :total-duration)
                                              :timestamp (current-time))))
 
                       ;; Insert property drawer on the response heading
                       (ollama-buddy--insert-response-properties
-                       ollama-buddy--current-token-count
-                       elapsed-time token-rate
-                       ollama-buddy--response-wait-duration)
+                       tokens elapsed-time token-rate
+                       ollama-buddy--response-wait-duration
+                       metrics)
+
+                      ;; Update context usage from the exact prompt count.
+                      (ollama-buddy--update-context-from-metrics
+                       ollama-buddy--current-model metrics)
 
                       ;; Add to history
                       (push token-info ollama-buddy--token-usage-history)
@@ -3344,6 +3376,7 @@ TCP packets split a JSON object across multiple filter calls."
                             ollama-buddy--current-token-start-time nil
                             ollama-buddy--last-token-count 0
                             ollama-buddy--last-update-time nil
+                            ollama-buddy--last-response-metrics nil
                             ;; Reset reasoning variables
                             ollama-buddy--in-reasoning-section nil
                             ollama-buddy--reasoning-status-message nil
@@ -4655,8 +4688,9 @@ TOOL-CONTINUATION-P non-nil means this follows tool execution."
         (has-images (plist-get request-plist :has-images))
         (prompt (plist-get request-plist :prompt)))
 
-    ;; Clear any stale cancellation flag
-    (setq ollama-buddy--request-cancelled nil)
+    ;; Clear any stale cancellation flag and previous response metrics
+    (setq ollama-buddy--request-cancelled nil
+          ollama-buddy--last-response-metrics nil)
 
     ;; Reset register
     (unless ollama-buddy--multishot-sequence

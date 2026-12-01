@@ -1480,6 +1480,12 @@ drawer after the response is complete.")
 (defvar ollama-buddy--current-token-count 0
   "Counter for tokens in the current response.")
 
+(defvar ollama-buddy--last-response-metrics nil
+  "Exact metrics from the final streaming chunk of the last response.
+Plist keys are `:eval-count', `:prompt-eval-count',
+`:prompt-eval-cached-count', `:eval-duration',
+`:total-duration', and `:load-duration'.  Durations are in seconds.")
+
 (defvar ollama-buddy--current-token-start-time nil
   "Timestamp when the current response started.")
 
@@ -3501,25 +3507,126 @@ Used for tool result messages which already have the correct structure."
 
 ;; Response property drawers
 
-(defun ollama-buddy--insert-response-properties (tokens elapsed rate wait-time)
+(defun ollama-buddy--capture-final-metrics (json-data)
+  "Capture exact token metrics from JSON-DATA.
+JSON-DATA is the final Ollama streaming chunk.  Returns a metrics plist
+and stores it in `ollama-buddy--last-response-metrics'.  Durations are
+converted from nanoseconds to seconds."
+  (let* ((eval-count (alist-get 'eval_count json-data))
+         (prompt-count (alist-get 'prompt_eval_count json-data))
+         (cached-count (alist-get 'prompt_eval_cached_count json-data))
+         (eval-ns (alist-get 'eval_duration json-data))
+         (total-ns (alist-get 'total_duration json-data))
+         (load-ns (alist-get 'load_duration json-data))
+         (metrics
+          (list :eval-count (and (numberp eval-count) eval-count)
+                :prompt-eval-count (and (numberp prompt-count) prompt-count)
+                :prompt-eval-cached-count (and (numberp cached-count) cached-count)
+                :eval-duration (and (numberp eval-ns)
+                                    (/ (float eval-ns) 1e9))
+                :total-duration (and (numberp total-ns)
+                                     (/ (float total-ns) 1e9))
+                :load-duration (and (numberp load-ns)
+                                    (/ (float load-ns) 1e9)))))
+    (when (or (plist-get metrics :eval-count)
+              (plist-get metrics :prompt-eval-count))
+      (setq ollama-buddy--last-response-metrics metrics)
+      metrics)))
+
+(defun ollama-buddy--response-stats (metrics fallback-tokens fallback-elapsed)
+  "Return exact response statistics from METRICS.
+FALLBACK-TOKENS and FALLBACK-ELAPSED are used when METRICS lacks
+`eval_count' or `eval_duration'.  Returns a plist with `:tokens',
+`:elapsed', `:rate', `:prompt-tokens', `:cached-tokens',
+`:total-duration', and `:load-duration'."
+  (let* ((tokens (or (plist-get metrics :eval-count) fallback-tokens 0))
+         (elapsed (or (plist-get metrics :eval-duration)
+                      fallback-elapsed
+                      0.0))
+         (rate (if (> elapsed 0)
+                   (/ (float tokens) elapsed)
+                 0.0)))
+    (list :tokens tokens
+          :elapsed elapsed
+          :rate rate
+          :prompt-tokens (plist-get metrics :prompt-eval-count)
+          :cached-tokens (plist-get metrics :prompt-eval-cached-count)
+          :total-duration (plist-get metrics :total-duration)
+          :load-duration (plist-get metrics :load-duration))))
+
+(defun ollama-buddy--scale-context-breakdown (breakdown total)
+  "Scale BREAKDOWN token counts to TOTAL, preserving proportions.
+Returns a copy of BREAKDOWN.  The pre-send estimate is used to keep
+the relative category split while the exact API total is displayed."
+  (let* ((keys '(:history-tokens :system-tokens :attachment-tokens
+                 :web-search-tokens :rag-tokens :prompt-tokens))
+         (sum (cl-loop for key in keys
+                       sum (or (plist-get breakdown key) 0))))
+    (if (or (not (numberp total)) (<= sum 0))
+        (plist-put (copy-sequence breakdown) :total-tokens total)
+      (let ((scaled (copy-sequence breakdown)))
+        (dolist (key keys)
+          (let ((value (plist-get scaled key)))
+            (when (numberp value)
+              (plist-put scaled key
+                         (round (* value (/ (float total) sum)))))))
+        (plist-put scaled :total-tokens total)))))
+
+(defun ollama-buddy--update-context-from-metrics (model metrics)
+  "Update context counters from exact METRICS for MODEL.
+Uses the API's `prompt_eval_count' when available.  The existing
+context breakdown is scaled to the exact prompt count so the visual
+bar and the reported total remain consistent."
+  (let* ((prompt-tokens (plist-get metrics :prompt-eval-count))
+         (max-size (ollama-buddy--get-model-context-size model)))
+    (when (and (numberp prompt-tokens)
+               (numberp max-size)
+               (> max-size 0))
+      (setq ollama-buddy--current-context-tokens prompt-tokens
+            ollama-buddy--current-context-max-size max-size
+            ollama-buddy--current-context-percentage
+            (/ (float prompt-tokens) max-size))
+      (when (listp ollama-buddy--current-context-breakdown)
+        (setq ollama-buddy--current-context-breakdown
+              (ollama-buddy--scale-context-breakdown
+               ollama-buddy--current-context-breakdown prompt-tokens))))))
+
+(defun ollama-buddy--insert-response-properties (tokens elapsed rate wait-time &optional metrics)
   "Insert an org property drawer on the current response heading.
 TOKENS is the token count, ELAPSED the generation time in seconds,
 RATE the tokens/sec, and WAIT-TIME the time-to-first-token in seconds.
+METRICS is an optional plist of exact values from the final stream
+chunk; when present, prompt/cache/load details are included.
 Uses `ollama-buddy--response-heading-marker' to locate the heading."
   (when-let ((marker ollama-buddy--response-heading-marker))
     (when (marker-buffer marker)
       (save-excursion
         (goto-char marker)
         (end-of-line)
-        (let ((drawer-start (1+ (point))))
+        (let* ((drawer-start (1+ (point)))
+               (prompt-tokens (plist-get metrics :prompt-eval-count))
+               (cached-tokens (plist-get metrics :prompt-eval-cached-count))
+               (load-duration (plist-get metrics :load-duration))
+               (extra
+                (concat
+                 (if wait-time
+                     (format "\n:WAIT:     %.1fs" wait-time)
+                   "")
+                 (if (numberp prompt-tokens)
+                     (format "\n:PROMPT:   %d" prompt-tokens)
+                   "")
+                 (if (numberp cached-tokens)
+                     (format "\n:CACHED:   %d" cached-tokens)
+                   "")
+                 (if (numberp load-duration)
+                     (format "\n:LOAD:     %.2fs" load-duration)
+                   ""))))
           (insert (format "\n:PROPERTIES:\n:TIMESTAMP: %s\n:TOKENS:   %d\n:RATE:     %.1f\n:ELAPSED:  %.1fs%s\n:END:"
                           (format-time-string "[%Y-%m-%d %a %H:%M]")
                           tokens
                           rate
                           elapsed
-                          (if wait-time
-                              (format "\n:WAIT:     %.1fs" wait-time)
-                            "")))
+                          extra))
           ;; Fold the drawer
           (goto-char drawer-start)
           (org-fold-hide-drawer-toggle 'hide))))

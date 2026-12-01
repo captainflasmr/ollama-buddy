@@ -6432,8 +6432,10 @@ Next: [[#API-Reference][API Reference]], Previous: [[#RAG][RAG
 Ollama Buddy tracks token usage on every response via org property
 drawers. Each =** [model: RESPONSE]= heading receives a =:PROPERTIES:=
 drawer with =:TIMESTAMP:=, =:TOKENS:=, =:RATE:=, =:ELAPSED:=, and
-=:WAIT:= (time to first token). The drawer is folded by default; press
-=TAB= on the heading to reveal it.
+=:WAIT:= (time to first token).  For local Ollama requests it also
+includes the exact final-chunk values =:PROMPT:=, =:CACHED:=, and
+=:LOAD:= when the server provides them.  The drawer is folded by
+default; press =TAB= on the heading to reveal it.
 
 #+begin_src example-preformatted
 ,** [qwen3:8b: RESPONSE]
@@ -6443,8 +6445,16 @@ drawer with =:TIMESTAMP:=, =:TOKENS:=, =:RATE:=, =:ELAPSED:=, and
 :RATE:     23.4
 :ELAPSED:  6.1s
 :WAIT:     2.1s
+:PROMPT:   358
+:CACHED:   256
+:LOAD:     0.42s
 :END:
 #+end_src
+
+The exact values come from Ollama's final streaming chunk
+(=eval_count=, =prompt_eval_count=, =prompt_eval_cached_count=,
+=eval_duration=, and =load_duration=).  If a server omits them, the
+streamed-chunk estimate is used instead.
 
 You can use =org-columns= to get a tabular overview of all responses in
 a session. The data survives session save/load since it is in the buffer
@@ -6459,7 +6469,7 @@ M-x ollama-buddy-display-token-stats
 or press =C-c #= in the chat buffer.
 
 This displays a combined view with token usage graphs by model, average
-token rates, and recent interactions.
+token rates, exact prompt/cached token totals, and recent interactions.
 
 <<Customizing-the-Interface>>
 *** 27.2 Customizing the Interface [[#Customizing-the-Interface][¶]]
