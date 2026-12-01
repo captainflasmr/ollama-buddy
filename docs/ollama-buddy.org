@@ -4768,7 +4768,19 @@ Ollama Buddy auto-detects the following agents on your =PATH=:
 
 - =codex= :: Codex ([[https://github.com/openai/codex]])
 
+- =copilot= :: Copilot CLI
+
 - =droid= :: Droid ([[https://github.com/nicobailey/droid]])
+
+- =dsh= :: DeepSeek Harness
+
+- =hermes= :: Hermes Agent
+
+- =kimi= :: Kimi Code CLI
+
+- =muse= :: Muse Code
+
+- =omp= :: OMP (Oh My Pi)
 
 - =opencode= :: OpenCode ([[https://github.com/opencode-ai/opencode]])
 
@@ -4778,6 +4790,14 @@ Ollama Buddy auto-detects the following agents on your =PATH=:
   ([[https://docs.ollama.com/integrations/pi]]). Installed via
   =npm install -g @mariozechner/pi-coding-agent=.
 
+- =pool= :: Pool
+
+- =qwen= :: Qwen Code
+
+GUI-only =ollama launch= integrations (=chatgpt=, =hermes-desktop=,
+=vscode=) are intentionally omitted because the launch workflow opens a
+terminal emulator.
+
 **** Direct Agents (standalone executables) [[#Direct-Agents-_0028standalone-executables_0029][¶]]
 :PROPERTIES:
 :CUSTOM_ID: Direct-Agents-_0028standalone-executables_0029
@@ -4785,10 +4805,9 @@ Ollama Buddy auto-detects the following agents on your =PATH=:
 :END:
 Direct agents are invoked as standalone executables in a terminal,
 bypassing =ollama launch=. They do not require =ollama= to be installed
---- only their own executable on PATH.
-
-- =omp= :: Oh My Pi ([[https://github.com/ohmypi/omp]]) --- invoked
-  directly as =omp --model MODEL=.
+--- only their own executable on PATH.  The built-in registry currently
+uses =ollama launch= for every agent; =:direct t= remains available for
+external tools that are not Ollama integrations.
 
 **** Custom Agents [[#Custom-Agents][¶]]
 :PROPERTIES:

@@ -24,6 +24,8 @@ Thinking levels, official cloud usage APIs, and a single usage report.
 
 - *Exact token metrics* -- The final streaming chunk's =eval_count=, =prompt_eval_count=, =prompt_eval_cached_count=, =eval_duration=, =load_duration=, and =total_duration= now drive response property drawers, token history/benchmarks, token-rate reporting, and context usage instead of relying only on per-chunk estimates.  Property drawers add =:PROMPT:=, =:CACHED:=, and =:LOAD:= fields, and the Token Stats summary includes exact prompt and cache totals.  The streamed estimate remains as a fallback when the server omits metrics.
 
+- *Launch agent registry refreshed* -- The built-in =/launch= registry now covers the terminal-friendly =ollama launch= integrations: Claude Code, Cline, Codex, Copilot CLI, Droid, DeepSeek Harness, Hermes Agent, Kimi Code CLI, Muse Code, OMP, OpenCode, OpenClaw, Pi, Pool, and Qwen Code.  OMP is now launched through =ollama launch omp= instead of being treated as a direct executable.  GUI-only integrations (=chatgpt=, =hermes-desktop=, =vscode=) are intentionally omitted from the terminal launcher.
+
 *** Bug Fixes
 
 - *Thinking toggle now actually disables thinking* -- Previously, disabling thinking omitted the API =think= field, which meant "use the model default"; models that think by default (qwen3, gpt-oss, deepseek-r1, etc.) kept reasoning even though the header showed =✧=.  The chat payload now sends =think: false= when the toggle is off, and boolean =true= or the configured named level when enabled.

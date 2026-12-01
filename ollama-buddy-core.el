@@ -1167,14 +1167,23 @@ Most terminals use \"-e\".  gnome-terminal uses \"--\"."
   :group 'ollama-buddy)
 
 (defvar ollama-buddy--agent-registry
+  ;; GUI-only integrations (chatgpt, hermes-desktop, vscode) are omitted
+  ;; because this registry launches agents inside a terminal emulator.
   '((:name "claude"    :executable "claude"    :label "Claude Code")
     (:name "cline"     :executable "cline"     :label "Cline")
     (:name "codex"     :executable "codex"     :label "Codex")
+    (:name "copilot"   :executable "copilot"   :label "Copilot CLI")
     (:name "droid"     :executable "droid"     :label "Droid")
+    (:name "dsh"       :executable "dsh"       :label "DeepSeek Harness")
+    (:name "hermes"    :executable "hermes"    :label "Hermes Agent")
+    (:name "kimi"      :executable "kimi"      :label "Kimi Code CLI")
+    (:name "muse"      :executable "muse"      :label "Muse Code")
+    (:name "omp"       :executable "omp"       :label "OMP")
     (:name "opencode"  :executable "opencode"  :label "OpenCode")
     (:name "openclaw"  :executable "openclaw"  :label "OpenClaw")
-    (:name "omp"       :executable "omp"       :label "Oh My Pi"  :direct t)
-    (:name "pi"        :executable "pi"        :label "Pi"))
+    (:name "pi"        :executable "pi"        :label "Pi")
+    (:name "pool"      :executable "pool"      :label "Pool")
+    (:name "qwen"      :executable "qwen"      :label "Qwen Code"))
   "Registry of known launch agents.
 Each entry is a plist with:
   :name       - Agent identifier (also the `ollama launch' frontend name

@@ -106,6 +106,24 @@
     (should (= 250 (plist-get ollama-buddy--current-context-breakdown
                               :total-tokens)))))
 
+;;; Launch Agent Registry Tests
+;; ============================================================================
+
+(ert-deftest ollama-buddy-test-agent-registry-has-unique-entries ()
+  "The built-in launch registry has unique names and no direct OMP."
+  :tags '(core)
+  (let* ((names (mapcar (lambda (agent) (plist-get agent :name))
+                        ollama-buddy--agent-registry))
+         (omp (cl-find "omp" ollama-buddy--agent-registry
+                       :key (lambda (agent) (plist-get agent :name))
+                       :test #'string=)))
+    (should (= (length names) (length (delete-dups (copy-sequence names)))))
+    (should (member "kimi" names))
+    (should (member "qwen" names))
+    (should (member "copilot" names))
+    (should omp)
+    (should-not (plist-get omp :direct))))
+
 ;;; Thinking Control Tests
 ;; ============================================================================
 
