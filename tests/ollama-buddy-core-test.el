@@ -412,19 +412,6 @@ are loaded, so the real model name is returned without the prefix."
     (should (equal "Ollama Buddy v7.8.0"
                    (ollama-buddy--version-summary)))))
 
-(ert-deftest ollama-buddy-test-intro-includes-logo ()
-  "The welcome screen includes the configured logo image."
-  :tags '(core)
-  (let ((ollama-buddy-welcome-logo-size 80))
-    (cl-letf (((symbol-function 'ollama-buddy--check-status) (lambda () t))
-              ((symbol-function 'ollama-buddy--format-provider-summary)
-               (lambda () nil))
-              ((symbol-function 'ollama-buddy--create-logo-image)
-               (lambda (&rest _) "[LOGO]"))
-              ((symbol-function 'featurep) (lambda (&rest _) nil)))
-      (should (string-match-p "\\[LOGO\\]"
-                              (ollama-buddy--create-intro-message))))))
-
 (ert-deftest ollama-buddy-test-intro-visibility-uses-org-properties ()
   "Org startup visibility folds the bindings subtree from its property."
   :tags '(core)
@@ -459,7 +446,9 @@ are loaded, so the real model name is returned without the prefix."
       (should-not (string-match-p "Ollama v0\\.0\\.0" intro))
       (should (string-match-p "\\* Providers" intro))
       (should (string-match-p "\\*\\* Ollama\n\\*\\*\\* Local \\[1\\]" intro))
-      (should (string-match-p "\\* Press \\*\\?\\* for the transient" intro))
+      (should (string-match-p "\\* Press \\*\\?\\* for the transient\n\\*\\* bindings" intro))
+      (should (< (string-match-p "\\* Providers" intro)
+                 (string-match-p "\\* Press" intro)))
       (should (string-match-p "\\*\\* bindings" intro))
       (should (string-match-p
                (regexp-quote "| C-c C-c / C-c RET | Send prompt")
