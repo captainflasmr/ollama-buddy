@@ -8,6 +8,34 @@
 
 * Versions
 
+** <2026-12-03 Thu> *7.8.0*
+
+Chat keybinding rationalisation and transient sub-menus.
+
+*** Features
+
+- *Slim chat keymap* -- The chat buffer now binds only high-frequency actions directly: send (=C-c C-c= / =C-c RET=), cancel (=C-c C-k=), the dashboard (=?= / =C-c O=), prompt history (=M-p= / =M-n= / =M-r=), file attach (=C-c C-a=), and one key per sub-menu.  All other commands are available from the transient menus.
+
+- *Transient dashboard* -- The main transient menu is now a dashboard.  Its keys open dedicated Model, Prompts, Context, History & Sessions, Tools, Parameters, Settings, and Authentication sub-menus instead of listing every command in a single 4x2 grid.  The dashboard header displays the current model, streaming state, and tool state.
+
+- *Direct sub-menu access* -- Each sub-menu has a direct chat-buffer binding: =C-c m= Model, =C-c p= Prompts, =C-c c= Context, =C-c h= History & sessions, =C-c t= Tools, =C-c P= Parameters, =C-c s= Settings, and =C-c A= Authentication.
+
+- *Legacy keymap option* -- Set =ollama-buddy-legacy-keybindings= to non-nil before opening the chat buffer (or customize it) to restore the previous chat keymap.
+
+*** Breaking Changes
+
+- *Direct chat keybindings moved into sub-menus* -- The previous ~50 =C-c= chat bindings have been reorganised.  Frequently used commands remain in the sub-menus and the dashboard, and the legacy map restores all old bindings.  In particular, =C-c m= now opens the Model menu, =C-c p= opens the Prompts menu, =C-c t= opens the Tools menu, and =C-c s= opens the Settings menu.
+
+- *=C-c A= now opens the Authentication menu* -- The annotate-last-response command moved to the Context menu (=C-c c n=).  Previously =C-c A= was bound twice (Authentication and annotate), so the annotate binding silently shadowed the documented Authentication menu.
+
+*** Bug Fixes
+
+- *Duplicate parameter-menu key* -- "Use MMAP" no longer shares the =m= key with "Min P"; it is now bound to =U=.
+
+*** Documentation
+
+- Updated the README key-binding table and the transient menu guide with the new dashboard, sub-menu, and legacy-keymap documentation.
+
 ** <2026-12-01 Tue> *7.7.0*
 
 Thinking levels, official cloud usage APIs, and a single usage report.

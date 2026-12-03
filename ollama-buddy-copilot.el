@@ -376,7 +376,7 @@ STATUS is the URL retrieval status."
     (let ((inhibit-read-only t))
       (goto-char (point-max))
       (insert (format "\n\n*Authentication Error:* %s\n\n" message))
-      (insert "Please login using =C-c a= or =M-x ollama-buddy-copilot-login=\n")
+      (insert "Please login using =C-c A= or =M-x ollama-buddy-copilot-login=\n")
       (insert "\n*** FAILED")
       (ollama-buddy--prepare-prompt-area)
       (ollama-buddy--update-status "Auth Required"))))
@@ -519,7 +519,7 @@ PROMPT is the original prompt for history."
               (if is-auth-error
                   (progn
                     (insert "*Authentication Error:* Copilot API request failed\n\n")
-                    (insert "Please login using =C-c a= or =M-x ollama-buddy-copilot-login=\n"))
+                    (insert "Please login using =C-c A= or =M-x ollama-buddy-copilot-login=\n"))
                 (let* ((http-code
                         (let ((err (plist-get status :error)))
                           (and (listp err)
@@ -565,7 +565,7 @@ PROMPT is the original prompt for history."
                                              (or (string-match-p "unauthorized\\|authentication\\|token\\|credential" err-msg)
                                                  (string-match-p "401\\|403" err-msg)))))
                     (if is-auth-error
-                        (setq content (format "*Authentication Error:* %s\n\nPlease login using =C-c a= or =M-x ollama-buddy-copilot-login=" err-msg))
+                        (setq content (format "*Authentication Error:* %s\n\nPlease login using =C-c A= or =M-x ollama-buddy-copilot-login=" err-msg))
                       (setq content (format "Error: %s"
                                             (ollama-buddy-remote--format-api-error
                                              error-message)))))

@@ -96,6 +96,7 @@ Submit queries, swap models, view token usage and statistics:
 
 | Version | Summary                                                                                                                                                                                                                   |
 |---------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| *7.8.0* | Chat keymap rationalised into a slim core plus direct submenu keys; transient dashboard split into Model, Prompts, Context, History & Sessions, Tools, Parameters, Settings, and Authentication submenus; `ollama-buddy-legacy-keybindings` restores the old map. |
 | *7.7.0* | Named thinking levels and real =think: false= support; exact final-chunk token metrics; official cloud balance/usage report via API key; cloud structured-output guard; local-first Model Management ordering; refreshed Recommended Models and launch registry; removed cookie-based and OpenCode usage tracking. |
 | *7.6.2* | OpenCode Go requests send the required =x-opencode-session= header (stable UUID plus identifying User-Agent); model discovery clears its "Fetching ... models..." status; in-buffer rewrite supports provider-prefixed models (e.g. =n:=). |
 | *7.6.0* | Dynamic cloud model discovery - =ollama-buddy-cloud-models= auto-fetched from =ollama.com/api/tags=; =/sync= force-refresh; =?= opens transient.                                                                       |
@@ -422,52 +423,42 @@ Configure targets:
 
 * Key Bindings (Chat Buffer)
 
-| Key       | Action                        |
-|-----------+-------------------------------|
-| C-c C-c   | Send prompt                   |
-| C-c RET   | Send prompt (alt)             |
-| C-c C-k   | Cancel request                |
-| C-c m     | Change model                  |
-| C-c l     | Pull new model                |
-| C-c O     | Main transient menu           |
-| C-c ?     | Open Info manual              |
-| M-p / M-n | Browse prompt history         |
-| C-c M     | Manage models                 |
-| C-c L     | Recommended models            |
-| C-c i     | Show model info               |
-| C-c U     | Multishot                     |
-| C-c N     | New session                   |
-| C-c f     | Load session                  |
-| C-c S     | Save session                  |
-| C-c Z     | Sessions directory            |
-| C-c J     | Toggle history                |
-| C-c X     | Clear history                 |
-| C-c H     | Edit history                  |
-| C-c C-a   | Attach file                   |
-| C-c C-d   | Detach file                   |
-| C-c a     | Attachment menu               |
-| C-c 0     | Clear all attachments         |
-| C-c C-s   | Show system prompt            |
-| C-c C-r   | Reset system prompt           |
-| C-c y     | System prompts menu           |
-| C-c s     | User prompts menu             |
-| C-c ~     | Select response tone          |
-| C-c SPC   | Toggle tool calling           |
-| C-c G     | Toggle unguarded mode         |
-| C-c E     | Toggle tool auto-execute      |
-| C-c Q     | List registered tools         |
-| C-c P     | Project menu                  |
-| C-c p     | Parameter menu                |
-| C-c t     | Display parameters            |
-| C-c +     | Settings menu                 |
-| C-c r     | RAG menu                      |
-| C-c /     | Web search menu               |
-| C-c x     | Toggle streaming              |
-| C-c e     | Switch backend (network/curl) |
-| C-c !     | Toggle airplane mode          |
-| C-c g     | Toggle auto-scroll            |
-| C-c A     | Auth menu (Cloud, Copilot)    |
-| C-c K     | Exit/kill session             |
+The chat buffer keeps a small set of high-frequency bindings and relies
+on transient menus for everything else.  Press =?= (or =C-c O=) to open
+the dashboard, then choose a submenu.  Every submenu also has its own
+direct key, so it is never more than one keystroke away.
+
+| Key            | Action                                                     |
+|----------------+------------------------------------------------------------|
+| C-c C-c        | Send prompt                                                |
+| C-c RET        | Send prompt (alternative)                                  |
+| C-c C-k        | Cancel request                                             |
+| ? / C-c O      | Open the Ollama Buddy dashboard                            |
+| C-c m          | Model menu (switch, manage, pull, info, thinking)          |
+| C-c p          | Prompts menu (system prompts, user prompts, roles, tone)   |
+| C-c c          | Context menu (attachments, RAG, web search, project)       |
+| C-c h          | History and sessions menu                                  |
+| C-c t          | Tools menu (tool calling, in-buffer replace, completion)   |
+| C-c P          | Parameters menu                                            |
+| C-c s          | Settings menu                                              |
+| C-c A          | Authentication menu (Ollama Cloud, Copilot)                |
+| C-c C-a        | Attach file                                                |
+| M-p / M-n      | Previous/next prompt history                               |
+| M-r            | Search prompt history                                      |
+| C-c o          | Role-based transient menu                                  |
+| @              | Inline =@= command completion                              |
+| /              | Inline slash-command completion                            |
+
+Note that =C-c P= (capital P) opens Parameters, while =C-c p= opens
+Prompts.
+
+The previous, larger chat keymap is still available.  Set
+=ollama-buddy-legacy-keybindings= to =t= before opening the chat buffer
+(or customize it) to restore the old bindings:
+
+#+begin_src emacs-lisp
+(setq ollama-buddy-legacy-keybindings t)
+#+end_src
 
 * ollama API Support Tables
 

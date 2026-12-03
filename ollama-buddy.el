@@ -1,7 +1,7 @@
 ;;; ollama-buddy.el --- Friendly AI assistant for Ollama and cloud LLMs -*- lexical-binding: t; -*-
 ;;
 ;; Author: James Dyer <captainflasmr@gmail.com>
-;; Version: 7.7.0
+;; Version: 7.8.0
 ;; Package-Requires: ((emacs "29.1") (transient "0.4.0"))
 ;; Keywords: applications, tools, convenience
 ;; URL: https://github.com/captainflasmr/ollama-buddy
@@ -40,13 +40,24 @@
 ;;; Usage
 ;;
 ;; C-c o  Role-based transient menu (main entry point)
-;; C-c O  Main transient menu (all settings and actions)
+;; C-c O  Ollama Buddy dashboard (all settings and actions)
 ;;
 ;; From the chat buffer:
 ;;
 ;;   C-c C-c / C-c RET  Send prompt
 ;;   C-c C-k            Cancel request
-;;   C-c m              Change model
+;;   ?  / C-c O         Open the dashboard
+;;   C-c m              Model menu
+;;   C-c p              Prompts menu
+;;   C-c c              Context menu
+;;   C-c h              History and sessions menu
+;;   C-c t              Tools menu
+;;   C-c P              Parameters menu
+;;   C-c s              Settings menu
+;;   C-c A              Authentication menu
+;;
+;; Set `ollama-buddy-legacy-keybindings' to t to restore the previous
+;; chat keymap.
 ;;
 ;;; Remote Providers (optional)
 ;;
@@ -136,6 +147,12 @@
 (declare-function ollama-buddy-transient-attachment-menu "ollama-buddy-transient")
 (declare-function ollama-buddy-transient-parameter-menu "ollama-buddy-transient")
 (declare-function ollama-buddy-transient-profile-menu "ollama-buddy-transient")
+(declare-function ollama-buddy-transient-model-menu "ollama-buddy-transient")
+(declare-function ollama-buddy-transient-prompts-menu "ollama-buddy-transient")
+(declare-function ollama-buddy-transient-context-menu "ollama-buddy-transient")
+(declare-function ollama-buddy-transient-history-menu "ollama-buddy-transient")
+(declare-function ollama-buddy-transient-tools-menu "ollama-buddy-transient")
+(declare-function ollama-buddy-transient-settings-menu "ollama-buddy-transient")
 
 ;; Web search forward declarations
 (declare-function ollama-buddy-web-search "ollama-buddy-web-search")
@@ -2766,7 +2783,7 @@ are present, otherwise downloads from GitHub."
             ;; The intro already warns when Ollama is unreachable; only add
             ;; a hint when the server is up but no models are installed.
             (when (ollama-buddy--check-status)
-              (insert "\n\n*No models installed* - pull one with =C-c l=.")))))
+              (insert "\n\n*No models installed* - pull one with =C-c m l=.")))))
       ;; Auto-load project summary if available (before prompt area setup)
       (when (featurep 'ollama-buddy-project)
         (ollama-buddy-project-auto-load-summary))
@@ -6196,112 +6213,167 @@ Returns the text with @file() delimiters removed."
       (message "Attached %d files to Ollama chat" 
                (length (cl-remove-if-not #'file-regular-p marked-files))))))
 
-(defvar ollama-buddy-mode-map
+(defcustom ollama-buddy-legacy-keybindings nil
+  "If non-nil, use the legacy Ollama Buddy chat keymap.
+The modern keymap keeps only high-frequency actions bound directly
+and exposes everything else through transient submenus.  Set this
+before opening the chat buffer, or customize it to update an active
+chat buffer immediately."
+  :type 'boolean
+  :group 'ollama-buddy
+  :set (lambda (symbol value)
+         (set-default symbol value)
+         (when (fboundp 'ollama-buddy--refresh-mode-map)
+           (ollama-buddy--refresh-mode-map))))
+
+(defconst ollama-buddy--core-chat-bindings
+  '(("C-c C-c" . ollama-buddy--send-prompt)
+    ("C-c RET" . ollama-buddy--send-prompt)
+    ("C-c C-k" . ollama-buddy--cancel-request)
+    ("?" . ollama-buddy-transient-menu)
+    ("C-c O" . ollama-buddy-transient-menu)
+    ("C-c C-a" . ollama-buddy-attach-file)
+    ("M-p" . ollama-buddy-previous-history)
+    ("M-n" . ollama-buddy-next-history)
+    ("M-r" . ollama-buddy-history-search))
+  "Core chat-buffer bindings shared by the modern and legacy keymaps.")
+
+(defconst ollama-buddy--modern-submenu-bindings
+  '(("C-c m" . ollama-buddy-transient-model-menu)
+    ("C-c p" . ollama-buddy-transient-prompts-menu)
+    ("C-c c" . ollama-buddy-transient-context-menu)
+    ("C-c h" . ollama-buddy-transient-history-menu)
+    ("C-c t" . ollama-buddy-transient-tools-menu)
+    ("C-c P" . ollama-buddy-transient-parameter-menu)
+    ("C-c s" . ollama-buddy-transient-settings-menu)
+    ("C-c A" . ollama-buddy-transient-auth-menu))
+  "Direct submenu bindings in the modern chat keymap.")
+
+(defconst ollama-buddy--legacy-chat-bindings
+  '(;; Transient and model management
+    ("C-c M" . ollama-buddy-manage-models)
+    ("C-c ?" . ollama-buddy-open-info)
+    ("C-c C-u" . ollama-buddy-unload-all-models)
+    ("C-c a" . ollama-buddy-transient-attachment-menu)
+    ("C-c P" . ollama-buddy-transient-project-menu)
+    ("C-c A" . ollama-buddy-transient-auth-menu)
+    ;; Chat actions
+    ("C-c h" . ollama-buddy--menu-help-assistant)
+    ("C-c x" . ollama-buddy-toggle-streaming)
+    ("C-c !" . ollama-buddy-toggle-airplane-mode)
+    ;; Prompts and models
+    ("C-c l" . ollama-buddy-pull-model)
+    ("C-c s" . ollama-buddy-transient-user-prompts-menu)
+    ("C-c C-s" . ollama-buddy-show-system-prompt-info)
+    ("C-c C-r" . ollama-buddy-reset-system-prompt)
+    ("C-c y" . ollama-buddy-transient-system-prompts-menu)
+    ("C-c m" . ollama-buddy--swap-model)
+    ("C-c i" . ollama-buddy-show-raw-model-info)
+    ("C-c U" . ollama-buddy--multishot-prompt)
+    ;; Tools and roles
+    ("C-c E" . ollama-buddy-tools-toggle-auto-execute)
+    ("C-c D" . ollama-buddy-roles-open-directory)
+    ("C-c SPC" . ollama-buddy-tools-toggle)
+    ("C-c G" . ollama-buddy-tools-toggle-unguarded)
+    ("C-c Q" . ollama-buddy-tools-info)
+    ;; RAG
+    ("C-c r" . ollama-buddy-transient-rag-menu)
+    ;; Display and settings
+    ("C-c +" . ollama-buddy-transient-settings-menu)
+    ("C-c B" . ollama-buddy-toggle-debug-mode)
+    ("C-c >" . ollama-buddy-toggle-show-history-indicator)
+    ("C-c #" . ollama-buddy-display-token-stats)
+    ("C-c C-o" . ollama-buddy-toggle-markdown-conversion)
+    ("C-c <" . ollama-buddy-toggle-global-system-prompt)
+    ("C-c ~" . ollama-buddy-set-tone)
+    ;; History
+    ("C-c J" . ollama-buddy-toggle-history)
+    ("C-c X" . ollama-buddy-clear-history)
+    ("C-c H" . ollama-buddy-history-edit-model)
+    ("C-c Y" . ollama-buddy-set-max-history-length)
+    ;; Sessions
+    ("C-c N" . ollama-buddy-sessions-new)
+    ("C-c f" . ollama-buddy-sessions-load)
+    ("C-c S" . ollama-buddy-sessions-save)
+    ("C-c w" . ollama-buddy-sessions-rename)
+    ("C-c L" . ollama-buddy-recommended-models)
+    ("C-c Z" . ollama-buddy-sessions-directory)
+    ;; Parameters
+    ("C-c p" . ollama-buddy-transient-parameter-menu)
+    ("C-c t" . ollama-buddy-params-display)
+    ;; Context
+    ("C-c $" . ollama-buddy-set-model-context-size)
+    ("C-c %" . ollama-buddy-toggle-context-percentage)
+    ("C-c C" . ollama-buddy-show-context-info)
+    ("C-c &" . ollama-buddy-toggle-context-display-type)
+    ;; Attachments and annotation
+    ("C-c C-d" . ollama-buddy-detach-file)
+    ("C-c 0" . ollama-buddy-clear-attachments)
+    ("C-c n" . ollama-buddy-annotate-apply-last-response)
+    ;; Web search
+    ("C-c /" . ollama-buddy-transient-web-search-menu)
+    ;; General
+    ("C-c g" . ollama-buddy-toggle-auto-scroll)
+    ("C-c e" . ollama-buddy-switch-communication-backend)
+    ("C-c K" . ollama-buddy-exit))
+  "Bindings from the pre-7.8 chat keymap.")
+
+(defun ollama-buddy--define-key-aliases (map bindings)
+  "Define BINDINGS in MAP.
+BINDINGS is an alist of (KEY . COMMAND) pairs."
+  (dolist (binding bindings)
+    (define-key map (kbd (car binding)) (cdr binding))))
+
+(defun ollama-buddy--build-modern-mode-map ()
+  "Build the modern slim keymap for `ollama-buddy-mode'."
   (let ((map (make-sparse-keymap)))
-    
-    ;; Primary Transient Menu access
-    (define-key map (kbd "?") #'ollama-buddy-transient-menu)
-    (define-key map (kbd "C-c O") #'ollama-buddy-transient-menu)
-    (define-key map (kbd "C-c M") #'ollama-buddy-manage-models)
-    (define-key map (kbd "C-c ?") #'ollama-buddy-open-info)
-    (define-key map (kbd "C-c C-u") #'ollama-buddy-unload-all-models)
-    (define-key map (kbd "C-c a") #'ollama-buddy-transient-attachment-menu)
-    (define-key map (kbd "C-c P") #'ollama-buddy-transient-project-menu)
-    (define-key map (kbd "C-c A") #'ollama-buddy-transient-auth-menu)
-    
-    ;; Chat section keybindings from transient
-    (define-key map (kbd "C-c C-c") #'ollama-buddy--send-prompt)
-    (define-key map (kbd "C-c RET") #'ollama-buddy--send-prompt)
-    (define-key map (kbd "C-c h") #'ollama-buddy--menu-help-assistant)
-    (define-key map (kbd "C-c C-k") #'ollama-buddy--cancel-request)
-    (define-key map (kbd "C-c x") #'ollama-buddy-toggle-streaming)
-    (define-key map (kbd "C-c !") #'ollama-buddy-toggle-airplane-mode)
-    ;; Prompts section keybindings
-    (define-key map (kbd "C-c l") #'ollama-buddy-pull-model)
-    (define-key map (kbd "C-c s") #'ollama-buddy-transient-user-prompts-menu)
-    (define-key map (kbd "C-c C-s") #'ollama-buddy-show-system-prompt-info)
-    (define-key map (kbd "C-c C-r") #'ollama-buddy-reset-system-prompt)
-    (define-key map (kbd "C-c y") #'ollama-buddy-transient-system-prompts-menu)
-
-    ;; Model section keybindings
-    (define-key map (kbd "C-c m") #'ollama-buddy--swap-model)
-    (define-key map (kbd "C-c i") #'ollama-buddy-show-raw-model-info)
-    (define-key map (kbd "C-c U") #'ollama-buddy--multishot-prompt)
-
-    ;; Roles & Patterns keybindings
-    (define-key map (kbd "C-c E") #'ollama-buddy-tools-toggle-auto-execute)
-    (define-key map (kbd "C-c D") #'ollama-buddy-roles-open-directory)
-    ;; Tools keybindings
-    (define-key map (kbd "C-c SPC") #'ollama-buddy-tools-toggle)
-    (define-key map (kbd "C-c G") #'ollama-buddy-tools-toggle-unguarded)
-    (define-key map (kbd "C-c Q") #'ollama-buddy-tools-info)
-    
-    ;; RAG keybindings
-    (define-key map (kbd "C-c r") #'ollama-buddy-transient-rag-menu)
-    
-    ;; Display Options keybindings
-    (define-key map (kbd "C-c +") #'ollama-buddy-transient-settings-menu)
-    (define-key map (kbd "C-c B") #'ollama-buddy-toggle-debug-mode)
-    (define-key map (kbd "C-c >") #'ollama-buddy-toggle-show-history-indicator)
-    (define-key map (kbd "C-c #") #'ollama-buddy-display-token-stats)
-    (define-key map (kbd "C-c C-o") #'ollama-buddy-toggle-markdown-conversion)
-    (define-key map (kbd "C-c <") #'ollama-buddy-toggle-global-system-prompt)
-    (define-key map (kbd "C-c ~") #'ollama-buddy-set-tone)
-
-    ;; History keybindings
-    (define-key map (kbd "C-c J") #'ollama-buddy-toggle-history)
-    (define-key map (kbd "C-c X") #'ollama-buddy-clear-history)
-    (define-key map (kbd "C-c H") #'ollama-buddy-history-edit-model)
-    (define-key map (kbd "C-c Y") #'ollama-buddy-set-max-history-length)
-    (define-key map (kbd "M-p") #'ollama-buddy-previous-history)
-    (define-key map (kbd "M-n") #'ollama-buddy-next-history)
-    (define-key map (kbd "M-r") #'ollama-buddy-history-search)
-    
-    ;; Session keybindings
-    (define-key map (kbd "C-c N") #'ollama-buddy-sessions-new)
-    (define-key map (kbd "C-c f") #'ollama-buddy-sessions-load)
-    (define-key map (kbd "C-c S") #'ollama-buddy-sessions-save)
-    (define-key map (kbd "C-c w") #'ollama-buddy-sessions-rename)
-    (define-key map (kbd "C-c L") #'ollama-buddy-recommended-models)
-    (define-key map (kbd "C-c Z") #'ollama-buddy-sessions-directory)
-    
-    ;; Parameter keybindings
-    (define-key map (kbd "C-c p") #'ollama-buddy-transient-parameter-menu)
-    (define-key map (kbd "C-c t") #'ollama-buddy-params-display)
-
-    ;; Context keybindings
-    (define-key map (kbd "C-c $") #'ollama-buddy-set-model-context-size)
-    (define-key map (kbd "C-c %") #'ollama-buddy-toggle-context-percentage)
-    (define-key map (kbd "C-c C") #'ollama-buddy-show-context-info)
-    (define-key map (kbd "C-c &") #'ollama-buddy-toggle-context-display-type)
-
-    ;; file attachments
-    (define-key map (kbd "C-c C-a") #'ollama-buddy-attach-file)
-    (define-key map (kbd "C-c C-d") #'ollama-buddy-detach-file)
-    (define-key map (kbd "C-c 0") #'ollama-buddy-clear-attachments)
-
-    ;; annotate project
-    (define-key map (kbd "C-c A") #'ollama-buddy-annotate-apply-last-response)
-
-    ;; web search
-    (define-key map (kbd "C-c /") #'ollama-buddy-transient-web-search-menu)
-
-    (define-key map (kbd "C-c g") #'ollama-buddy-toggle-auto-scroll)
-    (define-key map (kbd "C-c e") #'ollama-buddy-switch-communication-backend)
-    (define-key map (kbd "C-c K") #'ollama-buddy-exit)
-
+    (ollama-buddy--define-key-aliases map ollama-buddy--core-chat-bindings)
+    (ollama-buddy--define-key-aliases map ollama-buddy--modern-submenu-bindings)
     (define-key map [remap move-beginning-of-line] #'ollama-buddy-beginning-of-prompt)
     (define-key map "@" #'ollama-buddy--at-complete)
     (define-key map "/" #'ollama-buddy--slash-complete)
-    map)
-  "Keymap for ollama-buddy mode.")
+    map))
+
+(defun ollama-buddy--build-legacy-mode-map ()
+  "Build the legacy keymap for `ollama-buddy-mode'."
+  (let ((map (make-sparse-keymap)))
+    (ollama-buddy--define-key-aliases map ollama-buddy--core-chat-bindings)
+    (ollama-buddy--define-key-aliases map ollama-buddy--legacy-chat-bindings)
+    (define-key map [remap move-beginning-of-line] #'ollama-buddy-beginning-of-prompt)
+    (define-key map "@" #'ollama-buddy--at-complete)
+    (define-key map "/" #'ollama-buddy--slash-complete)
+    map))
+
+(defvar ollama-buddy--modern-mode-map (ollama-buddy--build-modern-mode-map)
+  "Slim chat keymap used when `ollama-buddy-legacy-keybindings' is nil.")
+
+(defvar ollama-buddy--legacy-mode-map (ollama-buddy--build-legacy-mode-map)
+  "Legacy chat keymap used when `ollama-buddy-legacy-keybindings' is non-nil.")
+
+(defvar ollama-buddy-mode-map
+  (if ollama-buddy-legacy-keybindings
+      ollama-buddy--legacy-mode-map
+    ollama-buddy--modern-mode-map)
+  "Keymap for `ollama-buddy-mode'.")
+
+(defun ollama-buddy--refresh-mode-map ()
+  "Select the chat keymap matching `ollama-buddy-legacy-keybindings'."
+  (setq ollama-buddy-mode-map
+        (if ollama-buddy-legacy-keybindings
+            ollama-buddy--legacy-mode-map
+          ollama-buddy--modern-mode-map))
+  (let ((entry (assq 'ollama-buddy-mode minor-mode-map-alist)))
+    (when entry
+      (setcdr entry ollama-buddy-mode-map))))
 
 ;;;###autoload
 (define-minor-mode ollama-buddy-mode
-  "Minor mode for ollama-buddy keybindings."
+  "Minor mode for ollama-buddy keybindings.
+The active keymap is controlled by `ollama-buddy-legacy-keybindings'."
   :lighter " OB"
   :keymap ollama-buddy-mode-map
   (when ollama-buddy-mode
+    (ollama-buddy--refresh-mode-map)
     (setq-local imenu-create-index-function #'ollama-buddy--imenu-create-index)
     (setq-local imenu-auto-rescan t)
     (setq-local imenu-sort-function nil)

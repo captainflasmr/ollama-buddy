@@ -310,7 +310,7 @@ Toggle with `ollama-buddy-toggle-in-buffer-replace' or the transient menu."
 (defcustom ollama-buddy-collapse-thinking t
   "When non-nil, wrap thinking blocks in a collapsible overlay after streaming.
 Content streams in visibly, then collapses to a `[✦ Think ▶]' header when
-`</think>' is received.  Toggle with `C-c V' or by pressing RET on the header.
+`</think>' is received.  Customize this option to change the behaviour.
 When nil, `ollama-buddy-hide-reasoning' controls the behaviour instead."
   :type 'boolean
   :group 'ollama-buddy)
@@ -2402,8 +2402,8 @@ SIZE is the pixel width (default 80).  Returns nil in terminal Emacs."
       (propertize " " 'display (svg-image svg :ascent 'center :scale 1.0)))))
 
 (defconst ollama-buddy--welcome-menu-hint
-  "Press *?* for the full transient menu - all commands are grouped there."
-  "Hint pointing users at the transient menu on the welcome screen.")
+  "Press *?* for the dashboard - commands are grouped into sub-menus."
+  "Hint pointing users at the transient dashboard on the welcome screen.")
 
 (defun ollama-buddy--provider-summary-entry (entry)
   "Parse provider summary ENTRY into (NAME . COUNT).
