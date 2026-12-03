@@ -2365,10 +2365,25 @@ Called after async model fetches complete so counts are accurate."
            (or provider-summary "No providers available")
            "\n\n* Help\n\n"
            ollama-buddy--welcome-menu-hint
-           "\n\n** bindings\n\n"
+           "\n\n** bindings\n"
+           ":PROPERTIES:\n"
+           ":VISIBILITY: folded\n"
+           ":END:\n\n"
            ollama-buddy--welcome-help-keys)))
     (add-face-text-property 0 (length message-text) '(:inherit bold) nil message-text)
     message-text))
+
+(defun ollama-buddy--fold-intro-bindings ()
+  "Fold the welcome screen bindings subtree when present."
+  (save-excursion
+    (goto-char (point-min))
+    (when (re-search-forward "^\\*\\* bindings\\s-*$" nil t)
+      (beginning-of-line)
+      (cond
+       ((fboundp 'org-fold-hide-subtree)
+        (org-fold-hide-subtree))
+       ((fboundp 'outline-hide-subtree)
+        (outline-hide-subtree))))))
 
 (defun ollama-buddy-open-info ()
   "Open the Info manual for the ollama-buddy package."
