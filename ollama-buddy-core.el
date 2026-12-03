@@ -2246,6 +2246,188 @@ Each element is a plist with :name, :authenticated, and :enabled."
    "| M-r               | Search prompts     |\n"
    "| @ OR /            | Inline completion  |")
   "Quick chat keybindings shown in the welcome screen Help section.")
+
+(defcustom ollama-buddy-welcome-logo-size 80
+  "Pixel width of the logo shown on the chat welcome screen.
+Set to nil to hide the logo.  The logo is only displayed in
+graphical Emacs frames."
+  :type '(choice (integer :tag "Pixel width")
+                 (const :tag "Hide logo" nil))
+  :group 'ollama-buddy)
+
+(defun ollama-buddy--create-logo-image (&optional size)
+  "Return a propertized string displaying the Ollama Buddy SVG logo.
+SIZE is the pixel width (default 80).  Returns nil in terminal Emacs."
+  (when (display-graphic-p)
+    (require 'svg)
+    (let* ((sw (or size 80))
+           (s (/ sw 400.0))
+           (svg (svg-create sw sw))
+           (defs (dom-node 'defs '((id . "defs10"))))
+           (grp (dom-node 'g '((id . "g1")
+                               (style . "filter:url(#filter68)")))))
+      ;; -- Drop shadow filter (bilateral horizontal) --
+      (let ((f (dom-node 'filter '((id . "filter68")
+                                   (style . "color-interpolation-filters:sRGB;")
+                                   (x . "-0.03125") (y . "-0.0055195325")
+                                   (width . "1.0625") (height . "1.0245614")))))
+        (dom-append-child f (dom-node 'feFlood '((result . "flood") (in . "SourceGraphic") (flood-opacity . "0.498039") (flood-color . "rgb(0,0,0)"))))
+        (dom-append-child f (dom-node 'feGaussianBlur '((result . "blur") (in . "SourceGraphic") (stdDeviation . "0.000000"))))
+        (dom-append-child f (dom-node 'feOffset '((result . "offset") (in . "blur") (dx . "-4.000000") (dy . "0.000000"))))
+        (dom-append-child f (dom-node 'feComposite '((result . "comp1") (operator . "in") (in . "flood") (in2 . "offset"))))
+        (dom-append-child f (dom-node 'feComposite '((result . "fbSourceGraphic") (operator . "over") (in . "SourceGraphic") (in2 . "comp1"))))
+        (dom-append-child f (dom-node 'feColorMatrix '((result . "fbSourceGraphicAlpha") (in . "fbSourceGraphic") (values . "0 0 0 -1 0 0 0 0 -1 0 0 0 0 -1 0 0 0 0 1 0"))))
+        (dom-append-child f (dom-node 'feFlood '((result . "flood") (in . "fbSourceGraphic") (flood-opacity . "0.498039") (flood-color . "rgb(0,0,0)"))))
+        (dom-append-child f (dom-node 'feGaussianBlur '((result . "blur") (in . "fbSourceGraphic") (stdDeviation . "0.000000"))))
+        (dom-append-child f (dom-node 'feOffset '((result . "offset") (in . "blur") (dx . "4.000000") (dy . "0.000000"))))
+        (dom-append-child f (dom-node 'feComposite '((result . "comp1") (operator . "in") (in . "flood") (in2 . "offset"))))
+        (dom-append-child f (dom-node 'feComposite '((result . "comp2") (operator . "over") (in . "fbSourceGraphic") (in2 . "comp1"))))
+        (dom-append-child defs f))
+      (dom-append-child svg defs)
+      ;; Left bracket
+      (dom-append-child
+       grp (dom-node 'path
+                     `((d . ,(format "M %f,%f H %f C %f,%f %f,%f %f,%f V %f C %f,%f %f,%f %f,%f H %f"
+                                     (* 80 s) (* 60 s) (* 50 s)
+                                     (* 44 s) (* 60 s) (* 40 s) (* 64 s) (* 40 s) (* 70 s)
+                                     (* 330 s)
+                                     (* 40 s) (* 336 s) (* 44 s) (* 340 s) (* 50 s) (* 340 s)
+                                     (* 80 s)))
+                       (stroke . "#7e4db1") (stroke-width . ,(format "%f" (* 12 s)))
+                       (fill . "none") (stroke-linecap . "square"))))
+      ;; Right bracket
+      (dom-append-child
+       grp (dom-node 'path
+                     `((d . ,(format "M %f,%f H %f C %f,%f %f,%f %f,%f V %f C %f,%f %f,%f %f,%f H %f"
+                                     (* 320 s) (* 60 s) (* 350 s)
+                                     (* 356 s) (* 60 s) (* 360 s) (* 64 s) (* 360 s) (* 70 s)
+                                     (* 330 s)
+                                     (* 360 s) (* 336 s) (* 356 s) (* 340 s) (* 350 s) (* 340 s)
+                                     (* 320 s)))
+                       (stroke . "#7e4db1") (stroke-width . ,(format "%f" (* 12 s)))
+                       (fill . "none") (stroke-linecap . "square"))))
+      ;; Muzzle patch (behind head)
+      (dom-append-child
+       grp (dom-node 'path
+                     `((d . ,(format "M %f,%f V %f H %f V %f"
+                                     (* 136.72 s) (* 250.57 s)
+                                     (* 340.57 s) (* 266.72 s) (* 250.57 s)))
+                       (fill . "#c5c5c5"))))
+      ;; Head body
+      (dom-append-child
+       grp (dom-node 'path
+                     `((d . ,(format "M %f,%f C %f,%f %f,%f %f,%f C %f,%f %f,%f %f,%f C %f,%f %f,%f %f,%f C %f,%f %f,%f %f,%f L %f,%f Z"
+                                     (* 131.72 s) (* 150 s)
+                                     (* 131.72 s) (* 150 s)
+                                     (* 131.15 s) (* 268.48 s)
+                                     (* 131.15 s) (* 285.10 s)
+                                     (* 131.15 s) (* 300.18 s)
+                                     (* 169.40 s) (* 332.32 s)
+                                     (* 204.59 s) (* 332.24 s)
+                                     (* 239.39 s) (* 332.16 s)
+                                     (* 269.33 s) (* 297.53 s)
+                                     (* 271.72 s) (* 282.81 s)
+                                     (* 275.16 s) (* 261.60 s)
+                                     (* 271.72 s) (* 150 s)
+                                     (* 271.72 s) (* 150 s)
+                                     (* 201.72 s) (* 120.57 s)))
+                       (fill . "#ffffff"))))
+      ;; Left ear outer
+      (dom-append-child
+       grp (dom-node 'ellipse
+                     `((cx . ,(format "%f" (* 166.72 s)))
+                       (cy . ,(format "%f" (* 100.57 s)))
+                       (rx . ,(format "%f" (* 18 s)))
+                       (ry . ,(format "%f" (* 45 s)))
+                       (fill . "#ffffff"))))
+      ;; Crown/top tuft
+      (dom-append-child
+       grp (dom-node 'path
+                     `((d . ,(format "M %f,%f L %f,%f L %f,%f"
+                                     (* 163.57 s) (* 130.61 s)
+                                     (* 188.34 s) (* 116.33 s)
+                                     (* 213.11 s) (* 127.75 s)))
+                       (fill . "#ffffff") (stroke . "#ffffff")
+                       (stroke-width . ,(format "%f" (* 2.46 s)))
+                       (stroke-linejoin . "round"))))
+      ;; Left ear inner
+      (dom-append-child
+       grp (dom-node 'ellipse
+                     `((cx . ,(format "%f" (* 166.72 s)))
+                       (cy . ,(format "%f" (* 105.57 s)))
+                       (rx . ,(format "%f" (* 10 s)))
+                       (ry . ,(format "%f" (* 30 s)))
+                       (fill . "#C0C4C8"))))
+      ;; Right ear outer
+      (dom-append-child
+       grp (dom-node 'ellipse
+                     `((cx . ,(format "%f" (* 236.72 s)))
+                       (cy . ,(format "%f" (* 100.57 s)))
+                       (rx . ,(format "%f" (* 18 s)))
+                       (ry . ,(format "%f" (* 45 s)))
+                       (fill . "#ffffff"))))
+      ;; Right ear inner
+      (dom-append-child
+       grp (dom-node 'ellipse
+                     `((cx . ,(format "%f" (* 236.72 s)))
+                       (cy . ,(format "%f" (* 105.57 s)))
+                       (rx . ,(format "%f" (* 10 s)))
+                       (ry . ,(format "%f" (* 30 s)))
+                       (fill . "#C0C4C8"))))
+      ;; Upper muzzle
+      (dom-append-child
+       grp (dom-node 'ellipse
+                     `((cx . ,(format "%f" (* 202.29 s)))
+                       (cy . ,(format "%f" (* 249.58 s)))
+                       (rx . ,(format "%f" (* 60 s)))
+                       (ry . ,(format "%f" (* 44.27 s)))
+                       (fill . "#CACDD0"))))
+      ;; Lower muzzle
+      (dom-append-child
+       grp (dom-node 'ellipse
+                     `((cx . ,(format "%f" (* 203.29 s)))
+                       (cy . ,(format "%f" (* 261.75 s)))
+                       (rx . ,(format "%f" (* 42.81 s)))
+                       (ry . ,(format "%f" (* 33.67 s)))
+                       (fill . "#8D959B"))))
+      ;; Right eye
+      (svg-circle grp (* 236.72 s) (* 222.28 s) (* 11.71 s) :fill "#1A1A1A")
+      ;; Left eye
+      (svg-circle grp (* 166.61 s) (* 222.28 s) (* 11.71 s) :fill "#1A1A1A")
+      ;; Nose
+      (dom-append-child
+       grp (dom-node 'ellipse
+                     `((cx . ,(format "%f" (* 201.72 s)))
+                       (cy . ,(format "%f" (* 245.57 s)))
+                       (rx . ,(format "%f" (* 12 s)))
+                       (ry . ,(format "%f" (* 9 s)))
+                       (fill . "#1A1A1A"))))
+      ;; Mouth
+      (dom-append-child
+       grp (dom-node 'path
+                     `((d . ,(format "M %f,%f Q %f,%f %f,%f"
+                                     (* 171.72 s) (* 275.57 s)
+                                     (* 201.72 s) (* 300.57 s)
+                                     (* 231.72 s) (* 275.57 s)))
+                       (stroke . "#1A1A1A") (stroke-width . ,(format "%f" (* 7 s)))
+                       (fill . "none") (stroke-linecap . "round"))))
+      ;; Hair curl
+      (dom-append-child
+       grp (dom-node 'path
+                     `((d . ,(format "M %f,%f C %f,%f %f,%f %f,%f C %f,%f %f,%f %f,%f"
+                                     (* 192.97 s) (* 106.79 s)
+                                     (* 192.97 s) (* 106.79 s)
+                                     (* 206.42 s) (* 108.05 s)
+                                     (* 210.93 s) (* 112.41 s)
+                                     (* 216.74 s) (* 118.04 s)
+                                     (* 218.92 s) (* 135.32 s)
+                                     (* 218.92 s) (* 135.32 s)))
+                       (fill . "#ffffff") (stroke . "#ffffff")
+                       (stroke-width . ,(format "%f" (* 2 s)))
+                       (stroke-linejoin . "round"))))
+      (dom-append-child svg grp)
+      (propertize " " 'display (svg-image svg :ascent 'center :scale 1.0)))))
+
 (defconst ollama-buddy--welcome-menu-hint
   "Press *?* for the transient"
   "Hint pointing users at the transient menu on the welcome screen.")
@@ -2373,12 +2555,17 @@ Called after async model fetches complete so counts are accurate."
          (message-text
           (concat
            (when (= (buffer-size) 0)
-             (concat "#+TITLE: Ollama Buddy\n\n"))
+             (concat "#+TITLE: Ollama Buddy\n"
+                     "#+STARTUP: content\n\n"))
+           (let ((logo (when ollama-buddy-welcome-logo-size
+                         (ollama-buddy--create-logo-image
+                          ollama-buddy-welcome-logo-size))))
+             (when logo (concat logo "\n\n")))
            info-lines
            (when (not (string-empty-p info-lines)) "\n")
            "* Providers\n"
            (or provider-summary "No providers available")
-           "\n\n* Help\n\n"
+           "\n\n* "
            ollama-buddy--welcome-menu-hint
            "\n\n** bindings\n"
            ":PROPERTIES:\n"
@@ -2388,17 +2575,11 @@ Called after async model fetches complete so counts are accurate."
     (add-face-text-property 0 (length message-text) '(:inherit bold) nil message-text)
     message-text))
 
-(defun ollama-buddy--fold-intro-bindings ()
-  "Fold the welcome screen bindings subtree when present."
-  (save-excursion
-    (goto-char (point-min))
-    (when (re-search-forward "^\\*\\* bindings\\s-*$" nil t)
-      (beginning-of-line)
-      (cond
-       ((fboundp 'org-fold-hide-subtree)
-        (org-fold-hide-subtree))
-       ((fboundp 'outline-hide-subtree)
-        (outline-hide-subtree))))))
+(defun ollama-buddy--apply-intro-visibility ()
+  "Apply Org startup visibility to the welcome screen.
+This honours `#+STARTUP' and the `:VISIBILITY:' properties in the intro."
+  (org-set-regexps-and-options)
+  (org-cycle-set-startup-visibility))
 
 (defun ollama-buddy-open-info ()
   "Open the Info manual for the ollama-buddy package."

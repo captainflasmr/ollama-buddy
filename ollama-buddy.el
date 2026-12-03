@@ -2291,7 +2291,7 @@ Filters stop words and returns up to 5 key words joined by hyphens."
         (erase-buffer)
         (ollama-buddy-mode 1)
         (insert (ollama-buddy--create-intro-message))
-        (ollama-buddy--fold-intro-bindings)
+        (ollama-buddy--apply-intro-visibility)
         (ollama-buddy--prepare-prompt-area)))
 
     ;; Update status and mode line
@@ -2750,7 +2750,7 @@ are present, otherwise downloads from GitHub."
       (ollama-buddy-mode 1)
       (ollama-buddy--check-status)
       (insert (ollama-buddy--create-intro-message))
-      (ollama-buddy--fold-intro-bindings)
+      (ollama-buddy--apply-intro-visibility)
       ;; now set up default model if none exist
       (setq ollama-buddy--current-model ollama-buddy-default-model)
       (when (not ollama-buddy-default-model)
@@ -4688,7 +4688,7 @@ TOOL-CONTINUATION-P non-nil means this follows tool execution."
 
       (unless (> (buffer-size) 0)
         (insert (ollama-buddy--create-intro-message))
-        (ollama-buddy--fold-intro-bindings))
+        (ollama-buddy--apply-intro-visibility))
 
       (setq ollama-buddy--current-original-model original-model)
       (setq ollama-buddy--current-has-images has-images)
