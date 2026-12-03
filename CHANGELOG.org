@@ -18,7 +18,9 @@ Chat keybinding rationalisation and transient sub-menus.
 
 - *Transient dashboard* -- The main transient menu is now a dashboard.  Its keys open dedicated Model, Prompts, Context, History & Sessions, Tools, Parameters, Settings, and Authentication sub-menus instead of listing every command in a single 4x2 grid.  The dashboard header displays the current model, streaming state, and tool state, and its Chat group provides Send (=s=), Cancel (=x=), Rewind (=u=), and Launch (=l=).
 
-- *Direct sub-menu access* -- Each domain has a direct, Org-safe chat-buffer binding: =C-c m= / =C-c M= Model, =C-c P= Prompts, =C-c C= Context, =C-c H= History & sessions, =C-c T= Tools, =C-c G= Parameters, =C-c S= Settings, and =C-c A= Authentication.  The dashboard uses the same uppercase letters, and Parameters can also be reached from the Settings sub-menu with =P=.
+- *Direct sub-menu access* -- Each domain has a direct, Org-safe chat-buffer binding: =C-c m= / =C-c M= Model, =C-c P= Prompts, =C-c C= Context, =C-c H= History & sessions, =C-c T= Tools, =C-c G= Parameters, =C-c S= Settings, and =C-c A= Authentication.  The dashboard uses the same uppercase letters, and Parameters can also be reached from the Settings sub-menu with =p=.
+
+- *Lowercase sub-menu actions* -- Top-level dashboard menus remain uppercase to match the chat bindings, but actions inside sub-menus use lowercase keys wherever possible now that the transient captures input.  Model management moved to =g=, Recommended to =r=, Multishot to =u=, Unload all to =x=, Toggle thinking to =t=, and Thinking level to =s=.  History sessions use =c= (new) and =w= (save), Settings uses =f= (header params) and =p= (all parameters), Prompts uses =o= (roles), User prompts uses =a= (save) and =n= (new), and the parameter menu lowercased Low VRAM (=v=) and Use MMAP (=u=).  Parameter-menu keys whose lowercase equivalents are already taken remain uppercase.
 
 - *Legacy keymap option* -- Set =ollama-buddy-legacy-keybindings= to non-nil before opening the chat buffer (or customize it) to restore the previous chat keymap.
 

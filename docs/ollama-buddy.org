@@ -1685,7 +1685,7 @@ access it:
 M-x ollama-buddy-manage-models
 #+end_src
 
-or press =C-c M M= in the chat buffer.
+or press =C-c M g= in the chat buffer.
 
 From this interface, you can:
 
@@ -1698,7 +1698,7 @@ From this interface, you can:
 - Browse cloud models (=u:= prefix) with Select and Pull Manifest
   actions
 
-Recommended models are available in a separate buffer via =C-c M L=
+Recommended models are available in a separate buffer via =C-c M r=
 (=ollama-buddy-recommended-models=). This shows categorised models from
 the Ollama Hub that are not yet installed locally, organised by category
 (General Chat, Reasoning, Coding, etc.) with pull buttons and capability
@@ -1712,12 +1712,12 @@ indicators.
 :END:
 To pull a new model:
 
-1. Open the model management interface with =C-c M M=
+1. Open the model management interface with =C-c M g=
 2. Click "[Custom Pull Model]" at the top of the Actions section
 3. Enter the model name (e.g., "phi:latest", "codellama:7b")
 4. Wait for the model to download
 
-You can also browse recommended models with =C-c M L=
+You can also browse recommended models with =C-c M r=
 (=ollama-buddy-recommended-models=), which shows curated popular models
 that can be pulled with a single click.
 
@@ -1729,7 +1729,7 @@ that can be pulled with a single click.
 :END:
 You can import custom GGUF model files:
 
-1. Press =C-c M M= to open the model management interface
+1. Press =C-c M g= to open the model management interface
 2. Click "[Import GGUF File]" in the Actions section at the top
 3. Select the GGUF file from your file system
 4. Enter a name for the model
@@ -1803,7 +1803,7 @@ Multishot mode allows you to send the same prompt to multiple models
 simultaneously:
 
 1. Type your prompt in the chat buffer
-2. Press =C-c M U=
+2. Press =C-c M u=
 3. Enter the sequence of model letters you want to use (e.g., "a,b,c" to
    use models a, b, and c)
 4. Note that each item should be separated with a comma
@@ -2286,7 +2286,7 @@ When files are attached:
 :END:
 File attachments are preserved across sessions:
 
-- Saving a session (=C-c H S=) includes all attached files
+- Saving a session (=C-c H w=) includes all attached files
 - Loading a session (=C-c H f=) restores attachments
 - Session files store both file paths and content
 - Attachment metadata is preserved (size, type, attachment time)
@@ -2589,7 +2589,7 @@ Each sub-menu can also be opened directly from the chat buffer:
 - =C-c A= --- Authentication
 
 Parameters can also be opened from the dashboard with =G=, or from the
-Settings sub-menu with =P=.
+Settings sub-menu with =p=.
 
 The previous, larger chat keymap remains available by setting
 =ollama-buddy-legacy-keybindings= to a non-nil value.
@@ -2872,7 +2872,7 @@ To start a fresh session:
 M-x ollama-buddy-sessions-new
 #+end_src
 
-or press =C-c H N= in the chat buffer.
+or press =C-c H c= in the chat buffer.
 
 This clears the conversation history, file and web search attachments,
 RAG context, and resets tool calling and auto-execute to disabled.
@@ -2889,7 +2889,7 @@ To save the current session:
 M-x ollama-buddy-sessions-save
 #+end_src
 
-or press =C-c H S= in the chat buffer.
+or press =C-c H w= in the chat buffer.
 
 You'll be prompted to enter a name for the session.
 
@@ -2998,7 +2998,7 @@ This provides crash protection --- if Emacs exits unexpectedly, you can
 recover the conversation from the autosave file.
 
 The autosave file is automatically deleted when you perform a proper
-session save with =C-c H S=.
+session save with =C-c H w=.
 
 <<Conversation-History>>
 *** 12.11 Conversation History [[#Conversation-History][¶]]
@@ -3282,7 +3282,7 @@ To create a new prompt from scratch:
 M-x ollama-buddy-user-prompts-create-new
 #+end_src
 
-or press =C-c P u N=.
+or press =C-c P u n=.
 
 This opens a template with Org headers where you can enter your prompt
 content.
@@ -3481,7 +3481,7 @@ Balance constructive criticism with acknowledgment of well-written code.
 :CUSTOM_ID: technical-writing-help
 :CLASS: subsection
 :END:
-1. Create a new system prompt for technical writing (=C-c P u N=)
+1. Create a new system prompt for technical writing (=C-c P u n=)
 2. Define the AI's role as a technical writing assistant
 3. Save the prompt in the "writing" category
 4. Load this prompt whenever you need help with documentation
@@ -3812,7 +3812,7 @@ To switch between roles:
 M-x ollama-buddy-roles-switch-role
 #+end_src
 
-or use the Prompts menu (C-c P R).
+or use the Prompts menu (C-c P o).
 
 You'll be presented with a list of available roles to choose from.
 
@@ -3844,7 +3844,7 @@ To open this directory:
 M-x ollama-buddy-roles-open-directory
 #+end_src
 
-or press =C-c P R D= in the chat buffer.
+or press =C-c P o d= in the chat buffer.
 
 <<Advanced-Role-Customization>>
 *** 14.9 Advanced Role Customization [[#Advanced-Role-Customization][¶]]
@@ -4049,7 +4049,7 @@ A complete example of a writing-focused role:
    more powerful models for complex ones
 3. Customize system prompts: Craft specific system prompts to guide the
    model for each command
-4. Use the roles directory: Press =C-c P R D= to quickly access and manage
+4. Use the roles directory: Press =C-c P o d= to quickly access and manage
    your role files
 5. Create specialized roles: Consider roles for programming, writing,
    translation, or domain-specific knowledge
@@ -4477,7 +4477,7 @@ Cloud models have a =-cloud= suffix in their names.
 To select a cloud model:
 
 - Use =C-c M m= and search for the cloud model name (marked with =☁=)
-- Select from the =☁ Cloud Models= section in Model Management (=C-c M M=)
+- Select from the =☁ Cloud Models= section in Model Management (=C-c M g=)
 
 Cloud models are displayed with a =u:= prefix (e.g.
 =u:deepseek-v3.1:671b-cloud=) to distinguish them from local models. The
@@ -4660,7 +4660,7 @@ There are two types of agents:
   prompted to select a model, then a frontend (if more than one is
   configured).
 
-- Model Management :: Each model in the =C-c M M= Model Management buffer
+- Model Management :: Each model in the =C-c M g= Model Management buffer
   has a =Launch= button (when frontends are detected on PATH).
 
 - Interactive (from chat) :: =M-x ollama-buddy-launch=
@@ -5957,7 +5957,7 @@ Additional places showing tool capability:
 
 - The =C-c M m= completing-read model selector (alongside =⊙= for vision
   models)
-- The model management buffer (=C-c M M=) next to model names
+- The model management buffer (=C-c M g=) next to model names
 
 The list of tool-capable models is configured via
 =ollama-buddy-tools-models=. Cloud model variants (e.g.
@@ -6148,7 +6148,7 @@ ollama pull nomic-embed-text
 #+end_src
 
 Other Ollama embedding models include =mxbai-embed-large= and
-=all-minilm=. You can pull these from Model Management (C-c M M) under the
+=all-minilm=. You can pull these from Model Management (C-c M g) under the
 “Embedding (RAG)” category.
 
 Alternatively, you can point RAG at any OpenAI-compatible embedding
@@ -6953,7 +6953,7 @@ Press =C-c O x= or select "Kill Request" from the menu.
 :CUSTOM_ID: how-can-i-save-my-conversations
 :CLASS: subsection
 :END:
-Use =C-c H S= to save the current session, giving it a name. You can
+Use =C-c H w= to save the current session, giving it a name. You can
 restore it later with =C-c H f=.
 
 <<Can-I-use-multiple-models-in-the-same-conversation_003f>>
@@ -6971,7 +6971,7 @@ maintains its own conversation history.
 :CUSTOM_ID: how-do-i-clear-the-conversation-history
 :CLASS: subsection
 :END:
-Press =C-c H x= to clear history, or =C-c H N= to start a completely new
+Press =C-c H x= to clear history, or =C-c H c= to start a completely new
 session.
 
 <<How-can-I-create-a-custom-command_003f>>

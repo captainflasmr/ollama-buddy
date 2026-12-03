@@ -40,7 +40,7 @@ A simple text information screen will be presented on the first opening of the c
 The model counts show how many models are available in each category. If you have external LLM providers configured, you'll also see a line like:
 a: OpenAI | c: Claude | g: Gemini
 
-Press =C-c M M= to open the =*Ollama Models Management*= buffer which shows:
+Press =C-c M g= to open the =*Ollama Models Management*= buffer which shows:
 - All installed local models with Select/Info/Pull/Copy/Delete/Unload actions
 - Cloud models (=u:= prefix) with Select and Pull Manifest actions, plus auth status
 - Recommended models organized by category (General Chat, Reasoning, Coding, etc.)
@@ -70,7 +70,7 @@ If desired, the following will get you going! (of course, have =ollama= running 
   - Menu Presets easily definable in text files
   - Quickly switch between LLM models with no configuration required
   - Send text from any Emacs buffer
-  - Comprehensive model management with =C-c M M=
+  - Comprehensive model management with =C-c M g=
 
 - *Role and Session Management*
 
@@ -205,7 +205,7 @@ its key in the dashboard.
 =C-c m= is kept as the everyday Model menu shortcut; =C-c M= is an alias.
 The other direct sub-menu keys use uppercase =C-c= sequences because Org
 mode leaves them free.  Parameters are available from the dashboard with
-=G= or from the Settings sub-menu with =P=.  Prompt history browsing remains
+=G= or from the Settings sub-menu with =p=.  Prompt history browsing remains
 on =M-p= / =M-n=; =M-r= searches prompt history directly (and is also
 available under the History sub-menu, =C-c H s=).  Prompt turns are indexed
 for imenu, so =M-x imenu= (or your imenu front-end) gives a quick jump list.
@@ -219,14 +219,14 @@ Context sub-menu (=C-c C a=).
 *** Model Sub-menu
 
 - *Switch model (m)*: Changes the active LLM.
-- *Manage (M)*: Full model management buffer with Select/Info/Pull/Delete actions.
-- *Recommended (L)*: Browse recommended models by category.
+- *Manage (g)*: Full model management buffer with Select/Info/Pull/Delete actions.
+- *Recommended (r)*: Browse recommended models by category.
 - *Pull (l)*: Pull or update a model from Ollama Hub.
 - *Info (i)*: Show detailed information about the current model.
-- *Multishot (U)*: Send the same prompt to multiple models.
-- *Unload all (u)*: Unload every loaded model.
+- *Multishot (u)*: Send the same prompt to multiple models.
+- *Unload all (x)*: Unload every loaded model.
 - *Keep alive (v)*: Configure how long Ollama keeps the model in memory.
-- *Thinking (T/V)*: Toggle reasoning and choose a named thinking level.
+- *Thinking (t/s)*: Toggle reasoning (=t=) or choose a named thinking level (=s=).
 
 *** Prompts Sub-menu
 
@@ -236,7 +236,7 @@ Context sub-menu (=C-c C a=).
 - *Global prompt (<)*: Toggle the global system prompt on or off.
 - *User prompts (u)*: Manage the user prompt library.
 - *Tone (~)*: Choose a response tone.
-- *Roles (R)*: Switch roles or open the roles directory.
+- *Roles (o)*: Switch roles or open the roles directory.
 - *Dynamic role menu (b)*: Open the role-based command menu.
 
 *** Context Sub-menu
@@ -258,7 +258,7 @@ Context sub-menu (=C-c C a=).
 - *Edit history (e)*: Edit the conversation history in a buffer.
 - *Max history length (m)*: Set the maximum number of message pairs.
 - *Prompt history (p/n/s)*: Move to the previous/next prompt or search prompts.
-- *Sessions (N/f/S/r/d)*: Create, load, save, rename, or browse sessions.
+- *Sessions (c/f/w/r/d)*: Create, load, save, rename, or browse sessions.
 
 *** Tools Sub-menu
 
@@ -282,10 +282,10 @@ profile options.  Additional actions are at the bottom of the menu:
 *** Settings Sub-menu
 
 - *Display*: Debug mode (=d=), token statistics (=#=), Markdown conversion
-  (=m=), history indicator (=>=), and parameters in header (=F=).
+  (=m=), history indicator (=>=), and parameters in header (=f=).
 - *Behaviour*: Streaming (=s=), auto-scroll (=g=), communication backend
   (=e=), and airplane mode (=!=).
-- *Model*: Keep-alive (=v=) and benchmark models (=b=).
+- *Model*: Keep-alive (=v=) and benchmark models (=b=); all parameters (=p=).
 
 *** Authentication Sub-menu
 
@@ -813,7 +813,7 @@ Save this as =ollama-buddy--preset__writer.el= in your =ollama-buddy-roles-direc
 1. *Group related commands*: Create roles around specific workflows or tasks
 2. *Match models to tasks*: Use lightweight models for simple tasks and more powerful models for complex ones
 3. *Customize system prompts*: Craft specific system prompts to guide the model for each command
-4. *Use the roles directory*: Press =C-c P R D= to quickly access and manage your role files
+4. *Use the roles directory*: Press =C-c P o d= to quickly access and manage your role files
 5. *Create specialized roles*: Consider roles for programming, writing, translation, or domain-specific knowledge
 
 * Core Features in Detail
@@ -831,7 +831,7 @@ Toggle Markdown to Org conversion with =C-c S m=.
 
 ** Model Management
 
-Use =C-c M M= to access the model management interface with all available actions including Select, Info, Pull, Copy, Delete, and Unload for each model.  Cloud models and recommended models are also shown.
+Use =C-c M g= to access the model management interface with all available actions including Select, Info, Pull, Copy, Delete, and Unload for each model.  Cloud models and recommended models are also shown.
 
 ** Conversation History
 
@@ -925,11 +925,11 @@ Real-time token tracking helps you monitor usage and performance:
 With the multishot mode, you can send a prompt to multiple models in sequence and compare their responses:
 
 - Models are assigned letters for quick selection (e.g., =(a) mistral=, =(b) gemini=)
-- Use =C-c M U= to initiate a multishot sequence
+- Use =C-c M u= to initiate a multishot sequence
 - Status updates track progress during multishot execution
 
 To use multishot mode:
-1. =C-c M U= to start a multishot session
+1. =C-c M u= to start a multishot session
 2. Type a sequence of model letters (e.g., =abc= to use models a, b, and c)
 3. The selected models process the prompt one by one
 
@@ -958,9 +958,9 @@ Preconfigured presets available:
 
 Session management allows you to save conversations and restore them with relevant context:
 
-- *Save session* with =ollama-buddy-sessions-save= or =C-c H S=
+- *Save session* with =ollama-buddy-sessions-save= or =C-c H w=
 - *Load session* with =ollama-buddy-sessions-load= or =C-c H f=
-- *New session* with =ollama-buddy-sessions-new= or =C-c H N=
+- *New session* with =ollama-buddy-sessions-new= or =C-c H c=
 - *Open sessions directory* with =ollama-buddy-sessions-directory= or =C-c H d=
 
 Sessions preserve model-specific chat history to prevent context contamination across different models.
@@ -1157,7 +1157,7 @@ When a fallback occurs, Ollama Buddy provides clear feedback:
 
 - The header line shows which model is being used
 - If using a fallback model, an orange warning appears showing both the requested and actual model
-- Full model information is available in the model management buffer (=C-c M M=)
+- Full model information is available in the model management buffer (=C-c M g=)
 
 * Customization
 
@@ -1200,7 +1200,7 @@ The authentication is handled by the local Ollama server using SSH keys stored i
 - Use =C-c M m= to switch model - cloud models appear in the same list with a ☁ indicator
 - Cloud models are identified by the =-cloud= suffix (e.g., =minimax-m2.1:cloud=)
 - The header line shows a ☁ indicator when using a cloud model
-- Use =C-c M M= to open Model Management where cloud models have their own section
+- Use =C-c M g= to open Model Management where cloud models have their own section
 
 *** Available Cloud Models
 

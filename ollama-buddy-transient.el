@@ -133,7 +133,7 @@
     ("#" "Token statistics" ollama-buddy-display-token-stats)
     ("m" "Markdown conversion" ollama-buddy-toggle-markdown-conversion)
     (">" "History indicator" ollama-buddy-toggle-show-history-indicator)
-    ("F" "Parameters in header" ollama-buddy-toggle-params-in-header)]
+    ("f" "Parameters in header" ollama-buddy-toggle-params-in-header)]
 
    ["Behaviour"
     ("s" "Streaming" ollama-buddy-toggle-streaming)
@@ -146,7 +146,7 @@
     ("b" "Benchmark models" ollama-buddy-benchmark-models)]
 
    ["Parameters"
-    ("P" "All parameters" ollama-buddy-transient-parameter-menu)]])
+    ("p" "All parameters" ollama-buddy-transient-parameter-menu)]])
 
 (transient-define-prefix ollama-buddy-transient-model-menu ()
   "Model selection, inspection, and thinking controls."
@@ -158,19 +158,19 @@
                  "none")))]
   [["Selection"
     ("m" "Switch model" ollama-buddy--swap-model)
-    ("M" "Manage models" ollama-buddy-manage-models)
-    ("L" "Recommended models" ollama-buddy-recommended-models)
+    ("g" "Manage models" ollama-buddy-manage-models)
+    ("r" "Recommended models" ollama-buddy-recommended-models)
     ("l" "Pull or update model" ollama-buddy-pull-model)]
 
    ["Inspect"
     ("i" "Model information" ollama-buddy-show-raw-model-info)
-    ("U" "Multishot prompt" ollama-buddy--multishot-prompt)
-    ("u" "Unload all models" ollama-buddy-unload-all-models)
+    ("u" "Multishot prompt" ollama-buddy--multishot-prompt)
+    ("x" "Unload all models" ollama-buddy-unload-all-models)
     ("v" "Keep alive" ollama-buddy-set-keepalive)]
 
    ["Thinking"
-    ("T" "Toggle thinking" ollama-buddy-toggle-thinking)
-    ("V" "Thinking level" ollama-buddy-set-thinking-level)]])
+    ("t" "Toggle thinking" ollama-buddy-toggle-thinking)
+    ("s" "Thinking level" ollama-buddy-set-thinking-level)]])
 
 (transient-define-prefix ollama-buddy-transient-prompts-menu ()
   "System prompts, user prompts, roles, and tone controls."
@@ -185,7 +185,7 @@
     ("~" "Set tone" ollama-buddy-set-tone)]
 
    ["Roles"
-    ("R" "Roles menu" ollama-buddy-transient-roles-management-menu)
+    ("o" "Roles menu" ollama-buddy-transient-roles-management-menu)
     ("b" "Dynamic role menu" ollama-buddy-role-transient-menu)]])
 
 (transient-define-prefix ollama-buddy-transient-context-menu ()
@@ -226,9 +226,9 @@
     ("s" "Search prompts" ollama-buddy-history-search)]
 
    ["Sessions"
-    ("N" "New session" ollama-buddy-sessions-new)
+    ("c" "New session" ollama-buddy-sessions-new)
     ("f" "Load session" ollama-buddy-sessions-load)
-    ("S" "Save session" ollama-buddy-sessions-save)
+    ("w" "Save session" ollama-buddy-sessions-save)
     ("r" "Rename session" ollama-buddy-sessions-rename)
     ("d" "Sessions directory" ollama-buddy-sessions-directory)]])
 
@@ -264,8 +264,8 @@
 (transient-define-prefix ollama-buddy-transient-roles-management-menu ()
   "Role management menu for Ollama Buddy."
   ["Roles"
-   ("R" "Switch role" ollama-buddy-roles-switch-role)
-   ("D" "Open roles directory" ollama-buddy-roles-open-directory)
+   ("r" "Switch role" ollama-buddy-roles-switch-role)
+   ("d" "Open roles directory" ollama-buddy-roles-open-directory)
    ("b" "Dynamic role menu" ollama-buddy-role-transient-menu)])
 
 (transient-define-prefix ollama-buddy-transient-project-menu ()
@@ -370,11 +370,11 @@
     ("P" "Num Predict" (lambda () (interactive) (ollama-buddy-params-edit 'num_predict)))
     ("S" "Seed" (lambda () (interactive) (ollama-buddy-params-edit 'seed)))
     ("N" "NUMA" (lambda () (interactive) (ollama-buddy-params-edit 'numa)))
-    ("V" "Low VRAM" (lambda () (interactive) (ollama-buddy-params-edit 'low_vram)))
+    ("v" "Low VRAM" (lambda () (interactive) (ollama-buddy-params-edit 'low_vram)))
     ("o" "Vocab Only" (lambda () (interactive) (ollama-buddy-params-edit 'vocab_only)))]
    
    ["Memory"
-    ("U" "Use MMAP" (lambda () (interactive) (ollama-buddy-params-edit 'use_mmap)))
+    ("u" "Use MMAP" (lambda () (interactive) (ollama-buddy-params-edit 'use_mmap)))
     ("L" "Use MLOCK" (lambda () (interactive) (ollama-buddy-params-edit 'use_mlock)))
     ("C" "Num Thread" (lambda () (interactive) (ollama-buddy-params-edit 'num_thread)))]
 
@@ -485,9 +485,9 @@
 (transient-define-prefix ollama-buddy-transient-user-prompts-menu ()
   "Transient menu for user system prompts."
   ["User System Prompts"
-   [("S" "Save Current" ollama-buddy-user-prompts-save)
+   [("a" "Save Current" ollama-buddy-user-prompts-save)
     ("j" "Set as System Prompt" ollama-buddy-user-prompts-load)
-    ("N" "Create New" ollama-buddy-user-prompts-create-new)
+    ("n" "Create New" ollama-buddy-user-prompts-create-new)
     ("l" "List All Prompts" ollama-buddy-user-prompts-list)]
    [("e" "Edit Prompt" ollama-buddy-user-prompts-edit)
     ("s" "Set with Current Prompt" ollama-buddy-set-system-prompt)

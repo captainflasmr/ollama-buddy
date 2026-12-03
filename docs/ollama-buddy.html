@@ -1854,7 +1854,7 @@ Provide concise, efficient solutions with explanations.
 </p><div class="example">
 <pre class="example-preformatted">M-x ollama-buddy-manage-models
 </pre></div>
-<p>or press <code class="code">C-c M M</code> in the chat buffer.
+<p>or press <code class="code">C-c M g</code> in the chat buffer.
 </p>
 <p>From this interface, you can:
 </p><ul class="itemize mark-bullet">
@@ -1866,7 +1866,7 @@ Provide concise, efficient solutions with explanations.
 </li><li>Browse cloud models (<code class="code">u:</code> prefix) with Select and Pull Manifest actions
 </li></ul>
 
-<p>Recommended models are available in a separate buffer via <code class="code">C-c M L</code>
+<p>Recommended models are available in a separate buffer via <code class="code">C-c M r</code>
 (<code class="code">ollama-buddy-recommended-models</code>).  This shows categorised models from
 the Ollama Hub that are not yet installed locally, organised by category
 (General Chat, Reasoning, Coding, etc.) with pull buttons and capability
@@ -1879,13 +1879,13 @@ indicators.
 <p>To pull a new model:
 </p>
 <ol class="enumerate">
-<li> Open the model management interface with <code class="code">C-c M M</code>
+<li> Open the model management interface with <code class="code">C-c M g</code>
 </li><li> Click &quot;[Custom Pull Model]&quot; at the top of the Actions section
 </li><li> Enter the model name (e.g., &quot;phi:latest&quot;, &quot;codellama:7b&quot;)
 </li><li> Wait for the model to download
 </li></ol>
 
-<p>You can also browse recommended models with <code class="code">C-c M L</code>
+<p>You can also browse recommended models with <code class="code">C-c M r</code>
 (<code class="code">ollama-buddy-recommended-models</code>), which shows curated popular models
 that can be pulled with a single click.
 </p>
@@ -1896,7 +1896,7 @@ that can be pulled with a single click.
 <p>You can import custom GGUF model files:
 </p>
 <ol class="enumerate">
-<li> Press <code class="code">C-c M M</code> to open the model management interface
+<li> Press <code class="code">C-c M g</code> to open the model management interface
 </li><li> Click &quot;[Import GGUF File]&quot; in the Actions section at the top
 </li><li> Select the GGUF file from your file system
 </li><li> Enter a name for the model
@@ -1968,7 +1968,7 @@ that can be pulled with a single click.
 </p>
 <ol class="enumerate">
 <li> Type your prompt in the chat buffer
-</li><li> Press <code class="code">C-c M U</code>
+</li><li> Press <code class="code">C-c M u</code>
 </li><li> Enter the sequence of model letters you want to use (e.g., &quot;a,b,c&quot; to use models a, b, and c)
 </li><li> Note that each item should be separated with a comma
 </li><li> Watch as Ollama Buddy processes your request with each model in sequence
@@ -2433,7 +2433,7 @@ legend showing token counts and percentages.
 <p>File attachments are preserved across sessions:
 </p>
 <ul class="itemize mark-bullet">
-<li>Saving a session (<code class="code">C-c H S</code>) includes all attached files
+<li>Saving a session (<code class="code">C-c H w</code>) includes all attached files
 </li><li>Loading a session (<code class="code">C-c H f</code>) restores attachments
 </li><li>Session files store both file paths and content
 </li><li>Attachment metadata is preserved (size, type, attachment time)
@@ -2725,7 +2725,7 @@ access:
 </li></ul>
 
 <p>Parameters can also be opened from the dashboard with <code class="code">G</code>, or from
-the Settings sub-menu with <code class="code">P</code>.
+the Settings sub-menu with <code class="code">p</code>.
 </p>
 <p>The previous, larger chat keymap remains available by setting
 <code class="code">ollama-buddy-legacy-keybindings</code> to a non-nil value.
@@ -2999,7 +2999,7 @@ select one of the profile keys (<kbd class="kbd">d</kbd> Default, <kbd class="kb
 </p><div class="example">
 <pre class="example-preformatted">M-x ollama-buddy-sessions-new
 </pre></div>
-<p>or press <code class="code">C-c H N</code> in the chat buffer.
+<p>or press <code class="code">C-c H c</code> in the chat buffer.
 </p>
 <p>This clears the conversation history, file and web search attachments, RAG
 context, and resets tool calling and auto-execute to disabled.
@@ -3012,7 +3012,7 @@ context, and resets tool calling and auto-execute to disabled.
 </p><div class="example">
 <pre class="example-preformatted">M-x ollama-buddy-sessions-save
 </pre></div>
-<p>or press <code class="code">C-c H S</code> in the chat buffer.
+<p>or press <code class="code">C-c H w</code> in the chat buffer.
 </p>
 <p>You&rsquo;ll be prompted to enter a name for the session.
 </p>
@@ -3096,7 +3096,7 @@ auto-loading, and file-relative commands all work correctly.
 </p>
 <p>This provides crash protection &mdash; if Emacs exits unexpectedly, you can recover the conversation from the autosave file.
 </p>
-<p>The autosave file is automatically deleted when you perform a proper session save with <code class="code">C-c H S</code>.
+<p>The autosave file is automatically deleted when you perform a proper session save with <code class="code">C-c H w</code>.
 </p>
 </div>
 <div class="section-level-extent" id="Conversation-History">
@@ -3345,7 +3345,7 @@ in a fresh prompt area so you can edit and resend it.
 </p><div class="example">
 <pre class="example-preformatted">M-x ollama-buddy-user-prompts-create-new
 </pre></div>
-<p>or press <code class="code">C-c P u N</code>.
+<p>or press <code class="code">C-c P u n</code>.
 </p>
 <p>This opens a template with Org headers where you can enter your prompt content.
 </p>
@@ -3528,7 +3528,7 @@ Balance constructive criticism with acknowledgment of well-written code.
 <h4 class="subsection"><span>13.11.2 Technical Writing Help<a class="copiable-link" href="#Technical-Writing-Help"> &para;</a></span></h4>
 
 <ol class="enumerate">
-<li> Create a new system prompt for technical writing (<code class="code">C-c P u N</code>)
+<li> Create a new system prompt for technical writing (<code class="code">C-c P u n</code>)
 </li><li> Define the AI&rsquo;s role as a technical writing assistant
 </li><li> Save the prompt in the &quot;writing&quot; category
 </li><li> Load this prompt whenever you need help with documentation
@@ -3844,7 +3844,7 @@ explanations, commit messages, dictionary lookups).
 </p><div class="example">
 <pre class="example-preformatted">M-x ollama-buddy-roles-switch-role
 </pre></div>
-<p>or use the Prompts menu (<kbd class="kbd">C-c P R</kbd>).
+<p>or use the Prompts menu (<kbd class="kbd">C-c P o</kbd>).
 </p>
 <p>You&rsquo;ll be presented with a list of available roles to choose from.
 </p>
@@ -3869,7 +3869,7 @@ explanations, commit messages, dictionary lookups).
 </p><div class="example">
 <pre class="example-preformatted">M-x ollama-buddy-roles-open-directory
 </pre></div>
-<p>or press <code class="code">C-c P R D</code> in the chat buffer.
+<p>or press <code class="code">C-c P o d</code> in the chat buffer.
 </p>
 </div>
 <div class="section-level-extent" id="Advanced-Role-Customization">
@@ -4052,7 +4052,7 @@ explanations, commit messages, dictionary lookups).
 <li> Group related commands: Create roles around specific workflows or tasks
 </li><li> Match models to tasks: Use lightweight models for simple tasks and more powerful models for complex ones
 </li><li> Customize system prompts: Craft specific system prompts to guide the model for each command
-</li><li> Use the roles directory: Press <code class="code">C-c P R D</code> to quickly access and manage your role files
+</li><li> Use the roles directory: Press <code class="code">C-c P o d</code> to quickly access and manage your role files
 </li><li> Create specialized roles: Consider roles for programming, writing, translation, or domain-specific knowledge
 </li></ol>
 
@@ -4486,7 +4486,7 @@ session-cached; use <code class="code">M-x ollama-buddy-cloud-sync-models</code>
 <p>To select a cloud model:
 </p><ul class="itemize mark-bullet">
 <li>Use <code class="code">C-c M m</code> and search for the cloud model name (marked with <code class="code">☁</code>)
-</li><li>Select from the <code class="code">☁ Cloud Models</code> section in Model Management (<code class="code">C-c M M</code>)
+</li><li>Select from the <code class="code">☁ Cloud Models</code> section in Model Management (<code class="code">C-c M g</code>)
 </li></ul>
 
 <p>Cloud models are displayed with a <code class="code">u:</code> prefix (e.g. <code class="code">u:deepseek-v3.1:671b-cloud</code>)
@@ -4536,7 +4536,7 @@ and the request is not sent.
 <div class="section-level-extent" id="Cloud-Usage-Stats">
 <h3 class="section"><span>16.7 Cloud Usage Stats<a class="copiable-link" href="#Cloud-Usage-Stats"> &para;</a></span></h3>
 
-<p>The Model Management page (<code class="code">C-c M M</code>) displays your Ollama cloud usage
+<p>The Model Management page (<code class="code">C-c M g</code>) displays your Ollama cloud usage
 (session and weekly percentages) as pie charts in the Cloud Models section
 (falling back to text bars in terminal Emacs).  The header line also shows
 compact pie chart indicators (e.g. session and weekly) when a cloud model
@@ -4597,7 +4597,7 @@ the Go API for routing and prompt caching) and an identifying
 <h4 class="subsection"><span>16.8.1 OpenCode Go Usage Stats<a class="copiable-link" href="#OpenCode-Go-Usage-Stats"> &para;</a></span></h4>
 
 <p>If <code class="code">ollama-buddy-opencode</code> is loaded, the Model Management page
-(<code class="code">C-c M M</code>) can also display your Go subscription usage.  To enable
+(<code class="code">C-c M g</code>) can also display your Go subscription usage.  To enable
 this, you must set your unique workspace URL and your session cookie:
 </p>
 <ol class="enumerate">
@@ -4687,7 +4687,7 @@ a model, then a frontend (if more than one is configured).
 </p>
 </dd>
 <dt>Model Management</dt>
-<dd><p>Each model in the <code class="code">C-c M M</code> Model Management buffer has a <code class="code">Launch</code>
+<dd><p>Each model in the <code class="code">C-c M g</code> Model Management buffer has a <code class="code">Launch</code>
 button (when frontends are detected on PATH).
 </p>
 </dd>
@@ -5899,7 +5899,7 @@ overridden.  The header line turns red and shows <code class="code">☠</code>.
 <p>Additional places showing tool capability:
 </p><ul class="itemize mark-bullet">
 <li>The <code class="code">C-c M m</code> completing-read model selector (alongside <code class="code">⊙</code> for vision models)
-</li><li>The model management buffer (<code class="code">C-c M M</code>) next to model names
+</li><li>The model management buffer (<code class="code">C-c M g</code>) next to model names
 </li></ul>
 
 <p>The list of tool-capable models is configured via <code class="code">ollama-buddy-tools-models</code>. Cloud model variants (e.g. <code class="code">u:qwen3-coder:480b-cloud</code>) are automatically matched against their base names.
@@ -6095,7 +6095,7 @@ pulled:
 </pre></div>
 
 <p>Other Ollama embedding models include <code class="code">mxbai-embed-large</code> and
-<code class="code">all-minilm</code>.  You can pull these from Model Management (<kbd class="kbd">C-c M M</kbd>)
+<code class="code">all-minilm</code>.  You can pull these from Model Management (<kbd class="kbd">C-c M g</kbd>)
 under the &ldquo;Embedding (RAG)&rdquo; category.
 </p>
 <p>Alternatively, you can point RAG at any OpenAI-compatible embedding server
@@ -6926,7 +6926,7 @@ session.  The data survives session save/load since it is in the buffer text.
 </div>
 <div class="subsection-level-extent" id="How-can-I-save-my-conversations_003f">
 <h4 class="subsection"><span>29.2.2 How can I save my conversations?<a class="copiable-link" href="#How-can-I-save-my-conversations_003f"> &para;</a></span></h4>
-<p>Use <code class="code">C-c H S</code> to save the current session, giving it a name. You can restore it later with <code class="code">C-c H f</code>.
+<p>Use <code class="code">C-c H w</code> to save the current session, giving it a name. You can restore it later with <code class="code">C-c H f</code>.
 </p>
 </div>
 <div class="subsection-level-extent" id="Can-I-use-multiple-models-in-the-same-conversation_003f">
@@ -6936,7 +6936,7 @@ session.  The data survives session save/load since it is in the buffer text.
 </div>
 <div class="subsection-level-extent" id="How-do-I-clear-the-conversation-history_003f">
 <h4 class="subsection"><span>29.2.4 How do I clear the conversation history?<a class="copiable-link" href="#How-do-I-clear-the-conversation-history_003f"> &para;</a></span></h4>
-<p>Press <code class="code">C-c H x</code> to clear history, or <code class="code">C-c H N</code> to start a completely new session.
+<p>Press <code class="code">C-c H x</code> to clear history, or <code class="code">C-c H c</code> to start a completely new session.
 </p>
 </div>
 <div class="subsection-level-extent" id="How-can-I-create-a-custom-command_003f">

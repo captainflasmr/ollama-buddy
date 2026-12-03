@@ -145,12 +145,16 @@
     (should (fboundp command))
     (should (get command 'transient--layout))))
 
-(defun ollama-buddy-test--dashboard-command (key)
-  "Return the command bound to KEY in the Ollama Buddy dashboard."
+(defun ollama-buddy-test--suffix-command (menu key)
+  "Return the command bound to KEY in transient MENU."
   (condition-case nil
-      (let ((suffix (transient-get-suffix 'ollama-buddy-transient-menu key)))
+      (let ((suffix (transient-get-suffix menu key)))
         (plist-get (cdr suffix) :command))
     (error nil)))
+
+(defun ollama-buddy-test--dashboard-command (key)
+  "Return the command bound to KEY in the Ollama Buddy dashboard."
+  (ollama-buddy-test--suffix-command 'ollama-buddy-transient-menu key))
 
 (ert-deftest ollama-buddy-test-dashboard-actions ()
   "The dashboard provides the chat actions and current sub-menus."
@@ -181,6 +185,40 @@
   ;; Removed entries must stay removed.
   (should-not (ollama-buddy-test--dashboard-command "j"))
   (should-not (ollama-buddy-test--dashboard-command "K")))
+
+(ert-deftest ollama-buddy-test-submenu-lowercase-actions ()
+  "Sub-menu actions use lowercase keys where there is no collision."
+  :tags '(ui)
+  (should (eq (ollama-buddy-test--suffix-command 'ollama-buddy-transient-model-menu "g")
+              #'ollama-buddy-manage-models))
+  (should (eq (ollama-buddy-test--suffix-command 'ollama-buddy-transient-model-menu "r")
+              #'ollama-buddy-recommended-models))
+  (should (eq (ollama-buddy-test--suffix-command 'ollama-buddy-transient-model-menu "u")
+              #'ollama-buddy--multishot-prompt))
+  (should (eq (ollama-buddy-test--suffix-command 'ollama-buddy-transient-model-menu "x")
+              #'ollama-buddy-unload-all-models))
+  (should (eq (ollama-buddy-test--suffix-command 'ollama-buddy-transient-model-menu "t")
+              #'ollama-buddy-toggle-thinking))
+  (should (eq (ollama-buddy-test--suffix-command 'ollama-buddy-transient-model-menu "s")
+              #'ollama-buddy-set-thinking-level))
+  (should (eq (ollama-buddy-test--suffix-command 'ollama-buddy-transient-settings-menu "f")
+              #'ollama-buddy-toggle-params-in-header))
+  (should (eq (ollama-buddy-test--suffix-command 'ollama-buddy-transient-settings-menu "p")
+              #'ollama-buddy-transient-parameter-menu))
+  (should (eq (ollama-buddy-test--suffix-command 'ollama-buddy-transient-prompts-menu "o")
+              #'ollama-buddy-transient-roles-management-menu))
+  (should (eq (ollama-buddy-test--suffix-command 'ollama-buddy-transient-history-menu "c")
+              #'ollama-buddy-sessions-new))
+  (should (eq (ollama-buddy-test--suffix-command 'ollama-buddy-transient-history-menu "w")
+              #'ollama-buddy-sessions-save))
+  (should (eq (ollama-buddy-test--suffix-command 'ollama-buddy-transient-roles-management-menu "r")
+              #'ollama-buddy-roles-switch-role))
+  (should (eq (ollama-buddy-test--suffix-command 'ollama-buddy-transient-roles-management-menu "d")
+              #'ollama-buddy-roles-open-directory))
+  (should (eq (ollama-buddy-test--suffix-command 'ollama-buddy-transient-user-prompts-menu "a")
+              #'ollama-buddy-user-prompts-save))
+  (should (eq (ollama-buddy-test--suffix-command 'ollama-buddy-transient-user-prompts-menu "n")
+              #'ollama-buddy-user-prompts-create-new)))
 
 (provide 'ollama-buddy-transient-test)
 ;;; ollama-buddy-transient-test.el ends here

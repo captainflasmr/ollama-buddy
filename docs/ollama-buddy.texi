@@ -1089,7 +1089,7 @@ Ollama Buddy provides a comprehensive model management interface. To access it:
 @example
 M-x ollama-buddy-manage-models
 @end example
-or press @code{C-c M M} in the chat buffer.
+or press @code{C-c M g} in the chat buffer.
 
 From this interface, you can:
 @itemize @bullet
@@ -1101,7 +1101,7 @@ From this interface, you can:
 @item Browse cloud models (@code{u:} prefix) with Select and Pull Manifest actions
 @end itemize
 
-Recommended models are available in a separate buffer via @code{C-c M L}
+Recommended models are available in a separate buffer via @code{C-c M r}
 (@code{ollama-buddy-recommended-models}).  This shows categorised models from
 the Ollama Hub that are not yet installed locally, organised by category
 (General Chat, Reasoning, Coding, etc.) with pull buttons and capability
@@ -1112,13 +1112,13 @@ indicators.
 To pull a new model:
 
 @enumerate
-@item Open the model management interface with @code{C-c M M}
+@item Open the model management interface with @code{C-c M g}
 @item Click "[Custom Pull Model]" at the top of the Actions section
 @item Enter the model name (e.g., "phi:latest", "codellama:7b")
 @item Wait for the model to download
 @end enumerate
 
-You can also browse recommended models with @code{C-c M L}
+You can also browse recommended models with @code{C-c M r}
 (@code{ollama-buddy-recommended-models}), which shows curated popular models
 that can be pulled with a single click.
 
@@ -1127,7 +1127,7 @@ that can be pulled with a single click.
 You can import custom GGUF model files:
 
 @enumerate
-@item Press @code{C-c M M} to open the model management interface
+@item Press @code{C-c M g} to open the model management interface
 @item Click "[Import GGUF File]" in the Actions section at the top
 @item Select the GGUF file from your file system
 @item Enter a name for the model
@@ -1184,7 +1184,7 @@ Multishot mode allows you to send the same prompt to multiple models simultaneou
 
 @enumerate
 @item Type your prompt in the chat buffer
-@item Press @code{C-c M U}
+@item Press @code{C-c M u}
 @item Enter the sequence of model letters you want to use (e.g., "a,b,c" to use models a, b, and c)
 @item Note that each item should be separated with a comma
 @item Watch as Ollama Buddy processes your request with each model in sequence
@@ -1519,7 +1519,7 @@ When files are attached:
 File attachments are preserved across sessions:
 
 @itemize @bullet
-@item Saving a session (@code{C-c H S}) includes all attached files
+@item Saving a session (@code{C-c H w}) includes all attached files
 @item Loading a session (@code{C-c H f}) restores attachments
 @item Session files store both file paths and content
 @item Attachment metadata is preserved (size, type, attachment time)
@@ -1746,7 +1746,7 @@ Each sub-menu can also be opened directly from the chat buffer:
 @end itemize
 
 Parameters can also be opened from the dashboard with @code{G}, or from
-the Settings sub-menu with @code{P}.
+the Settings sub-menu with @code{p}.
 
 The previous, larger chat keymap remains available by setting
 @code{ollama-buddy-legacy-keybindings} to a non-nil value.
@@ -1945,7 +1945,7 @@ To start a fresh session:
 @example
 M-x ollama-buddy-sessions-new
 @end example
-or press @code{C-c H N} in the chat buffer.
+or press @code{C-c H c} in the chat buffer.
 
 This clears the conversation history, file and web search attachments, RAG
 context, and resets tool calling and auto-execute to disabled.
@@ -1956,7 +1956,7 @@ To save the current session:
 @example
 M-x ollama-buddy-sessions-save
 @end example
-or press @code{C-c H S} in the chat buffer.
+or press @code{C-c H w} in the chat buffer.
 
 You'll be prompted to enter a name for the session.
 
@@ -2026,7 +2026,7 @@ Ollama Buddy automatically saves the chat buffer to a recovery file after each c
 
 This provides crash protection --- if Emacs exits unexpectedly, you can recover the conversation from the autosave file.
 
-The autosave file is automatically deleted when you perform a proper session save with @code{C-c H S}.
+The autosave file is automatically deleted when you perform a proper session save with @code{C-c H w}.
 
 @section Conversation History
 
@@ -2211,7 +2211,7 @@ To create a new prompt from scratch:
 @example
 M-x ollama-buddy-user-prompts-create-new
 @end example
-or press @code{C-c P u N}.
+or press @code{C-c P u n}.
 
 This opens a template with Org headers where you can enter your prompt content.
 
@@ -2354,7 +2354,7 @@ Balance constructive criticism with acknowledgment of well-written code.
 @subsection Technical Writing Help
 
 @enumerate
-@item Create a new system prompt for technical writing (@code{C-c P u N})
+@item Create a new system prompt for technical writing (@code{C-c P u n})
 @item Define the AI's role as a technical writing assistant
 @item Save the prompt in the "writing" category
 @item Load this prompt whenever you need help with documentation
@@ -2617,7 +2617,7 @@ To switch between roles:
 @example
 M-x ollama-buddy-roles-switch-role
 @end example
-or use the Prompts menu (@kbd{C-c P R}).
+or use the Prompts menu (@kbd{C-c P o}).
 
 You'll be presented with a list of available roles to choose from.
 
@@ -2640,7 +2640,7 @@ To open this directory:
 @example
 M-x ollama-buddy-roles-open-directory
 @end example
-or press @code{C-c P R D} in the chat buffer.
+or press @code{C-c P o d} in the chat buffer.
 
 @section Advanced Role Customization
 
@@ -2795,7 +2795,7 @@ A complete example of a writing-focused role:
 @item Group related commands: Create roles around specific workflows or tasks
 @item Match models to tasks: Use lightweight models for simple tasks and more powerful models for complex ones
 @item Customize system prompts: Craft specific system prompts to guide the model for each command
-@item Use the roles directory: Press @code{C-c P R D} to quickly access and manage your role files
+@item Use the roles directory: Press @code{C-c P o d} to quickly access and manage your role files
 @item Create specialized roles: Consider roles for programming, writing, translation, or domain-specific knowledge
 @end enumerate
 
@@ -3115,7 +3115,7 @@ Cloud models have a @code{-cloud} suffix in their names.
 To select a cloud model:
 @itemize @bullet
 @item Use @code{C-c M m} and search for the cloud model name (marked with @code{☁})
-@item Select from the @code{☁ Cloud Models} section in Model Management (@code{C-c M M})
+@item Select from the @code{☁ Cloud Models} section in Model Management (@code{C-c M g})
 @end itemize
 
 Cloud models are displayed with a @code{u:} prefix (e.g.@: @code{u:deepseek-v3.1:671b-cloud})
@@ -3154,7 +3154,7 @@ When using a cloud model, the header line displays a @code{☁} symbol to indica
 
 @section Cloud Usage Stats
 
-The Model Management page (@code{C-c M M}) displays your Ollama cloud usage
+The Model Management page (@code{C-c M g}) displays your Ollama cloud usage
 (session and weekly percentages) as pie charts in the Cloud Models section
 (falling back to text bars in terminal Emacs).  The header line also shows
 compact pie chart indicators (e.g.@: session and weekly) when a cloud model
@@ -3207,7 +3207,7 @@ the Go API for routing and prompt caching) and an identifying
 @subsection OpenCode Go Usage Stats
 
 If @code{ollama-buddy-opencode} is loaded, the Model Management page
-(@code{C-c M M}) can also display your Go subscription usage.  To enable
+(@code{C-c M g}) can also display your Go subscription usage.  To enable
 this, you must set your unique workspace URL and your session cookie:
 
 @enumerate
@@ -3269,7 +3269,7 @@ Type @code{/launch} in the chat prompt area.  You will be prompted to select
 a model, then a frontend (if more than one is configured).
 
 @item Model Management
-Each model in the @code{C-c M M} Model Management buffer has a @code{Launch}
+Each model in the @code{C-c M g} Model Management buffer has a @code{Launch}
 button (when frontends are detected on PATH).
 
 @item Interactive (from chat)
@@ -4203,7 +4203,7 @@ For example, with a tool-capable model like @code{qwen3:8b}:
 Additional places showing tool capability:
 @itemize @bullet
 @item The @code{C-c M m} completing-read model selector (alongside @code{⊙} for vision models)
-@item The model management buffer (@code{C-c M M}) next to model names
+@item The model management buffer (@code{C-c M g}) next to model names
 @end itemize
 
 The list of tool-capable models is configured via @code{ollama-buddy-tools-models}. Cloud model variants (e.g.@: @code{u:qwen3-coder:480b-cloud}) are automatically matched against their base names.
@@ -4348,7 +4348,7 @@ ollama pull nomic-embed-text
 @end example
 
 Other Ollama embedding models include @code{mxbai-embed-large} and
-@code{all-minilm}.  You can pull these from Model Management (@kbd{C-c M M})
+@code{all-minilm}.  You can pull these from Model Management (@kbd{C-c M g})
 under the ``Embedding (RAG)'' category.
 
 Alternatively, you can point RAG at any OpenAI-compatible embedding server
@@ -4980,13 +4980,13 @@ Quantized models (e.g., Q4_K_M variants) require less RAM.
 Press @code{C-c O x} or select "Kill Request" from the menu.
 
 @subsection How can I save my conversations?
-Use @code{C-c H S} to save the current session, giving it a name. You can restore it later with @code{C-c H f}.
+Use @code{C-c H w} to save the current session, giving it a name. You can restore it later with @code{C-c H f}.
 
 @subsection Can I use multiple models in the same conversation?
 Yes, you can switch models at any time with @code{C-c M m}. Each model maintains its own conversation history.
 
 @subsection How do I clear the conversation history?
-Press @code{C-c H x} to clear history, or @code{C-c H N} to start a completely new session.
+Press @code{C-c H x} to clear history, or @code{C-c H c} to start a completely new session.
 
 @subsection How can I create a custom command?
 The easiest way is through the role creator: run @code{M-x ollama-buddy-role-creator-create-new-role} and follow the prompts to create commands with specific prompts, models, and parameters.
