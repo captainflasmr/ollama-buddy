@@ -34,12 +34,12 @@
 ;; (use-package ollama-buddy
 ;;   :ensure t
 ;;   :bind
-;;   ("C-c o" . ollama-buddy-role-transient-menu)
+;;   ("C-c R" . ollama-buddy-role-transient-menu)
 ;;   ("C-c O" . ollama-buddy-transient-menu))
 ;;
 ;;; Usage
 ;;
-;; C-c o  Role-based transient menu (main entry point)
+;; C-c R  Role-based transient menu (main entry point)
 ;; C-c O  Ollama Buddy dashboard (all settings and actions)
 ;;
 ;; From the chat buffer:

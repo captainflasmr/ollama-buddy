@@ -659,7 +659,7 @@ the power of local LLMs right into your Emacs workflow.
 <div class="example">
 <pre class="example-preformatted">(use-package ollama-buddy
   :ensure t
-  :bind (&quot;C-c o&quot; . ollama-buddy-role-transient-menu))
+  :bind (&quot;C-c R&quot; . ollama-buddy-role-transient-menu))
 </pre></div>
 
 <p>With a default model:
@@ -667,7 +667,7 @@ the power of local LLMs right into your Emacs workflow.
 <div class="example">
 <pre class="example-preformatted">(use-package ollama-buddy
   :ensure t
-  :bind (&quot;C-c o&quot; . ollama-buddy-role-transient-menu)
+  :bind (&quot;C-c R&quot; . ollama-buddy-role-transient-menu)
   :custom (ollama-buddy-default-model &quot;llama3:latest&quot;))
 </pre></div>
 
@@ -687,7 +687,7 @@ the power of local LLMs right into your Emacs workflow.
 <div class="example">
 <pre class="example-preformatted">(add-to-list 'load-path &quot;/path/to/ollama-buddy&quot;)
 (require 'ollama-buddy)
-(global-set-key (kbd &quot;C-c o&quot;) #'ollama-buddy-role-transient-menu)
+(global-set-key (kbd &quot;C-c R&quot;) #'ollama-buddy-role-transient-menu)
 </pre></div>
 </li></ol>
 
@@ -1100,7 +1100,7 @@ mode.  Use <code class="code">M-x ollama-buddy-cloud-sync-models</code> or the
 <div class="example">
 <pre class="example-preformatted">M-x ollama-buddy-role-transient-menu
 </pre></div>
-<p>or use your configured keybinding (e.g., <code class="code">C-c o</code>).
+<p>or use your configured keybinding (e.g., <code class="code">C-c R</code>).
 </p>
 </li><li> The menu will show available options. Press the corresponding key for the action you want.
 
@@ -1117,15 +1117,15 @@ mode.  Use <code class="code">M-x ollama-buddy-cloud-sync-models</code> or the
 
 <dl class="table">
 <dt>Sending text from a file</dt>
-<dd><p>Select text in any buffer, then press <code class="code">C-c o</code> and choose &quot;Send Region&quot; (or press <code class="code">l</code>).
+<dd><p>Select text in any buffer, then press <code class="code">C-c R</code> and choose &quot;Send Region&quot; (or press <code class="code">l</code>).
 </p>
 </dd>
 <dt>Refactoring code</dt>
-<dd><p>Select code, press <code class="code">C-c o</code>, then choose &quot;Refactor Code&quot; (or press <code class="code">r</code>).
+<dd><p>Select code, press <code class="code">C-c R</code>, then choose &quot;Refactor Code&quot; (or press <code class="code">r</code>).
 </p>
 </dd>
 <dt>Generating a commit message</dt>
-<dd><p>Select your changes, press <code class="code">C-c o</code>, then choose &quot;Git Commit Message&quot; (or press <code class="code">g</code>).
+<dd><p>Select your changes, press <code class="code">C-c R</code>, then choose &quot;Git Commit Message&quot; (or press <code class="code">g</code>).
 </p>
 </dd>
 <dt>Model menu</dt>
@@ -1222,7 +1222,11 @@ though they overlap Org mode.  Everything else uses Org-free bindings.
 <dd><p>Cancel the current request.
 </p></dd>
 <dt><kbd class="kbd">?</kbd> / <kbd class="kbd">C-c O</kbd></dt>
-<dd><p>Open the dashboard.
+<dd><p>Open the dashboard.  The dashboard&rsquo;s <kbd class="kbd">R</kbd> opens the user-defined
+Roles menu.
+</p></dd>
+<dt><kbd class="kbd">C-c R</kbd></dt>
+<dd><p>Open the user-defined Roles menu (recommended global binding).
 </p></dd>
 <dt><kbd class="kbd">C-c m</kbd> / <kbd class="kbd">C-c M</kbd></dt>
 <dd><p>Open the Model sub-menu.  <kbd class="kbd">C-c m</kbd> is the everyday shortcut and
@@ -1328,7 +1332,7 @@ front-end) gives a quick jump list.
 <div class="section-level-extent" id="Role-Transient-Menu">
 <h3 class="section"><span>5.5 Role Transient Menu<a class="copiable-link" href="#Role-Transient-Menu"> &para;</a></span></h3>
 
-<p>The role menu (<code class="code">ollama-buddy-role-transient-menu</code>) provides a dynamic transient popup built from the current role&rsquo;s <code class="code">ollama-buddy-command-definitions</code>. It rebuilds each time it opens, so switching roles immediately changes the menu.
+<p>The role menu (<code class="code">ollama-buddy-role-transient-menu</code>) provides a dynamic transient popup built from the current role&rsquo;s <code class="code">ollama-buddy-command-definitions</code>.  It is available from the dashboard with <kbd class="kbd">R</kbd>; the recommended global binding is <kbd class="kbd">C-c R</kbd>. It rebuilds each time it opens, so switching roles immediately changes the menu.
 </p>
 <ul class="itemize mark-bullet">
 <li>Full transient UX with persistent display, help, and discoverability
@@ -2702,7 +2706,8 @@ access:
 <ul class="itemize mark-bullet">
 <li><strong class="strong">Chat</strong>: Open chat, send the prompt, cancel, rewind, and launch an external agent.
 </li><li><strong class="strong">Model</strong>: Switch, manage, pull, inspect, and benchmark models; choose thinking levels.
-</li><li><strong class="strong">Prompts</strong>: System prompts, user prompts, roles, dynamic roles, and response tone.
+</li><li><strong class="strong">Prompts</strong>: System prompts, user prompts, role management, and response tone.
+</li><li><strong class="strong">Roles</strong>: User-defined role commands (dashboard <kbd class="kbd">R</kbd>).
 </li><li><strong class="strong">Context</strong>: Attachments, RAG, web search, project context, and context display settings.
 </li><li><strong class="strong">History &amp; sessions</strong>: History controls, prompt browsing, and session management.
 </li><li><strong class="strong">Tools</strong>: Tool calling, in-buffer replacement, and completion mode.
@@ -2725,7 +2730,8 @@ access:
 </li></ul>
 
 <p>Parameters can be opened directly with <code class="code">C-c G</code>, or from the
-dashboard with <code class="code">G</code>.
+dashboard with <code class="code">G</code>.  The user-defined Roles menu is on dashboard
+<code class="code">R</code>; <code class="code">C-c R</code> is the recommended global binding.
 </p>
 <p>The previous, larger chat keymap remains available by setting
 <code class="code">ollama-buddy-legacy-keybindings</code> to a non-nil value.

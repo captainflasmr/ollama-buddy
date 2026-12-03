@@ -565,7 +565,7 @@ If you use =use-package=, add the following to your Emacs configuration:
 #+begin_src example-preformatted
 (use-package ollama-buddy
   :ensure t
-  :bind ("C-c o" . ollama-buddy-role-transient-menu))
+  :bind ("C-c R" . ollama-buddy-role-transient-menu))
 #+end_src
 
 With a default model:
@@ -573,7 +573,7 @@ With a default model:
 #+begin_src example-preformatted
 (use-package ollama-buddy
   :ensure t
-  :bind ("C-c o" . ollama-buddy-role-transient-menu)
+  :bind ("C-c R" . ollama-buddy-role-transient-menu)
   :custom (ollama-buddy-default-model "llama3:latest"))
 #+end_src
 
@@ -596,7 +596,7 @@ To install manually:
    #+begin_src example-preformatted
    (add-to-list 'load-path "/path/to/ollama-buddy")
    (require 'ollama-buddy)
-   (global-set-key (kbd "C-c o") #'ollama-buddy-role-transient-menu)
+   (global-set-key (kbd "C-c R") #'ollama-buddy-role-transient-menu)
    #+end_src
 
 <<Dependencies>>
@@ -1015,7 +1015,7 @@ Next: [[#Core-Features][Core Features]], Previous:
    M-x ollama-buddy-role-transient-menu
    #+end_src
 
-   or use your configured keybinding (e.g., =C-c o=).
+   or use your configured keybinding (e.g., =C-c R=).
 
 2. The menu will show available options. Press the corresponding key for
    the action you want.
@@ -1033,12 +1033,12 @@ Next: [[#Core-Features][Core Features]], Previous:
 :CLASS: section
 :END:
 - Sending text from a file :: Select text in any buffer, then press
-  =C-c o= and choose "Send Region" (or press =l=).
+  =C-c R= and choose "Send Region" (or press =l=).
 
-- Refactoring code :: Select code, press =C-c o=, then choose "Refactor
+- Refactoring code :: Select code, press =C-c R=, then choose "Refactor
   Code" (or press =r=).
 
-- Generating a commit message :: Select your changes, press =C-c o=,
+- Generating a commit message :: Select your changes, press =C-c R=,
   then choose "Git Commit Message" (or press =g=).
 
 - Model menu :: Press =C-c M= to open the Model menu, then =m= to switch
@@ -1118,7 +1118,9 @@ though they overlap Org mode.  Everything else uses Org-free bindings.
 
 - =C-c C-c= / =C-c RET= :: Send the prompt.
 - =C-c C-k= :: Cancel the current request.
-- =?= / =C-c O= :: Open the dashboard.
+- =?= / =C-c O= :: Open the dashboard.  The dashboard's =R= opens the
+  user-defined Roles menu.
+- =C-c R= :: Open the user-defined Roles menu (recommended global binding).
 - =C-c m= / =C-c M= :: Open the Model sub-menu.  =C-c m= is the everyday
   shortcut and =C-c M= is an alias.
 - =C-c P= :: Open the Prompts sub-menu.
@@ -1193,7 +1195,8 @@ Ollama Buddy comes with several pre-built commands:
 The role menu (=ollama-buddy-role-transient-menu=) provides a dynamic
 transient popup built from the current role's
 =ollama-buddy-command-definitions=. It rebuilds each time it opens, so
-switching roles immediately changes the menu.
+switching roles immediately changes the menu.  It is available from the
+dashboard with =R=; the recommended global binding is =C-c R=.
 
 - Full transient UX with persistent display, help, and discoverability
 - Commands grouped into named columns via the =:group= property
@@ -2566,8 +2569,9 @@ launcher rather than a list of every command.  From here you can access:
   external agent.
 - *Model*: Switch, manage, pull, inspect, and benchmark models; choose
   thinking levels.
-- *Prompts*: System prompts, user prompts, roles, dynamic roles, and
-  response tone.
+- *Prompts*: System prompts, user prompts, role management, and response
+  tone.
+- *Roles*: User-defined role commands (dashboard =R=).
 - *Context*: Attachments, RAG, web search, project context, and context
   display settings.
 - *History & sessions*: History controls, prompt browsing, and session
@@ -2589,7 +2593,8 @@ Each sub-menu can also be opened directly from the chat buffer:
 - =C-c A= --- Authentication
 
 Parameters can be opened directly with =C-c G=, or from the dashboard
-with =G=.
+with =G=.  The user-defined Roles menu is on dashboard =R=; =C-c R= is
+the recommended global binding.
 
 The previous, larger chat keymap remains available by setting
 =ollama-buddy-legacy-keybindings= to a non-nil value.

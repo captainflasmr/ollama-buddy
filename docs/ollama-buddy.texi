@@ -158,7 +158,7 @@ If you use @code{use-package}, add the following to your Emacs configuration:
 @example
 (use-package ollama-buddy
   :ensure t
-  :bind ("C-c o" . ollama-buddy-role-transient-menu))
+  :bind ("C-c R" . ollama-buddy-role-transient-menu))
 @end example
 
 With a default model:
@@ -166,7 +166,7 @@ With a default model:
 @example
 (use-package ollama-buddy
   :ensure t
-  :bind ("C-c o" . ollama-buddy-role-transient-menu)
+  :bind ("C-c R" . ollama-buddy-role-transient-menu)
   :custom (ollama-buddy-default-model "llama3:latest"))
 @end example
 
@@ -184,7 +184,7 @@ git clone https://github.com/captainflasmr/ollama-buddy.git
 @example
 (add-to-list 'load-path "/path/to/ollama-buddy")
 (require 'ollama-buddy)
-(global-set-key (kbd "C-c o") #'ollama-buddy-role-transient-menu)
+(global-set-key (kbd "C-c R") #'ollama-buddy-role-transient-menu)
 @end example
 @end enumerate
 
@@ -510,7 +510,7 @@ Path to the ollama CLI (default: "ollama").
 @example
 M-x ollama-buddy-role-transient-menu
 @end example
-or use your configured keybinding (e.g., @code{C-c o}).
+or use your configured keybinding (e.g., @code{C-c R}).
 
 @item The menu will show available options. Press the corresponding key for the action you want.
 
@@ -525,13 +525,13 @@ or use your configured keybinding (e.g., @code{C-c o}).
 
 @table @asis
 @item Sending text from a file
-Select text in any buffer, then press @code{C-c o} and choose "Send Region" (or press @code{l}).
+Select text in any buffer, then press @code{C-c R} and choose "Send Region" (or press @code{l}).
 
 @item Refactoring code
-Select code, press @code{C-c o}, then choose "Refactor Code" (or press @code{r}).
+Select code, press @code{C-c R}, then choose "Refactor Code" (or press @code{r}).
 
 @item Generating a commit message
-Select your changes, press @code{C-c o}, then choose "Git Commit Message" (or press @code{g}).
+Select your changes, press @code{C-c R}, then choose "Git Commit Message" (or press @code{g}).
 
 @item Model menu
 Press @code{C-c M} to open the Model menu, then @code{m} to switch between
@@ -596,7 +596,10 @@ Send the prompt.
 @item @kbd{C-c C-k}
 Cancel the current request.
 @item @kbd{?} / @kbd{C-c O}
-Open the dashboard.
+Open the dashboard.  The dashboard's @kbd{R} opens the user-defined
+Roles menu.
+@item @kbd{C-c R}
+Open the user-defined Roles menu (recommended global binding).
 @item @kbd{C-c m} / @kbd{C-c M}
 Open the Model sub-menu.  @kbd{C-c m} is the everyday shortcut and
 @kbd{C-c M} is an alias.
@@ -675,7 +678,7 @@ Corrects grammar, style, and spelling
 
 @section Role Transient Menu
 
-The role menu (@code{ollama-buddy-role-transient-menu}) provides a dynamic transient popup built from the current role's @code{ollama-buddy-command-definitions}. It rebuilds each time it opens, so switching roles immediately changes the menu.
+The role menu (@code{ollama-buddy-role-transient-menu}) provides a dynamic transient popup built from the current role's @code{ollama-buddy-command-definitions}.  It is available from the dashboard with @kbd{R}; the recommended global binding is @kbd{C-c R}. It rebuilds each time it opens, so switching roles immediately changes the menu.
 
 @itemize @bullet
 @item Full transient UX with persistent display, help, and discoverability
@@ -1723,7 +1726,8 @@ access:
 @itemize @bullet
 @item @strong{Chat}: Open chat, send the prompt, cancel, rewind, and launch an external agent.
 @item @strong{Model}: Switch, manage, pull, inspect, and benchmark models; choose thinking levels.
-@item @strong{Prompts}: System prompts, user prompts, roles, dynamic roles, and response tone.
+@item @strong{Prompts}: System prompts, user prompts, role management, and response tone.
+@item @strong{Roles}: User-defined role commands (dashboard @kbd{R}).
 @item @strong{Context}: Attachments, RAG, web search, project context, and context display settings.
 @item @strong{History & sessions}: History controls, prompt browsing, and session management.
 @item @strong{Tools}: Tool calling, in-buffer replacement, and completion mode.
@@ -1746,7 +1750,8 @@ Each sub-menu can also be opened directly from the chat buffer:
 @end itemize
 
 Parameters can be opened directly with @code{C-c G}, or from the
-dashboard with @code{G}.
+dashboard with @code{G}.  The user-defined Roles menu is on dashboard
+@code{R}; @code{C-c R} is the recommended global binding.
 
 The previous, larger chat keymap remains available by setting
 @code{ollama-buddy-legacy-keybindings} to a non-nil value.

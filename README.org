@@ -17,11 +17,11 @@ An Emacs package for interacting with local LLMs via [[https://ollama.ai/][Ollam
 (use-package ollama-buddy
   :ensure t
   :bind
-  ("C-c o" . ollama-buddy-role-transient-menu)
+  ("C-c R" . ollama-buddy-role-transient-menu)
   ("C-c O" . ollama-buddy-transient-menu))
 #+end_src
 
-That's it!, start =ollama serve=, open Emacs, press =C-c o=, select =[o]= to open chat, and go, here is what will be presented:
+That's it!, start =ollama serve=, open Emacs, press =C-c R=, select =[o]= to open chat, and go, here is what will be presented:
 
 #+attr_org: :width 300px
 #+attr_html: :width 100%
@@ -176,7 +176,7 @@ A cross-cutting view of key features across the major chat clients, to the best 
 (use-package ollama-buddy
   :ensure t
   :bind
-  ("C-c o" . ollama-buddy-role-transient-menu)
+  ("C-c R" . ollama-buddy-role-transient-menu)
   ("C-c O" . ollama-buddy-transient-menu))
 #+end_src
 
@@ -188,7 +188,7 @@ On first launch, press =C-c O= → =I= to install the bundled presets and user p
 (use-package ollama-buddy
   :ensure t
   :bind
-  ("C-c o" . ollama-buddy-role-transient-menu)
+  ("C-c R" . ollama-buddy-role-transient-menu)
   ("C-c O" . ollama-buddy-transient-menu)
   :config
   (require 'ollama-buddy-provider)
@@ -210,7 +210,7 @@ On first launch, press =C-c O= → =I= to install the bundled presets and user p
 (use-package ollama-buddy
   :ensure t
   :bind
-  ("C-c o" . ollama-buddy-role-transient-menu)
+  ("C-c R" . ollama-buddy-role-transient-menu)
   ("C-c O" . ollama-buddy-transient-menu)
   :custom
   (ollama-buddy-openai-api-key
@@ -230,7 +230,7 @@ No API key needed for local servers.  Use =ollama-buddy-provider-create= with =:
 (use-package ollama-buddy
   :ensure t
   :bind
-  ("C-c o" . ollama-buddy-role-transient-menu)
+  ("C-c R" . ollama-buddy-role-transient-menu)
   ("C-c O" . ollama-buddy-transient-menu)
   :config
   (require 'ollama-buddy-provider)
@@ -258,7 +258,7 @@ git clone https://github.com/captainflasmr/ollama-buddy.git
 #+begin_src elisp
 (add-to-list 'load-path "path/to/ollama-buddy")
 (require 'ollama-buddy)
-(global-set-key (kbd "C-c o") #'ollama-buddy-role-transient-menu)
+(global-set-key (kbd "C-c R") #'ollama-buddy-role-transient-menu)
 (global-set-key (kbd "C-c O") #'ollama-buddy-transient-menu)
 #+end_src
 
@@ -312,7 +312,7 @@ Configure targets:
 (use-package ollama-buddy
   :demand t
   :bind
-  ("C-c o" . ollama-buddy-role-transient-menu)
+  ("C-c R" . ollama-buddy-role-transient-menu)
   ("C-c O" . ollama-buddy-transient-menu)
   :config
   ;; overall default model
@@ -433,6 +433,7 @@ direct sub-menu keys use uppercase =C-c= sequences, which Org leaves free.
 | C-c RET        | Send prompt (alternative)                                  |
 | C-c C-k        | Cancel request                                             |
 | ? / C-c O      | Open the Ollama Buddy dashboard                            |
+| C-c R          | User-defined role menu (recommended global binding)        |
 | C-c m / C-c M  | Model menu (switch, manage, pull, info, thinking)          |
 | C-c P          | Prompts menu (system prompts, user prompts, roles, tone)   |
 | C-c C          | Context menu (attachments, RAG, web search, project)       |
@@ -452,11 +453,12 @@ Send and cancel are also available in the dashboard:
 |----------------+------------------------------------------------------------|
 | s              | Send prompt                                                |
 | x              | Cancel request                                             |
+| R              | Roles (user-defined command menu)                          |
 | M / P / C / H  | Model / Prompts / Context / History menus                  |
 | T / G / S / A  | Tools / Parameters / Settings / Authentication menus       |
 | i / I          | Info manual / Install extras                               |
 
-The global =C-c o= role-based menu is unchanged.
+The dashboard =R= key opens the user-defined Roles menu; =C-c R= is the recommended global binding.
 
 The previous, larger chat keymap is still available.  Set
 =ollama-buddy-legacy-keybindings= to =t= before opening the chat buffer

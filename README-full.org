@@ -27,7 +27,7 @@ You can install with literally no config, but I would suggest binding to both me
   #+begin_src elisp
    (use-package ollama-buddy
      :bind
-     ("C-c o" . ollama-buddy-role-transient-menu)
+     ("C-c R" . ollama-buddy-role-transient-menu)
      ("C-c O" . ollama-buddy-transient-menu))
   #+end_src
 
@@ -58,7 +58,7 @@ If desired, the following will get you going! (of course, have =ollama= running 
    (use-package ollama-buddy
      :ensure t
      :bind
-     ("C-c o" . ollama-buddy-role-transient-menu)
+     ("C-c R" . ollama-buddy-role-transient-menu)
      ("C-c O" . ollama-buddy-transient-menu))
   #+end_src
 
@@ -152,7 +152,7 @@ Ollama Buddy includes a transient-based menu system to improve usability and str
 
   #+begin_src elisp
   :bind
-  ("C-c o" . ollama-buddy-role-transient-menu)
+  ("C-c R" . ollama-buddy-role-transient-menu)
   ("C-c O" . ollama-buddy-transient-menu)
   #+end_src
 
@@ -163,7 +163,7 @@ The transient menu leverages Emacs’ =transient.el= package (the same technolog
 ** Accessing the Menu
 
 - =C-c O= in the chat buffer opens the dashboard
-- =C-c o= opens the dynamic role menu
+- =C-c R= opens the dynamic role menu
 - =M-x ollama-buddy-transient-menu= works from anywhere in Emacs
 
 ** Main Menu Layout
@@ -176,11 +176,12 @@ state, and tool state at the top.
 Ollama Buddy    Model: qwen3.6:cloud    Streaming: on    Tools: off
 
 [Chat]                 [Menus]                [Help]
-o  Open chat           M  Model               i  Info manual
-s  Send prompt         P  Prompts             I  Install extras
-x  Cancel request      C  Context
-u  Rewind              H  History & sessions
-l  Launch agent        T  Tools
+o  Open chat           R  Roles               i  Info manual
+s  Send prompt         M  Model               I  Install extras
+x  Cancel request      P  Prompts
+u  Rewind              C  Context
+l  Launch agent        H  History & sessions
+                       T  Tools
                        G  Parameters
                        S  Settings
                        A  Authentication
@@ -204,8 +205,9 @@ its key in the dashboard.
 
 =C-c m= is kept as the everyday Model menu shortcut; =C-c M= is an alias.
 The other direct sub-menu keys use uppercase =C-c= sequences because Org
-mode leaves them free.  Parameters are available from the dashboard with
-=G=.  Prompt history browsing remains
+mode leaves them free.  The user-defined Roles menu is available at the
+top of the dashboard with =R=; =C-c R= is the recommended global binding.
+Parameters are available from the dashboard with =G=.  Prompt history browsing remains
 on =M-p= / =M-n=; =M-r= searches prompt history directly (and is also
 available under the History sub-menu, =C-c H s=).  Prompt turns are indexed
 for imenu, so =M-x imenu= (or your imenu front-end) gives a quick jump list.
@@ -236,7 +238,6 @@ Context sub-menu (=C-c C a=).
 - *User prompts (u)*: Manage the user prompt library.
 - *Tone (~)*: Choose a response tone.
 - *Roles (o)*: Switch roles or open the roles directory.
-- *Dynamic role menu (b)*: Open the role-based command menu.
 
 *** Context Sub-menu
 
@@ -345,7 +346,7 @@ See - [[file:README-videos.org][Videos]]
    (use-package ollama-buddy
      :ensure t
      :bind
-     ("C-c o" . ollama-buddy-role-transient-menu)
+     ("C-c R" . ollama-buddy-role-transient-menu)
      ("C-c O" . ollama-buddy-transient-menu))
 #+end_src
 
@@ -364,7 +365,7 @@ With the option to add your own user keybinding for the role menu:
 #+begin_src emacs-lisp
 (add-to-list 'load-path "path/to/ollama-buddy")
 (require 'ollama-buddy)
-(global-set-key (kbd "C-c o") #'ollama-buddy-role-transient-menu)
+(global-set-key (kbd "C-c R") #'ollama-buddy-role-transient-menu)
 (global-set-key (kbd "C-c O") #'ollama-buddy-transient-menu)
 #+end_src
 
@@ -374,14 +375,14 @@ OR
  (use-package ollama-buddy
    :load-path "path/to/ollama-buddy"
    :bind
-   ("C-c o" . ollama-buddy-role-transient-menu)
+   ("C-c R" . ollama-buddy-role-transient-menu)
    ("C-c O" . ollama-buddy-transient-menu))
 #+end_src
 
 - Usage
 
 1. Start your Ollama server locally with =ollama serve=
-2. In Emacs, =M-x ollama-buddy-role-transient-menu= or a user defined keybinding =C-c o= to open the role menu
+2. In Emacs, =M-x ollama-buddy-role-transient-menu= or a user defined keybinding =C-c R= to open the role menu
 3. Select [o] to open and jump to the chat buffer
 4. Read the AI assistants greeting and off you go!
 
@@ -406,10 +407,12 @@ OR
 | /               | Inline slash-command completion         |
 
 Dashboard keys: =s= Send, =x= Cancel, =u= Rewind, =l= Launch;
-=M= Model, =P= Prompts, =C= Context, =H= History, =T= Tools, =G= Parameters,
-=S= Settings, =A= Authentication, =i= Info manual, =I= Install extras.
+=R= Roles, =M= Model, =P= Prompts, =C= Context, =H= History, =T= Tools,
+=G= Parameters, =S= Settings, =A= Authentication, =i= Info manual,
+=I= Install extras.
 
-The global =C-c o= role-based menu is unchanged.  The dashboard lists
+The user-defined Roles menu is on dashboard =R=; =C-c R= is the recommended
+global binding.  The dashboard lists
 every remaining command under its sub-menu.  Set
 =ollama-buddy-legacy-keybindings= to =t= to restore the previous, larger
 keymap.
@@ -454,7 +457,7 @@ The first will add a menu item to the existing menu, and the second will define 
 #+begin_src elisp
 (use-package ollama-buddy
   :bind
-  ("C-c o" . ollama-buddy-role-transient-menu)
+  ("C-c R" . ollama-buddy-role-transient-menu)
   ("C-c O" . ollama-buddy-transient-menu)
   :config
   (setq ollama-buddy-default-model "o:tinyllama:latest")
@@ -471,7 +474,7 @@ The first will add a menu item to the existing menu, and the second will define 
 1. Add the code block above to your Emacs configuration (tweaking the use-package command as desired for your local configuration and setting the :model you wish to use) 
 2. Restart Emacs or evaluate the code
 3. Select some Turkish text in any buffer
-4. Press =C-c o= to open the ollama-buddy menu
+4. Press =C-c R= to open the ollama-buddy menu
 5. Press =t= to run your "Fix Turkish Letters" command
 
 *** Option 2: Creating a dedicated role:
@@ -538,11 +541,11 @@ The first will add a menu item to the existing menu, and the second will define 
     ))
 #+end_src
 
-2. In Emacs, press =C-c o= to open the ollama-buddy menu
+2. In Emacs, press =C-c R= to open the ollama-buddy menu
 3. Press =R= to switch roles
 4. Select "turkish" from the list
 5. Now your menu will be simplified and focused on Turkish helpers
-6. Select some Turkish text, open the menu again (=C-c o=), and press =t=
+6. Select some Turkish text, open the menu again (=C-c R=), and press =t=
 
 Let's break down what's happening in the command definition:
 
@@ -1014,7 +1017,7 @@ You can add new commands to =ollama-buddy-command-definitions= in your config:
 (use-package ollama-buddy
   :load-path "path/to/ollama-buddy"
   :bind
-  ("C-c o" . ollama-buddy-role-transient-menu)
+  ("C-c R" . ollama-buddy-role-transient-menu)
   ("C-c O" . ollama-buddy-transient-menu)
   (add-to-list 'ollama-buddy-command-definitions
                '(pirate
@@ -1164,7 +1167,7 @@ When a fallback occurs, Ollama Buddy provides clear feedback:
 #+begin_src elisp
 (use-package ollama-buddy
   :bind
-  ("C-c o" . ollama-buddy-role-transient-menu)
+  ("C-c R" . ollama-buddy-role-transient-menu)
   ("C-c O" . ollama-buddy-transient-menu)
   :custom
   ;; Set default model
@@ -1176,7 +1179,7 @@ When a fallback occurs, Ollama Buddy provides clear feedback:
 #+begin_src elisp
 (use-package ollama-buddy
   :bind
-  ("C-c o" . ollama-buddy-role-transient-menu)
+  ("C-c R" . ollama-buddy-role-transient-menu)
   ("C-c O" . ollama-buddy-transient-menu)
   :custom
   (ollama-buddy-host "http://<remote-server>")
@@ -1209,7 +1212,7 @@ Cloud models are discovered automatically from =ollama-buddy-cloud-models-url= (
 #+begin_src elisp
 (use-package ollama-buddy
   :bind
-  ("C-c o" . ollama-buddy-role-transient-menu)
+  ("C-c R" . ollama-buddy-role-transient-menu)
   ("C-c O" . ollama-buddy-transient-menu)
   :config
   (ollama-buddy-add-model-to-menu-entry 'dictionary-lookup "tinyllama:latest")
@@ -1221,7 +1224,7 @@ Cloud models are discovered automatically from =ollama-buddy-cloud-models-url= (
 #+begin_src elisp
 (use-package ollama-buddy
   :bind
-  ("C-c o" . ollama-buddy-role-transient-menu)
+  ("C-c R" . ollama-buddy-role-transient-menu)
   ("C-c O" . ollama-buddy-transient-menu)
   :config
   (ollama-buddy-update-menu-entry

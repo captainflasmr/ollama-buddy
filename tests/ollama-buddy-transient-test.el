@@ -179,6 +179,8 @@
               #'ollama-buddy-transient-tools-menu))
   (should (eq (ollama-buddy-test--dashboard-command "A")
               #'ollama-buddy-transient-auth-menu))
+  (should (eq (ollama-buddy-test--dashboard-command "R")
+              #'ollama-buddy-role-transient-menu))
   ;; Lowercase sub-menu keys should be gone from the dashboard.
   (dolist (key '("m" "p" "c" "h" "t" "g"))
     (should-not (ollama-buddy-test--dashboard-command key)))
@@ -229,8 +231,9 @@
   (should-not (ollama-buddy-test--suffix-command 'ollama-buddy-transient-prompts-menu "i"))
   (should-not (ollama-buddy-test--suffix-command 'ollama-buddy-transient-prompts-menu "r"))
   (should-not (ollama-buddy-test--suffix-command 'ollama-buddy-transient-system-prompts-menu "u"))
-  ;; Dynamic role menu lives in Prompts, not the Roles submenu.
+  ;; Dynamic role menu lives only on the top-level dashboard R key.
   (should-not (ollama-buddy-test--suffix-command 'ollama-buddy-transient-roles-management-menu "b"))
+  (should-not (ollama-buddy-test--suffix-command 'ollama-buddy-transient-prompts-menu "b"))
   ;; Attachment show/clear live in Context.
   (should-not (ollama-buddy-test--suffix-command 'ollama-buddy-transient-attachment-menu "l"))
   (should-not (ollama-buddy-test--suffix-command 'ollama-buddy-transient-attachment-menu "0"))

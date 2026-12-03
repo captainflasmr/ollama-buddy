@@ -177,8 +177,7 @@
     ("~" "Set tone" ollama-buddy-set-tone)]
 
    ["Roles"
-    ("o" "Roles menu" ollama-buddy-transient-roles-management-menu)
-    ("b" "Dynamic role menu" ollama-buddy-role-transient-menu)]])
+    ("o" "Roles menu" ollama-buddy-transient-roles-management-menu)]])
 
 (transient-define-prefix ollama-buddy-transient-context-menu ()
   "Attachments, RAG, web search, project, and context display."
@@ -287,6 +286,7 @@
      :if (lambda () (ollama-buddy--detect-available-agents)))]
 
    ["Menus"
+    ("R" "Roles" ollama-buddy-role-transient-menu)
     ("M" "Model" ollama-buddy-transient-model-menu)
     ("P" "Prompts" ollama-buddy-transient-prompts-menu)
     ("C" "Context" ollama-buddy-transient-context-menu)
