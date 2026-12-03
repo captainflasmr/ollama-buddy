@@ -560,8 +560,7 @@ Press @code{C-c s m} to switch between Org-mode and Markdown output from the Set
 Press @code{C-c p <} to toggle the global system prompt on or off. The header line shows @code{<} when disabled.
 
 @item Getting help
-In the chat buffer, press @code{?} then @code{H} to display the help screen
-with available commands and models.
+In the chat buffer, press @code{?} then @code{i} to open the Info manual.
 @end table
 
 @node Core Features
@@ -870,9 +869,6 @@ Requires @code{ollama-buddy-tools}.
 @item context
 Show current attachments (@code{ollama-buddy-show-attachments}).
 
-@item help
-Open the help assistant (@code{ollama-buddy--menu-help-assistant}).
-
 @item copy
 Copy the last assistant response to the kill ring (@code{ollama-buddy-copy-last-response}).
 
@@ -895,12 +891,6 @@ Reset system prompt to default (@code{ollama-buddy-reset-system-prompt}).
 
 @item new
 Start a new session (@code{ollama-buddy-sessions-new}).
-
-@item exit
-Close the chat buffer (@code{ollama-buddy-exit}).
-
-@item bye
-Close the chat buffer (@code{ollama-buddy-exit}), alias for @code{exit}.
 
 @item unload
 Unload running models from memory (@code{ollama-buddy-unload-model}).
@@ -1975,16 +1965,13 @@ You'll be presented with a list of saved sessions to choose from.  When the
 session is loaded, any @code{*** Think} headings are automatically folded and
 any saved RAG attachments are restored.
 
-@section Exiting a Session
+@section Closing the Chat Buffer
 
-To close the chat buffer and clear the session:
-@example
-M-x ollama-buddy-exit
-@end example
-or press @code{K} in the dashboard (@code{?}), or use @code{/exit} or @code{/bye}
-in the prompt area.  You will be prompted for confirmation before closing.
-Exiting clears conversation history, attachments, RAG context, and resets
-tool calling to disabled.
+To close the chat buffer, simply kill it with @code{C-x k} (or
+@code{M-x kill-buffer}).  Conversation state remains in memory and is
+available the next time you open the chat.  Use @code{/new} or
+@code{M-x ollama-buddy-sessions-new} when you want to start a fresh session
+and clear the history and attachments.
 
 @section Managing Sessions
 
@@ -3780,8 +3767,8 @@ the very first prompt, without any manual steps.
 
 @subsection Clean project switching
 
-Using @code{/exit} (or @code{/bye}) clears all attachments---files, web
-searches, and RAG context.  When you then open a chat in a different project,
+Using @code{/new} clears all attachments---files, web searches, and RAG
+context.  When you then open a chat in a different project,
 only that project's summary is loaded, preventing cross-project contamination.
 
 @subsection Regenerating

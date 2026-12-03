@@ -159,7 +159,7 @@ language models (LLMs) directly within your Emacs workflow.
   - [[#Creating-a-New-Session][12.2 Creating a New Session]]
   - [[#Saving-a-Session][12.3 Saving a Session]]
   - [[#Loading-a-Session][12.4 Loading a Session]]
-  - [[#Exiting-a-Session][12.5 Exiting a Session]]
+  - [[#Closing-the-Chat-Buffer][12.5 Closing the Chat Buffer]]
   - [[#Managing-Sessions][12.6 Managing Sessions]]
   - [[#Session-Naming][12.7 Session Naming]]
   - [[#Renaming-a-Session][12.8 Renaming a Session]]
@@ -1066,8 +1066,8 @@ Next: [[#Core-Features][Core Features]], Previous:
 - Toggling Global System Prompt :: Press =C-c p <= to toggle the global
   system prompt on or off. The header line shows =<= when disabled.
 
-- Getting help :: In the chat buffer, press =?= then =H= to display the
-  help screen with available commands and models.
+- Getting help :: In the chat buffer, press =?= then =i= to open the
+  Info manual.
 
 --------------
 
@@ -1425,9 +1425,6 @@ Available =/= commands (filtered by loaded modules):
 - =context= :: Show current attachments
   (=ollama-buddy-show-attachments=).
 
-- =help= :: Open the help assistant
-  (=ollama-buddy--menu-help-assistant=).
-
 - =copy= :: Copy the last assistant response to the kill ring
   (=ollama-buddy-copy-last-response=).
 
@@ -1453,11 +1450,6 @@ Available =/= commands (filtered by loaded modules):
   (=ollama-buddy-reset-system-prompt=).
 
 - =new= :: Start a new session (=ollama-buddy-sessions-new=).
-
-- =exit= :: Close the chat buffer (=ollama-buddy-exit=).
-
-- =bye= :: Close the chat buffer (=ollama-buddy-exit=), alias for
-  =exit=.
 
 - =unload= :: Unload running models from memory
   (=ollama-buddy-unload-model=).
@@ -2840,7 +2832,7 @@ Next: [[#User-System-Prompts][User System Prompts]], Previous:
 - [[#Creating-a-New-Session][Creating a New Session]]
 - [[#Saving-a-Session][Saving a Session]]
 - [[#Loading-a-Session][Loading a Session]]
-- [[#Exiting-a-Session][Exiting a Session]]
+- [[#Closing-the-Chat-Buffer][Closing the Chat Buffer]]
 - [[#Managing-Sessions][Managing Sessions]]
 - [[#Session-Naming][Session Naming]]
 - [[#Renaming-a-Session][Renaming a Session]]
@@ -2914,22 +2906,17 @@ You'll be presented with a list of saved sessions to choose from. When
 the session is loaded, any =*** Think= headings are automatically folded
 and any saved RAG attachments are restored.
 
-<<Exiting-a-Session>>
-*** 12.5 Exiting a Session [[#Exiting-a-Session][¶]]
+<<Closing-the-Chat-Buffer>>
+*** 12.5 Closing the Chat Buffer [[#Closing-the-Chat-Buffer][¶]]
 :PROPERTIES:
-:CUSTOM_ID: exiting-a-session
+:CUSTOM_ID: closing-the-chat-buffer
 :CLASS: section
 :END:
-To close the chat buffer and clear the session:
-
-#+begin_src example-preformatted
-M-x ollama-buddy-exit
-#+end_src
-
-or press =K= in the dashboard (=?=), or use =/exit= or =/bye= in the
-prompt area. You will be prompted for confirmation before closing.
-Exiting clears conversation history, attachments, RAG context, and
-resets tool calling to disabled.
+To close the chat buffer, simply kill it with =C-x k= (or
+=M-x kill-buffer=).  Conversation state remains in memory and is available
+the next time you open the chat.  Use =/new= or
+=M-x ollama-buddy-sessions-new= when you want to start a fresh session and
+clear the history and attachments.
 
 <<Managing-Sessions>>
 *** 12.6 Managing Sessions [[#Managing-Sessions][¶]]
@@ -5408,8 +5395,8 @@ from the very first prompt, without any manual steps.
 :CUSTOM_ID: clean-project-switching
 :CLASS: subsection
 :END:
-Using =/exit= (or =/bye=) clears all attachments---files, web searches,
-and RAG context. When you then open a chat in a different project, only
+Using =/new= clears all attachments---files, web searches, and RAG
+context. When you then open a chat in a different project, only
 that project's summary is loaded, preventing cross-project
 contamination.
 

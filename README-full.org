@@ -176,10 +176,10 @@ state, and tool state at the top.
 Ollama Buddy    Model: qwen3.6:cloud    Streaming: on    Tools: off
 
 [Chat]                 [Menus]                [Help]
-o  Open chat           m  Model               H  Help / menu assistant
-u  Rewind              p  Prompts             i  Info manual
-K  Exit                c  Context             I  Install extras
-l  Launch agent        h  History & sessions
+o  Open chat           m  Model               i  Info manual
+u  Rewind              p  Prompts             I  Install extras
+l  Launch agent        c  Context
+                       h  History & sessions
                        t  Tools
                        P  Parameters
                        s  Settings
@@ -500,10 +500,10 @@ The first will add a menu item to the existing menu, and the second will define 
      :description "Swap model"
      :action ollama-buddy--swap-model)
     
-    (help
+    (info
      :key ?h
-     :description "Help"
-     :action ollama-buddy--menu-help-assistant)
+     :description "Info manual"
+     :action ollama-buddy-open-info)
     
     ;; Your custom Turkish command
     (turkish-letters

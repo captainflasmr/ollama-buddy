@@ -20,7 +20,6 @@
 (declare-function ollama-buddy--send-with-command "ollama-buddy")
 (declare-function ollama-buddy-params-edit "ollama-buddy")
 (declare-function ollama-buddy--send-prompt "ollama-buddy")
-(declare-function ollama-buddy--menu-help-assistant "ollama-buddy")
 (declare-function ollama-buddy--cancel-request "ollama-buddy")
 (declare-function ollama-buddy-set-system-prompt "ollama-buddy")
 (declare-function ollama-buddy-show-system-prompt "ollama-buddy")
@@ -81,7 +80,6 @@
 (declare-function ollama-buddy-next-history "ollama-buddy")
 (declare-function ollama-buddy-history-search "ollama-buddy")
 (declare-function ollama-buddy-unload-all-models "ollama-buddy")
-(declare-function ollama-buddy-exit "ollama-buddy")
 
 (defun ollama-buddy-transient--completion-toggle ()
   "Toggle completion mode if loaded, else prompt to load it."
@@ -291,7 +289,6 @@
    ["Chat"
     ("o" "Open chat" ollama-buddy--open-chat)
     ("u" "Rewind" (lambda () (interactive) (ollama-buddy-rewind t)))
-    ("K" "Exit" ollama-buddy-exit)
     ("l" "Launch agent" ollama-buddy-launch-external
      :if (lambda () (ollama-buddy--detect-available-agents)))]
 
@@ -306,7 +303,6 @@
     ("A" "Authentication" ollama-buddy-transient-auth-menu)]
 
    ["Help"
-    ("H" "Help / menu assistant" ollama-buddy--menu-help-assistant)
     ("i" "Info manual" ollama-buddy-open-info)
     ("I" "Install extras" ollama-buddy-install-extras
      :if (lambda () (ollama-buddy--extras-missing-p)))]])

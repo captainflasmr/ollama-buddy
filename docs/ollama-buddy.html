@@ -233,7 +233,7 @@ allowing you to leverage powerful large language models (LLMs) directly within y
     <li><a id="toc-Creating-a-New-Session" href="#Creating-a-New-Session">12.2 Creating a New Session</a></li>
     <li><a id="toc-Saving-a-Session" href="#Saving-a-Session">12.3 Saving a Session</a></li>
     <li><a id="toc-Loading-a-Session" href="#Loading-a-Session">12.4 Loading a Session</a></li>
-    <li><a id="toc-Exiting-a-Session" href="#Exiting-a-Session">12.5 Exiting a Session</a></li>
+    <li><a id="toc-Closing-the-Chat-Buffer" href="#Closing-the-Chat-Buffer">12.5 Closing the Chat Buffer</a></li>
     <li><a id="toc-Managing-Sessions" href="#Managing-Sessions">12.6 Managing Sessions</a></li>
     <li><a id="toc-Session-Naming" href="#Session-Naming">12.7 Session Naming</a></li>
     <li><a id="toc-Renaming-a-Session" href="#Renaming-a-Session">12.8 Renaming a Session</a></li>
@@ -1162,8 +1162,7 @@ attachment and context.
 </p>
 </dd>
 <dt>Getting help</dt>
-<dd><p>In the chat buffer, press <code class="code">?</code> then <code class="code">H</code> to display the help screen
-with available commands and models.
+<dd><p>In the chat buffer, press <code class="code">?</code> then <code class="code">i</code> to open the Info manual.
 </p></dd>
 </dl>
 
@@ -1571,10 +1570,6 @@ Requires <code class="code">ollama-buddy-tools</code>.
 <dd><p>Show current attachments (<code class="code">ollama-buddy-show-attachments</code>).
 </p>
 </dd>
-<dt><code class="code">help</code></dt>
-<dd><p>Open the help assistant (<code class="code">ollama-buddy--menu-help-assistant</code>).
-</p>
-</dd>
 <dt><code class="code">copy</code></dt>
 <dd><p>Copy the last assistant response to the kill ring (<code class="code">ollama-buddy-copy-last-response</code>).
 </p>
@@ -1603,14 +1598,6 @@ for faster responses.  Header shows <code class="code">✦</code> (enabled) or <
 </dd>
 <dt><code class="code">new</code></dt>
 <dd><p>Start a new session (<code class="code">ollama-buddy-sessions-new</code>).
-</p>
-</dd>
-<dt><code class="code">exit</code></dt>
-<dd><p>Close the chat buffer (<code class="code">ollama-buddy-exit</code>).
-</p>
-</dd>
-<dt><code class="code">bye</code></dt>
-<dd><p>Close the chat buffer (<code class="code">ollama-buddy-exit</code>), alias for <code class="code">exit</code>.
 </p>
 </dd>
 <dt><code class="code">unload</code></dt>
@@ -2975,7 +2962,7 @@ select one of the profile keys (<kbd class="kbd">d</kbd> Default, <kbd class="kb
 <li><a href="#Creating-a-New-Session">Creating a New Session</a></li>
 <li><a href="#Saving-a-Session">Saving a Session</a></li>
 <li><a href="#Loading-a-Session">Loading a Session</a></li>
-<li><a href="#Exiting-a-Session">Exiting a Session</a></li>
+<li><a href="#Closing-the-Chat-Buffer">Closing the Chat Buffer</a></li>
 <li><a href="#Managing-Sessions">Managing Sessions</a></li>
 <li><a href="#Session-Naming">Session Naming</a></li>
 <li><a href="#Renaming-a-Session">Renaming a Session</a></li>
@@ -3036,17 +3023,14 @@ session is loaded, any <code class="code">*** Think</code> headings are automati
 any saved RAG attachments are restored.
 </p>
 </div>
-<div class="section-level-extent" id="Exiting-a-Session">
-<h3 class="section"><span>12.5 Exiting a Session<a class="copiable-link" href="#Exiting-a-Session"> &para;</a></span></h3>
+<div class="section-level-extent" id="Closing-the-Chat-Buffer">
+<h3 class="section"><span>12.5 Closing the Chat Buffer<a class="copiable-link" href="#Closing-the-Chat-Buffer"> &para;</a></span></h3>
 
-<p>To close the chat buffer and clear the session:
-</p><div class="example">
-<pre class="example-preformatted">M-x ollama-buddy-exit
-</pre></div>
-<p>or press <code class="code">K</code> in the dashboard (<code class="code">?</code>), or use <code class="code">/exit</code> or <code class="code">/bye</code>
-in the prompt area.  You will be prompted for confirmation before closing.
-Exiting clears conversation history, attachments, RAG context, and resets
-tool calling to disabled.
+<p>To close the chat buffer, simply kill it with <code class="code">C-x k</code> (or
+<code class="code">M-x kill-buffer</code>).  Conversation state remains in memory and is
+available the next time you open the chat.  Use <code class="code">/new</code> or
+<code class="code">M-x ollama-buddy-sessions-new</code> when you want to start a fresh session
+and clear the history and attachments.
 </p>
 </div>
 <div class="section-level-extent" id="Managing-Sessions">
@@ -5362,8 +5346,8 @@ the very first prompt, without any manual steps.
 <div class="subsection-level-extent" id="Clean-project-switching">
 <h4 class="subsection"><span>22.4.3 Clean project switching<a class="copiable-link" href="#Clean-project-switching"> &para;</a></span></h4>
 
-<p>Using <code class="code">/exit</code> (or <code class="code">/bye</code>) clears all attachments&mdash;files, web
-searches, and RAG context.  When you then open a chat in a different project,
+<p>Using <code class="code">/new</code> clears all attachments&mdash;files, web searches, and RAG
+context.  When you then open a chat in a different project,
 only that project&rsquo;s summary is loaded, preventing cross-project contamination.
 </p>
 </div>

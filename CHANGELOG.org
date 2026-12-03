@@ -28,6 +28,8 @@ Chat keybinding rationalisation and transient sub-menus.
 
 - *Direct chat keybindings moved into sub-menus* -- The previous ~50 =C-c= chat bindings have been reorganised.  Frequently used commands remain in the sub-menus and the dashboard, and the legacy map restores all old bindings.  In particular, =C-c m= now opens the Model menu, =C-c p= opens the Prompts menu, =C-c t= opens the Tools menu, and =C-c s= opens the Settings menu.
 
+- *Exit and help commands removed* -- The =K= Exit and =H= Help/menu-assistant dashboard entries have been removed.  Kill the chat buffer with =C-x k= when finished.  The =ollama-buddy-exit= command, the =/exit= and =/bye= slash commands, the legacy =C-c K= binding, the =ollama-buddy--menu-help-assistant= command, the =/help= slash command, and the legacy =C-c h= help binding have all been removed.  Use the Info manual (=?= then =i=) for help.
+
 - *=C-c A= now opens the Authentication menu* -- The annotate-last-response command moved to the Context menu (=C-c c n=).  Previously =C-c A= was bound twice (Authentication and annotate), so the annotate binding silently shadowed the documented Authentication menu.
 
 *** Bug Fixes

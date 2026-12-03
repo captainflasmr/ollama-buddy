@@ -1042,7 +1042,6 @@ Typically invoked via `C-u C-u C-c C-c'."
     ("autoexec"   ollama-buddy-tools-toggle-auto-execute "Toggle tool auto-execute (skip confirmation)")
     ("unguarded"  ollama-buddy-tools-toggle-unguarded  "Toggle unguarded mode - bypass ALL safety prompts")
     ("context"    ollama-buddy-show-attachments       "View and manage attached context/files")
-    ("help"       ollama-buddy--menu-help-assistant    "Show chat interface commands and help")
     ("copy"       ollama-buddy-copy-last-response     "Copy the last AI response to kill ring")
     ("retry"      ollama-buddy-retry-last-prompt      "Resend the last prompt to the model")
     ("tone"       ollama-buddy-set-tone               "Set the response tone/style")
@@ -1053,8 +1052,6 @@ Typically invoked via `C-u C-u C-c C-c'."
     ("reset"      ollama-buddy-reset-system-prompt    "Clear the current system prompt")
     ("completion" ollama-buddy-completion-toggle      "Toggle inline code completions")
     ("new"        ollama-buddy-sessions-new           "Start a fresh chat session")
-    ("exit"       ollama-buddy-exit                  "Close the chat buffer")
-    ("bye"        ollama-buddy-exit                  "Close the chat buffer")
     ("unload"     ollama-buddy-unload-model           "Unload model from Ollama memory")
     ("manage"     ollama-buddy-manage-models          "Open the Model Management buffer")
     ("project"    ollama-buddy-project-attach-file    "Attach a file from the current project")
@@ -2293,24 +2290,6 @@ Filters stop words and returns up to 5 key words joined by hyphens."
     (ollama-buddy--update-status "New session started")
     (ollama-buddy-update-mode-line)
     (message "Started new session")))
-
-(defun ollama-buddy-exit ()
-  "Close the Ollama Buddy chat buffer and clear conversation history.
-Prompts for confirmation before closing."
-  (interactive)
-  (when (yes-or-no-p "Close Ollama Buddy session? ")
-    (when-let* ((buf (get-buffer ollama-buddy--chat-buffer)))
-      (clrhash ollama-buddy--conversation-history-by-model)
-      (setq ollama-buddy--current-attachments nil)
-      (when (boundp 'ollama-buddy-web-search--current-results)
-        (setq ollama-buddy-web-search--current-results nil))
-      (when (featurep 'ollama-buddy-rag)
-        (ollama-buddy-rag-clear-attached))
-      (when (featurep 'ollama-buddy-tools)
-        (setq ollama-buddy-tools-enabled nil)
-        (setq ollama-buddy-tools-auto-execute nil))
-      (quit-window nil (get-buffer-window buf))
-      (kill-buffer buf))))
 
 (defun ollama-buddy-unload-model ()
   "Unload running models from memory.
@@ -4107,18 +4086,6 @@ buffer the user launched from."
     (setq default-directory caller-dir)
     (ollama-buddy--initialize-chat-buffer)
     (goto-char (point-max))))
-
-(defun ollama-buddy--menu-help-assistant ()
-  "Show the help assistant."
-  (interactive)
-  (pop-to-buffer (get-buffer-create ollama-buddy--chat-buffer))
-  (goto-char (point-max))
-  (when (re-search-backward ">> PROMPT:\\s-*" nil t)
-    (beginning-of-line)
-    (skip-chars-backward "\n")
-    (delete-region (point) (point-max)))
-  (insert (ollama-buddy--create-intro-message))
-  (ollama-buddy--prepare-prompt-area))
 
 (defun ollama-buddy--menu-custom-prompt ()
   "Show the custom prompt."
@@ -6242,7 +6209,6 @@ chat buffer immediately."
     ("C-c P" . ollama-buddy-transient-project-menu)
     ("C-c A" . ollama-buddy-transient-auth-menu)
     ;; Chat actions
-    ("C-c h" . ollama-buddy--menu-help-assistant)
     ("C-c x" . ollama-buddy-toggle-streaming)
     ("C-c !" . ollama-buddy-toggle-airplane-mode)
     ;; Prompts and models
@@ -6298,8 +6264,7 @@ chat buffer immediately."
     ("C-c /" . ollama-buddy-transient-web-search-menu)
     ;; General
     ("C-c g" . ollama-buddy-toggle-auto-scroll)
-    ("C-c e" . ollama-buddy-switch-communication-backend)
-    ("C-c K" . ollama-buddy-exit))
+    ("C-c e" . ollama-buddy-switch-communication-backend))
   "Bindings from the pre-7.8 chat keymap.")
 
 (defun ollama-buddy--define-key-aliases (map bindings)
