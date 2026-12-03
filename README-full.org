@@ -40,7 +40,7 @@ A simple text information screen will be presented on the first opening of the c
 The model counts show how many models are available in each category. If you have external LLM providers configured, you'll also see a line like:
 a: OpenAI | c: Claude | g: Gemini
 
-Press =C-c m M= to open the =*Ollama Models Management*= buffer which shows:
+Press =C-c M M= to open the =*Ollama Models Management*= buffer which shows:
 - All installed local models with Select/Info/Pull/Copy/Delete/Unload actions
 - Cloud models (=u:= prefix) with Select and Pull Manifest actions, plus auth status
 - Recommended models organized by category (General Chat, Reasoning, Coding, etc.)
@@ -70,7 +70,7 @@ If desired, the following will get you going! (of course, have =ollama= running 
   - Menu Presets easily definable in text files
   - Quickly switch between LLM models with no configuration required
   - Send text from any Emacs buffer
-  - Comprehensive model management with =C-c m M=
+  - Comprehensive model management with =C-c M M=
 
 - *Role and Session Management*
 
@@ -102,10 +102,10 @@ If desired, the following will get you going! (of course, have =ollama= running 
 
 - *Airplane Mode*
 
-  - Toggle with =C-c s != (Settings sub-menu) to completely isolate from the internet
+  - Toggle with =C-c S != (Settings sub-menu) to completely isolate from the internet
   - Blocks all external providers (OpenAI, Claude, Gemini, Grok, Copilot, Codestral, DeepSeek, OpenRouter)
   - Blocks Ollama cloud models and hides them from the Model Management buffer
-  - Disables web search (=C-c c w s= and =C-c c w j=)
+  - Disables web search (=C-c C w s= and =C-c C w j=)
   - Only local Ollama models are available while active
   - =✈= indicator shown in the chat buffer header line when active
 
@@ -144,7 +144,7 @@ If desired, the following will get you going! (of course, have =ollama= running 
 - *Lightweight*
 
   - A minified version =ollama-buddy-mini= (200 lines) is available
-  - Curl backend available as fallback (=C-c s e= to switch)
+  - Curl backend available as fallback (=C-c S e= to switch)
 
 * Transient Menu
 
@@ -162,7 +162,7 @@ The transient menu leverages Emacs’ =transient.el= package (the same technolog
 
 ** Accessing the Menu
 
-- =?= or =C-c O= in the chat buffer opens the dashboard
+- =C-c O= in the chat buffer opens the dashboard
 - =C-c o= opens the dynamic role menu
 - =M-x ollama-buddy-transient-menu= works from anywhere in Emacs
 
@@ -176,13 +176,13 @@ state, and tool state at the top.
 Ollama Buddy    Model: qwen3.6:cloud    Streaming: on    Tools: off
 
 [Chat]                 [Menus]                [Help]
-o  Open chat           m  Model               i  Info manual
-u  Rewind              p  Prompts             I  Install extras
-l  Launch agent        c  Context
-                       h  History & sessions
-                       t  Tools
-                       P  Parameters
-                       s  Settings
+o  Open chat           M  Model               i  Info manual
+s  Send prompt         P  Prompts             I  Install extras
+x  Cancel request      C  Context
+u  Rewind              H  History & sessions
+l  Launch agent        T  Tools
+                       G  Parameters
+                       S  Settings
                        A  Authentication
 #+end_src
 
@@ -194,19 +194,27 @@ its key in the dashboard.
 | Key     | Sub-menu                 | Contents                                              |
 |---------+--------------------------+-------------------------------------------------------|
 | C-c m   | Model                    | Switch/manage/pull models, info, multishot, thinking  |
-| C-c p   | Prompts                  | System prompts, user prompts, roles, tone             |
-| C-c c   | Context                  | Attachments, RAG, web search, project, context display|
-| C-c h   | History & sessions       | History controls, prompt browsing, session management |
-| C-c t   | Tools                    | Tool calling, in-buffer replace, completion mode      |
-| C-c P   | Parameters               | All generation, resource, and memory parameters       |
-| C-c s   | Settings                 | Debug, streaming, backend, display, benchmark         |
+| C-c P   | Prompts                  | System prompts, user prompts, roles, tone             |
+| C-c C   | Context                  | Attachments, RAG, web search, project, context display|
+| C-c H   | History & sessions       | History controls, prompt browsing, session management |
+| C-c T   | Tools                    | Tool calling, in-buffer replace, completion mode      |
+| C-c G   | Parameters               | All generation, resource, and memory parameters       |
+| C-c S   | Settings                 | Debug, streaming, backend, display, benchmark         |
 | C-c A   | Authentication           | Ollama Cloud and GitHub Copilot                       |
 
-The core chat actions remain directly bound: =C-c C-c= / =C-c RET= to
-send, =C-c C-k= to cancel, =C-c C-a= to attach a file, and =M-p= /
-=M-n= / =M-r= for prompt history.  Note that =C-c P= (capital P) opens
-Parameters, while =C-c p= opens Prompts.  Prompt turns are indexed for
-imenu, so =M-x imenu= (or your imenu front-end) gives a quick jump list.
+=C-c m= is kept as the everyday Model menu shortcut; =C-c M= is an alias.
+The other direct sub-menu keys use uppercase =C-c= sequences because Org
+mode leaves them free.  Parameters are available from the dashboard with
+=G= or from the Settings sub-menu with =P=.  Prompt history browsing remains
+on =M-p= / =M-n=; =M-r= searches prompt history directly (and is also
+available under the History sub-menu, =C-c H s=).  Prompt turns are indexed
+for imenu, so =M-x imenu= (or your imenu front-end) gives a quick jump list.
+
+The familiar =C-c C-c= / =C-c RET= send, =C-c C-k= cancel, and =?= /
+=C-c O= dashboard keys are intentionally kept even though they overlap
+Org mode.  Rewind is in the dashboard (=C-c O=, then =u=), along with
+duplicate Send (=s=) and Cancel (=x=) actions.  Attachments live in the
+Context sub-menu (=C-c C a=).
 
 *** Model Sub-menu
 
@@ -386,22 +394,25 @@ OR
 | C-c C-c         | Send prompt                             |
 | C-c RET         | Send prompt (alternative)               |
 | C-c C-k         | Cancel request                          |
-| ? / C-c O       | Open the dashboard                      |
-| C-c m           | Model sub-menu                          |
-| C-c p           | Prompts sub-menu                        |
-| C-c c           | Context sub-menu                        |
-| C-c h           | History and sessions sub-menu           |
-| C-c t           | Tools sub-menu                          |
-| C-c P           | Parameters sub-menu                     |
-| C-c s           | Settings sub-menu                       |
+| ? / C-c O       | Open the Ollama Buddy dashboard         |
+| C-c m / C-c M   | Model sub-menu                          |
+| C-c P           | Prompts sub-menu                        |
+| C-c C           | Context sub-menu                        |
+| C-c H           | History and sessions sub-menu           |
+| C-c T           | Tools sub-menu                          |
+| C-c S           | Settings sub-menu                       |
 | C-c A           | Authentication sub-menu                 |
-| C-c C-a         | Attach file                             |
 | M-p / M-n       | Browse prompt history                   |
 | M-r             | Search prompt history                   |
-| C-u C-c C-c     | Set system prompt                       |
-| C-u C-u C-c C-c | Rewind conversation                     |
+| @               | Inline @ command completion             |
+| /               | Inline slash-command completion         |
 
-The dashboard lists every remaining command under its sub-menu.  Set
+Dashboard keys: =s= Send, =x= Cancel, =u= Rewind, =l= Launch;
+=M= Model, =P= Prompts, =C= Context, =H= History, =T= Tools, =G= Parameters,
+=S= Settings, =A= Authentication, =i= Info manual, =I= Install extras.
+
+The global =C-c o= role-based menu is unchanged.  The dashboard lists
+every remaining command under its sub-menu.  Set
 =ollama-buddy-legacy-keybindings= to =t= to restore the previous, larger
 keymap.
 
@@ -802,7 +813,7 @@ Save this as =ollama-buddy--preset__writer.el= in your =ollama-buddy-roles-direc
 1. *Group related commands*: Create roles around specific workflows or tasks
 2. *Match models to tasks*: Use lightweight models for simple tasks and more powerful models for complex ones
 3. *Customize system prompts*: Craft specific system prompts to guide the model for each command
-4. *Use the roles directory*: Press =C-c p R D= to quickly access and manage your role files
+4. *Use the roles directory*: Press =C-c P R D= to quickly access and manage your role files
 5. *Create specialized roles*: Consider roles for programming, writing, translation, or domain-specific knowledge
 
 * Core Features in Detail
@@ -816,11 +827,11 @@ Benefits include:
 - Org export capabilities
 - Source code fontification
 
-Toggle Markdown to Org conversion with =C-c s m=.
+Toggle Markdown to Org conversion with =C-c S m=.
 
 ** Model Management
 
-Use =C-c m M= to access the model management interface with all available actions including Select, Info, Pull, Copy, Delete, and Unload for each model.  Cloud models and recommended models are also shown.
+Use =C-c M M= to access the model management interface with all available actions including Select, Info, Pull, Copy, Delete, and Unload for each model.  Cloud models and recommended models are also shown.
 
 ** Conversation History
 
@@ -845,9 +856,9 @@ Control this feature with:
 #+end_src
 
 History-related commands:
-- =C-c h t=: Toggle history tracking on/off
-- =C-c h x=: Clear the current conversation history
-- =C-c h e=: Edit conversation history
+- =C-c H t=: Toggle history tracking on/off
+- =C-c H x=: Clear the current conversation history
+- =C-c H e=: Edit conversation history
 
 ** Parameter Management
 
@@ -858,11 +869,11 @@ Comprehensive parameter management gives you complete control over your Ollama m
 - *Visual Parameter Interface*: Clear display showing which parameters are active with highlighting
 
 Access parameter management through keyboard shortcuts:
-- =C-c P= - Open parameter menu
-- =C-c P l= - Display current parameters
-- =C-c P h= - Show parameter help
-- =C-c P 0= - Reset parameters to defaults
-- =C-c P F= - Toggle params in header
+- =C-c G= - Open parameter menu
+- =C-c G l= - Display current parameters
+- =C-c G h= - Show parameter help
+- =C-c G 0= - Reset parameters to defaults
+- =C-c G F= - Toggle params in header
 
 ** Command-Specific Parameters
 
@@ -885,11 +896,11 @@ This feature is particularly useful for:
 
 Ollama Buddy supports system prompts, allowing you to set and manage system-level instructions for your AI interactions:
 
-- *Set a system prompt*: Use =C-u C-c C-c= to designate any user prompt as a system prompt
-- *Clear system prompt*: Use =C-u C-u C-c C-c= to clear the system prompt
-- *View system prompt*: Use =C-c p i= to display the current system prompt
+- *Set a system prompt*: Use =M-x ollama-buddy-set-system-prompt= or Prompts → User prompts → Set with Current Prompt (=C-c P u s=)
+- *Clear system prompt*: Use =M-x ollama-buddy-reset-system-prompt= or =C-c P r=
+- *View system prompt*: Use =C-c P i= to display the current system prompt
 
-System prompts remain active across user queries, providing better control over conversation context.  The header line shows the system prompt name, and =C-c p <= toggles the global system prompt on/off.
+System prompts remain active across user queries, providing better control over conversation context.  The header line shows the system prompt name, and =C-c P <= toggles the global system prompt on/off.
 
 You can also define system prompts per command:
 
@@ -905,7 +916,7 @@ You can also define system prompts per command:
 Real-time token tracking helps you monitor usage and performance:
 
 - Track token counts, rates, and usage history
-- Display token usage statistics (=C-c s #= or menu option)
+- Display token usage statistics (=C-c S #= or menu option)
 - Response metadata captured in org property drawers (=:TOKENS:=, =:RATE:=, =:ELAPSED:=, =:WAIT:=)
 - Real-time updates via timer
 
@@ -914,11 +925,11 @@ Real-time token tracking helps you monitor usage and performance:
 With the multishot mode, you can send a prompt to multiple models in sequence and compare their responses:
 
 - Models are assigned letters for quick selection (e.g., =(a) mistral=, =(b) gemini=)
-- Use =C-c m U= to initiate a multishot sequence
+- Use =C-c M U= to initiate a multishot sequence
 - Status updates track progress during multishot execution
 
 To use multishot mode:
-1. =C-c m U= to start a multishot session
+1. =C-c M U= to start a multishot session
 2. Type a sequence of model letters (e.g., =abc= to use models a, b, and c)
 3. The selected models process the prompt one by one
 
@@ -947,10 +958,10 @@ Preconfigured presets available:
 
 Session management allows you to save conversations and restore them with relevant context:
 
-- *Save session* with =ollama-buddy-sessions-save= or =C-c h S=
-- *Load session* with =ollama-buddy-sessions-load= or =C-c h f=
-- *New session* with =ollama-buddy-sessions-new= or =C-c h N=
-- *Open sessions directory* with =ollama-buddy-sessions-directory= or =C-c h d=
+- *Save session* with =ollama-buddy-sessions-save= or =C-c H S=
+- *Load session* with =ollama-buddy-sessions-load= or =C-c H f=
+- *New session* with =ollama-buddy-sessions-new= or =C-c H N=
+- *Open sessions directory* with =ollama-buddy-sessions-directory= or =C-c H d=
 
 Sessions preserve model-specific chat history to prevent context contamination across different models.
 
@@ -1146,7 +1157,7 @@ When a fallback occurs, Ollama Buddy provides clear feedback:
 
 - The header line shows which model is being used
 - If using a fallback model, an orange warning appears showing both the requested and actual model
-- Full model information is available in the model management buffer (=C-c m M=)
+- Full model information is available in the model management buffer (=C-c M M=)
 
 * Customization
 
@@ -1186,10 +1197,10 @@ The authentication is handled by the local Ollama server using SSH keys stored i
 
 *** Selecting Cloud Models
 
-- Use =C-c m m= to switch model - cloud models appear in the same list with a ☁ indicator
+- Use =C-c M m= to switch model - cloud models appear in the same list with a ☁ indicator
 - Cloud models are identified by the =-cloud= suffix (e.g., =minimax-m2.1:cloud=)
 - The header line shows a ☁ indicator when using a cloud model
-- Use =C-c m M= to open Model Management where cloud models have their own section
+- Use =C-c M M= to open Model Management where cloud models have their own section
 
 *** Available Cloud Models
 

@@ -215,7 +215,7 @@ To switch backends:
 @example
 M-x ollama-buddy-switch-communication-backend
 @end example
-or press @code{C-c s e} in the chat buffer.  Also available via the @code{/backend} slash command.
+or press @code{C-c S e} in the chat buffer.  Also available via the @code{/backend} slash command.
 
 When the curl backend is active, the header line shows a @code{⇄} indicator.
 
@@ -516,7 +516,7 @@ or use your configured keybinding (e.g., @code{C-c o}).
 
 @item To open the chat interface, press @code{o} or select "Open Chat".
 
-@item In the chat buffer, type your prompt and press @code{C-c C-c} to send it.
+@item In the chat buffer, type your prompt and press @code{C-c C-c} (or @code{C-c O s}) to send it.
 
 @item The AI will respond in the chat buffer.
 @end enumerate
@@ -534,33 +534,33 @@ Select code, press @code{C-c o}, then choose "Refactor Code" (or press @code{r})
 Select your changes, press @code{C-c o}, then choose "Git Commit Message" (or press @code{g}).
 
 @item Model menu
-Press @code{C-c m} to open the Model menu, then @code{m} to switch between
+Press @code{C-c M} to open the Model menu, then @code{m} to switch between
 available models.  Press @code{l} in the same menu to pull new models from
 Ollama Hub.  Cloud models appear in the list marked with @code{☁}.
 
 @item Using the transient dashboard
-Press @code{?} or @code{C-c O} for the dashboard.  Each key opens a focused
+Press @code{C-c O} for the dashboard.  Each key opens a focused
 sub-menu for models, prompts, context, history, tools, parameters, settings,
 or authentication.
 
 @item Attaching files
-Press @code{C-c C-a} to attach a file, or use the Context sub-menu (@code{C-c c}).
+Open the Context sub-menu (@code{C-c C}) and choose @code{a} for attachments, then @code{j} to attach a file.
 
 @item Project Integration
-Press @code{C-c c p} for the Project sub-menu.  Access project-specific file
+Press @code{C-c C p} for the Project sub-menu.  Access project-specific file
 attachment and context.
 
 @item Peeking at thinking blocks
 While a model is thinking, the @code{*** Thinking} heading is folded.  Press @code{TAB} on the heading to peek at accumulated content; press @code{TAB} again to re-fold.
 
 @item Toggling Org/Markdown conversion
-Press @code{C-c s m} to switch between Org-mode and Markdown output from the Settings sub-menu.
+Press @code{C-c S m} to switch between Org-mode and Markdown output from the Settings sub-menu.
 
 @item Toggling Global System Prompt
-Press @code{C-c p <} to toggle the global system prompt on or off. The header line shows @code{<} when disabled.
+Press @code{C-c P <} to toggle the global system prompt on or off. The header line shows @code{<} when disabled.
 
 @item Getting help
-In the chat buffer, press @code{?} then @code{i} to open the Info manual.
+In the chat buffer, press @code{C-c O} then @code{i} to open the Info manual.
 @end table
 
 @node Core Features
@@ -587,8 +587,8 @@ The chat interface is the main way to interact with Ollama Buddy:
 
 @subsection Chat Key Bindings
 
-The chat buffer keeps a small set of high-frequency actions bound directly
-and exposes everything else through transient sub-menus.
+The chat buffer keeps the familiar send, cancel, and dashboard keys even
+though they overlap Org mode.  Everything else uses Org-free bindings.
 
 @table @asis
 @item @kbd{C-c C-c} / @kbd{C-c RET}
@@ -597,26 +597,30 @@ Send the prompt.
 Cancel the current request.
 @item @kbd{?} / @kbd{C-c O}
 Open the dashboard.
-@item @kbd{C-c m}
-Open the Model sub-menu.
-@item @kbd{C-c p}
-Open the Prompts sub-menu.
-@item @kbd{C-c c}
-Open the Context sub-menu.
-@item @kbd{C-c h}
-Open the History and Sessions sub-menu.
-@item @kbd{C-c t}
-Open the Tools sub-menu.
+@item @kbd{C-c m} / @kbd{C-c M}
+Open the Model sub-menu.  @kbd{C-c m} is the everyday shortcut and
+@kbd{C-c M} is an alias.
 @item @kbd{C-c P}
+Open the Prompts sub-menu.
+@item @kbd{C-c C}
+Open the Context sub-menu.  Attachments are under @kbd{a}.
+@item @kbd{C-c H}
+Open the History and Sessions sub-menu.
+@item @kbd{C-c T}
+Open the Tools sub-menu.
+@item @kbd{C-c G}
 Open the Parameters sub-menu.
-@item @kbd{C-c s}
+@item @kbd{C-c S}
 Open the Settings sub-menu.
 @item @kbd{C-c A}
 Open the Authentication sub-menu.
-@item @kbd{C-c C-a}
-Attach a file.
-@item @kbd{M-p} / @kbd{M-n} / @kbd{M-r}
-Move through or search prompt history.
+@item @kbd{M-p} / @kbd{M-n}
+Move through prompt history.
+@item @kbd{M-r}
+Search prompt history.  Also available under @kbd{C-c H} @kbd{s}.
+@item @kbd{@@} / @kbd{/}
+Inline @-command and slash-command completion in the prompt area.
+Outside the prompt these insert the literal character.
 @end table
 
 Prompt turns are indexed for imenu, so @code{M-x imenu} (or your imenu
@@ -775,17 +779,17 @@ To send a prompt to the AI:
 
 @enumerate
 @item Type your message in the prompt area (after ">> PROMPT:")
-@item Press @code{C-c C-c} to send
+@item Press @code{C-c O s} to send
 @item Wait for the AI to generate a response
 @end enumerate
 
 You can also:
 @itemize @bullet
-@item Use @code{C-u C-c C-c} (or @code{C-u C-c RET}) to send ``continue'' without
+@item Use @code{M-x ollama-buddy-send-continue} to send ``continue'' without
 typing anything --- useful when a model stops mid-response or after tool results
-@item Use @code{C-u C-u C-c C-c} to rewind the conversation to a previous prompt
+@item Use @code{C-c O u} (or @code{/rewind}) to rewind the conversation to a previous prompt
 @item Use @code{M-p} and @code{M-n} to navigate through prompt history
-@item Press @code{C-c C-k} to cancel a request if it's taking too long
+@item Press @code{C-c O x} to cancel a request if it's taking too long
 @item Press @code{C-a} for smart beginning-of-line: first press jumps to the start of the prompt text (after ``>> PROMPT:''), second press goes to column 0
 @end itemize
 
@@ -997,13 +1001,13 @@ System prompts allow you to define the AI's behavior:
 
 @table @asis
 @item Setting a system prompt
-Type your system prompt, then choose ``Set with Current Prompt'' from the Prompts menu (@code{C-c p u s})
+Type your system prompt, then choose ``Set with Current Prompt'' from the Prompts menu (@code{C-c P u s})
 
 @item Viewing the current system prompt
-Press @code{C-c p i}
+Press @code{C-c P i}
 
 @item Resetting the system prompt
-Press @code{C-c p r}, or use the Prompts menu (@kbd{C-c p}) then @code{r}
+Press @code{C-c P r}, or use the Prompts menu (@kbd{C-c P}) then @code{r}
 
 @end table
 
@@ -1028,7 +1032,7 @@ To toggle this feature:
 @example
 M-x ollama-buddy-toggle-markdown-conversion
 @end example
-or press @code{C-c s m} in the chat buffer.
+or press @code{C-c S m} in the chat buffer.
 
 @section Reasoning Visibility Control
 
@@ -1053,14 +1057,14 @@ To view detailed model information:
 @example
 M-x ollama-buddy-show-model-status
 @end example
-or use the Model menu (@kbd{C-c m i}).
+or use the Model menu (@kbd{C-c M i}).
 
 @section Switching Models
 
 To change the current model:
 
 @enumerate
-@item Press @code{C-c m m} in the chat buffer
+@item Press @code{C-c M m} in the chat buffer
 @item Select a model from the completion list
 @item The new model will be used for future requests
 @end enumerate
@@ -1085,7 +1089,7 @@ Ollama Buddy provides a comprehensive model management interface. To access it:
 @example
 M-x ollama-buddy-manage-models
 @end example
-or press @code{C-c m M} in the chat buffer.
+or press @code{C-c M M} in the chat buffer.
 
 From this interface, you can:
 @itemize @bullet
@@ -1097,7 +1101,7 @@ From this interface, you can:
 @item Browse cloud models (@code{u:} prefix) with Select and Pull Manifest actions
 @end itemize
 
-Recommended models are available in a separate buffer via @code{C-c m L}
+Recommended models are available in a separate buffer via @code{C-c M L}
 (@code{ollama-buddy-recommended-models}).  This shows categorised models from
 the Ollama Hub that are not yet installed locally, organised by category
 (General Chat, Reasoning, Coding, etc.) with pull buttons and capability
@@ -1108,13 +1112,13 @@ indicators.
 To pull a new model:
 
 @enumerate
-@item Open the model management interface with @code{C-c m M}
+@item Open the model management interface with @code{C-c M M}
 @item Click "[Custom Pull Model]" at the top of the Actions section
 @item Enter the model name (e.g., "phi:latest", "codellama:7b")
 @item Wait for the model to download
 @end enumerate
 
-You can also browse recommended models with @code{C-c m L}
+You can also browse recommended models with @code{C-c M L}
 (@code{ollama-buddy-recommended-models}), which shows curated popular models
 that can be pulled with a single click.
 
@@ -1123,7 +1127,7 @@ that can be pulled with a single click.
 You can import custom GGUF model files:
 
 @enumerate
-@item Press @code{C-c m M} to open the model management interface
+@item Press @code{C-c M M} to open the model management interface
 @item Click "[Import GGUF File]" in the Actions section at the top
 @item Select the GGUF file from your file system
 @item Enter a name for the model
@@ -1180,7 +1184,7 @@ Multishot mode allows you to send the same prompt to multiple models simultaneou
 
 @enumerate
 @item Type your prompt in the chat buffer
-@item Press @code{C-c m U}
+@item Press @code{C-c M U}
 @item Enter the sequence of model letters you want to use (e.g., "a,b,c" to use models a, b, and c)
 @item Note that each item should be separated with a comma
 @item Watch as Ollama Buddy processes your request with each model in sequence
@@ -1194,7 +1198,7 @@ Set @code{ollama-buddy-multishot-timeout} to @code{nil} to disable.
 
 @subsection Benchmark All Models
 
-Use the Settings sub-menu (@kbd{C-c s b}) to
+Use the Settings sub-menu (@kbd{C-c S b}) to
 automatically send a prompt to every available model via multishot.  This
 builds persistent token usage statistics for all accessible models in one
 command.  Embedding models are filtered out.
@@ -1261,17 +1265,17 @@ File attachments are included in context calculations:
 @section Context Management Commands
 
 @table @asis
-@item Show Context Information (@kbd{C-c c i})
+@item Show Context Information (@kbd{C-c C i})
 Displays a breakdown of current context usage with a pie chart
 (GUI Emacs) or a composite text bar (terminal Emacs).  Each segment
 represents a context category (history, system prompt, attachments,
 web search, RAG, current prompt, free space) with a colour-coded
 legend showing token counts and percentages.
 
-@item Set Model Context Size (@kbd{C-c c $})
+@item Set Model Context Size (@kbd{C-c C $})
 Manually configure the context size for a specific model.
 
-@item Toggle Context Display (@kbd{C-c c %})
+@item Toggle Context Display (@kbd{C-c C %})
 Show or hide the context percentage in the status bar.
 @end table
 
@@ -1299,11 +1303,11 @@ Ollama Buddy estimates token counts using a heuristic approach:
 @subsubsection Preemptive Checking
 @enumerate
 @item Paste your content
-@item Use @kbd{C-c c i} to check context usage
+@item Use @kbd{C-c C i} to check context usage
 @item If too high:
   @itemize @bullet
   @item Trim your current prompt
-  @item Edit conversation history (@kbd{C-c h e})
+  @item Edit conversation history (@kbd{C-c H e})
   @item Switch to a larger context model
   @item Adjust system prompt length
   @item Remove or reduce file attachments
@@ -1322,7 +1326,7 @@ This keeps only the last 5 message pairs, reducing context usage.
 
 The @code{num_ctx} parameter allows you to set a specific context size:
 @enumerate
-@item Access the parameter menu with @kbd{C-c P}
+@item Access the parameter menu with @kbd{C-c G}
 @item Select @code{num_ctx}
 @item Enter your desired context size
 @item Ollama Buddy will respect this limit
@@ -1368,7 +1372,7 @@ Ollama Buddy includes predefined context sizes for popular models. You can custo
 @item Model responses are truncated
 @itemize @bullet
 @item Increase the @code{num_ctx} parameter
-@item Reduce history length with @kbd{C-c h m}
+@item Reduce history length with @kbd{C-c H m}
 @item Clear some conversation history
 @item Remove large file attachments
 @end itemize
@@ -1377,7 +1381,7 @@ Ollama Buddy includes predefined context sizes for popular models. You can custo
 @itemize @bullet
 @item Remember that token estimation is approximate
 @item Different models may tokenize text differently
-@item Use @kbd{C-c c i} to see detailed breakdowns
+@item Use @kbd{C-c C i} to see detailed breakdowns
 @end itemize
 @end table
 
@@ -1426,13 +1430,13 @@ You can customize supported file types by modifying @code{ollama-buddy-supported
 To attach a single file:
 
 @enumerate
-@item Press @code{C-c c a} to open the attachment menu
+@item Press @code{C-c C a} to open the attachment menu
 @item Press @code{j} for "Attach file"
 @item Select the file from the file browser
 @item The file will be attached and its contents included in future prompts
 @end enumerate
 
-Alternatively, you can use @code{C-c C-a} directly.
+Alternatively, choose @code{j} in the attachment menu to attach a file directly.
 
 @subsection Dired Integration
 
@@ -1469,7 +1473,7 @@ To remove a specific file:
 @example
 M-x ollama-buddy-detach-file
 @end example
-or press @code{C-c c a d}.
+or press @code{C-c C a d}.
 
 You'll be prompted to select which file to detach from the list of currently attached files.
 
@@ -1479,7 +1483,7 @@ To remove all attached files at once:
 @example
 M-x ollama-buddy-clear-attachments
 @end example
-or press @code{C-c c 0}.
+or press @code{C-c C 0}.
 
 @section File Size Limits
 
@@ -1515,8 +1519,8 @@ When files are attached:
 File attachments are preserved across sessions:
 
 @itemize @bullet
-@item Saving a session (@code{C-c h S}) includes all attached files
-@item Loading a session (@code{C-c h f}) restores attachments
+@item Saving a session (@code{C-c H S}) includes all attached files
+@item Loading a session (@code{C-c H f}) restores attachments
 @item Session files store both file paths and content
 @item Attachment metadata is preserved (size, type, attachment time)
 @end itemize
@@ -1526,7 +1530,7 @@ File attachments are preserved across sessions:
 @subsection Code Review Workflow
 
 @enumerate
-@item Attach source files using @code{C-c C-a}
+@item Attach source files using the Context sub-menu (@code{C-c C a})
 @item Set a system prompt for code review: "You are an expert code reviewer"
 @item Ask questions about the code: "What potential issues do you see in this code?"
 @item The AI can reference all attached files in its analysis
@@ -1556,7 +1560,7 @@ File attachments impact context usage:
 @itemize @bullet
 @item Each attached file counts toward the total token limit
 @item Large files can quickly fill available context
-@item Monitor context usage with @code{C-c c i} when using attachments
+@item Monitor context usage with @code{C-c C i} when using attachments
 @item Consider detaching unnecessary files to free up context
 @end itemize
 
@@ -1582,7 +1586,7 @@ File attachments impact context usage:
 
 @item Context errors with attachments
 @itemize @bullet
-@item Remove some attachments with @code{C-c c a d}
+@item Remove some attachments with @code{C-c C a d}
 @item Switch to a model with larger context
 @item Reduce conversation history length
 @end itemize
@@ -1703,21 +1707,21 @@ When you send the prompt, Ollama Buddy will:
 @subsection Manual Search Commands
 
 @table @kbd
-@item C-c c w s
+@item C-c C w s
 Search and display results in a buffer (@code{ollama-buddy-web-search})
 
-@item C-c c w j
+@item C-c C w j
 Search and attach results to conversation context (@code{ollama-buddy-web-search-attach})
 @end table
 
 @subsection Transient Menu
 
-Access the dashboard via @code{?} or @code{C-c O}.  It is organized as a
+Access the dashboard via @code{C-c O}.  It is organized as a
 compact launcher rather than a list of every command.  From here you can
 access:
 
 @itemize @bullet
-@item @strong{Chat}: Open chat, jump to the prompt, rewind, exit, and launch an external agent.
+@item @strong{Chat}: Open chat, send the prompt, cancel, rewind, and launch an external agent.
 @item @strong{Model}: Switch, manage, pull, inspect, and benchmark models; choose thinking levels.
 @item @strong{Prompts}: System prompts, user prompts, roles, dynamic roles, and response tone.
 @item @strong{Context}: Attachments, RAG, web search, project context, and context display settings.
@@ -1731,15 +1735,18 @@ access:
 Each sub-menu can also be opened directly from the chat buffer:
 
 @itemize @bullet
-@item @code{C-c m} --- Model
-@item @code{C-c p} --- Prompts
-@item @code{C-c c} --- Context
-@item @code{C-c h} --- History & sessions
-@item @code{C-c t} --- Tools
-@item @code{C-c P} --- Parameters
-@item @code{C-c s} --- Settings
+@item @code{C-c m} (or @code{C-c M}) --- Model
+@item @code{C-c P} --- Prompts
+@item @code{C-c C} --- Context
+@item @code{C-c H} --- History & sessions
+@item @code{C-c T} --- Tools
+@item @code{C-c G} --- Parameters
+@item @code{C-c S} --- Settings
 @item @code{C-c A} --- Authentication
 @end itemize
+
+Parameters can also be opened from the dashboard with @code{G}, or from
+the Settings sub-menu with @code{P}.
 
 The previous, larger chat keymap remains available by setting
 @code{ollama-buddy-legacy-keybindings} to a non-nil value.
@@ -1779,7 +1786,7 @@ Web searches are treated as attachments:
 
 @itemize @bullet
 @item Status line shows @code{♁N} when N web searches are attached
-@item @code{C-c c 0} clears all attachments including web searches
+@item @code{C-c C 0} clears all attachments including web searches
 @item Web search context is automatically included in prompts to all LLM providers
 @end itemize
 
@@ -1850,9 +1857,9 @@ To view all current parameters:
 @example
 M-x ollama-buddy-params-display
 @end example
-or press @code{D} in the parameter transient menu (@kbd{C-c P}).
+or press @code{D} in the parameter transient menu (@kbd{C-c G}).
 
-You can also press @kbd{C-c P l} in the chat buffer to open the display
+You can also press @kbd{C-c G l} in the chat buffer to open the display
 directly.
 
 The display shows each parameter as a foldable org heading.  Modified
@@ -1866,7 +1873,7 @@ changes, or @kbd{0} to reset all parameters to defaults.
 To edit parameters:
 
 @enumerate
-@item Press @code{C-c P} to open the parameter menu
+@item Press @code{C-c G} to open the parameter menu
 @item Select the parameter you want to modify
 @item Enter the new value
 @end enumerate
@@ -1888,7 +1895,7 @@ Higher temperature, lower penalties for more creative responses
 Lower temperature, higher penalties for more deterministic responses
 @end table
 
-To apply a profile, press @code{C-c P} to open the parameter menu and
+To apply a profile, press @code{C-c G} to open the parameter menu and
 select one of the profile keys (@kbd{d} Default, @kbd{a} Creative,
 @kbd{e} Precise).
 
@@ -1908,7 +1915,7 @@ To reset all parameters to default values:
 @example
 M-x ollama-buddy-params-reset
 @end example
-or press @code{0} in the parameter transient menu (@kbd{C-c P}).
+or press @code{0} in the parameter transient menu (@kbd{C-c G}).
 
 @section Displaying Parameters in Header
 
@@ -1916,7 +1923,7 @@ To toggle whether modified parameters are shown in the header:
 @example
 M-x ollama-buddy-toggle-params-in-header
 @end example
-or press @code{F} in the parameter transient menu (@kbd{C-c P}).
+or press @code{F} in the parameter transient menu (@kbd{C-c G}).
 
 @node Session Management
 @chapter Session Management
@@ -1938,7 +1945,7 @@ To start a fresh session:
 @example
 M-x ollama-buddy-sessions-new
 @end example
-or press @code{C-c h N} in the chat buffer.
+or press @code{C-c H N} in the chat buffer.
 
 This clears the conversation history, file and web search attachments, RAG
 context, and resets tool calling and auto-execute to disabled.
@@ -1949,7 +1956,7 @@ To save the current session:
 @example
 M-x ollama-buddy-sessions-save
 @end example
-or press @code{C-c h S} in the chat buffer.
+or press @code{C-c H S} in the chat buffer.
 
 You'll be prompted to enter a name for the session.
 
@@ -1959,7 +1966,7 @@ To load a previously saved session:
 @example
 M-x ollama-buddy-sessions-load
 @end example
-or press @code{C-c h f} in the chat buffer.
+or press @code{C-c H f} in the chat buffer.
 
 You'll be presented with a list of saved sessions to choose from.  When the
 session is loaded, any @code{*** Think} headings are automatically folded and
@@ -1979,7 +1986,7 @@ To open the sessions directory in Dired for direct file management:
 @example
 M-x ollama-buddy-sessions-directory
 @end example
-or press @code{C-c h d} in the chat buffer.
+or press @code{C-c H d} in the chat buffer.
 
 From Dired, you can browse, rename, delete, or otherwise manage your session files using standard Emacs file operations.
 
@@ -2019,7 +2026,7 @@ Ollama Buddy automatically saves the chat buffer to a recovery file after each c
 
 This provides crash protection --- if Emacs exits unexpectedly, you can recover the conversation from the autosave file.
 
-The autosave file is automatically deleted when you perform a proper session save with @code{C-c h S}.
+The autosave file is automatically deleted when you perform a proper session save with @code{C-c H S}.
 
 @section Conversation History
 
@@ -2029,33 +2036,33 @@ To view the current conversation history:
 @example
 M-x ollama-buddy-history-edit
 @end example
-or press @code{C-c h e} in the chat buffer.
+or press @code{C-c H e} in the chat buffer.
 
 To clear the history:
 @example
 M-x ollama-buddy-clear-history
 @end example
-or press @code{C-c h x} in the chat buffer.
+or press @code{C-c H x} in the chat buffer.
 
 To toggle whether history is used in requests:
 @example
 M-x ollama-buddy-toggle-history
 @end example
-or press @code{C-c h t} in the chat buffer.
+or press @code{C-c H t} in the chat buffer.
 
 @section Rewinding a Conversation
 
 You can rewind a conversation to a previous prompt in several ways:
 
 @itemize @bullet
-@item @code{C-u C-u C-c C-c} --- when point is on a prompt heading, rewinds
+@item @code{C-c O u} (or @code{/rewind}) --- when point is on a prompt heading, rewinds
 directly to that prompt.  Otherwise falls back to @code{completing-read}.
 @item @code{/rewind} --- slash command that always presents @code{completing-read}.
 @item @code{C-c O} @result{} @code{u} --- transient menu ``Rewind'', always presents
 @code{completing-read}.
 @end itemize
 
-When using @code{C-u C-u C-c C-c} on a heading, you can navigate there with:
+When using @code{C-c O u} on a heading, you can navigate there with:
 
 @itemize @bullet
 @item Fold the buffer to show only prompt headings (@code{S-TAB} to cycle global visibility).
@@ -2090,7 +2097,7 @@ To access the system prompts menu:
 @example
 M-x ollama-buddy-transient-user-prompts-menu
 @end example
-or press @code{C-c p u} in the chat buffer.
+or press @code{C-c P u} in the chat buffer.
 
 This opens a transient menu with the following options:
 
@@ -2125,8 +2132,8 @@ Clear the system prompt setting
 To save a system prompt:
 
 @enumerate
-@item Set a system prompt by typing it and pressing @code{C-c p u s}
-@item Open the system prompts menu with @code{C-c p s}
+@item Set a system prompt by typing it and pressing @code{C-c P u s}
+@item Open the system prompts menu with @code{C-c P s}
 @item Press @code{S} to save the current system prompt
 @item Enter a category (from predefined options or create your own)
 @item Enter a descriptive title for your prompt
@@ -2138,7 +2145,7 @@ To save a system prompt:
 To load a previously saved prompt:
 
 @enumerate
-@item Press @code{C-c p s} to open the system prompts menu
+@item Press @code{C-c P s} to open the system prompts menu
 @item Press @code{j} to set as system prompt
 @item Select a prompt from the completion interface
 @item The prompt will be loaded and set as your current system prompt
@@ -2154,7 +2161,7 @@ To view your entire prompt collection:
 @example
 M-x ollama-buddy-user-prompts-list
 @end example
-or press @code{C-c p u l}.
+or press @code{C-c P u l}.
 
 @section Unified Skills
 
@@ -2194,7 +2201,7 @@ To edit an existing prompt:
 @example
 M-x ollama-buddy-user-prompts-edit
 @end example
-or press @code{C-c p u e}.
+or press @code{C-c P u e}.
 
 This opens the prompt file in an Org mode buffer where you can make changes and save.
 
@@ -2204,7 +2211,7 @@ To create a new prompt from scratch:
 @example
 M-x ollama-buddy-user-prompts-create-new
 @end example
-or press @code{C-c p u N}.
+or press @code{C-c P u N}.
 
 This opens a template with Org headers where you can enter your prompt content.
 
@@ -2214,7 +2221,7 @@ To delete a prompt:
 @example
 M-x ollama-buddy-user-prompts-delete
 @end example
-or press @code{C-c p u d}.
+or press @code{C-c P u d}.
 
 You'll be asked to confirm before the prompt is deleted.
 
@@ -2338,7 +2345,7 @@ Balance constructive criticism with acknowledgment of well-written code.
 @subsection Python Code Assistance
 
 @enumerate
-@item Load your "Python Expert" system prompt with @code{C-c p u l}
+@item Load your "Python Expert" system prompt with @code{C-c P u l}
 @item Ask coding questions or paste code for analysis
 @item The AI responds with Python-specific expertise
 @item Save the conversation as a session for future reference
@@ -2347,7 +2354,7 @@ Balance constructive criticism with acknowledgment of well-written code.
 @subsection Technical Writing Help
 
 @enumerate
-@item Create a new system prompt for technical writing (@code{C-c p u N})
+@item Create a new system prompt for technical writing (@code{C-c P u N})
 @item Define the AI's role as a technical writing assistant
 @item Save the prompt in the "writing" category
 @item Load this prompt whenever you need help with documentation
@@ -2610,7 +2617,7 @@ To switch between roles:
 @example
 M-x ollama-buddy-roles-switch-role
 @end example
-or use the Prompts menu (@kbd{C-c p R}).
+or use the Prompts menu (@kbd{C-c P R}).
 
 You'll be presented with a list of available roles to choose from.
 
@@ -2633,7 +2640,7 @@ To open this directory:
 @example
 M-x ollama-buddy-roles-open-directory
 @end example
-or press @code{C-c p R D} in the chat buffer.
+or press @code{C-c P R D} in the chat buffer.
 
 @section Advanced Role Customization
 
@@ -2788,7 +2795,7 @@ A complete example of a writing-focused role:
 @item Group related commands: Create roles around specific workflows or tasks
 @item Match models to tasks: Use lightweight models for simple tasks and more powerful models for complex ones
 @item Customize system prompts: Craft specific system prompts to guide the model for each command
-@item Use the roles directory: Press @code{C-c p R D} to quickly access and manage your role files
+@item Use the roles directory: Press @code{C-c P R D} to quickly access and manage your role files
 @item Create specialized roles: Consider roles for programming, writing, translation, or domain-specific knowledge
 @end enumerate
 
@@ -2946,7 +2953,7 @@ All remote models appear in the model selection list with their provider prefix:
 @example
 M-x ollama-buddy--swap-model
 @end example
-or press @code{C-c m m}.
+or press @code{C-c M m}.
 
 Models will appear like: @code{a:gpt-4}, @code{c:claude-3-opus}, @code{g:gemini-pro}, etc.
 
@@ -3107,8 +3114,8 @@ Cloud models have a @code{-cloud} suffix in their names.
 
 To select a cloud model:
 @itemize @bullet
-@item Use @code{C-c m m} and search for the cloud model name (marked with @code{☁})
-@item Select from the @code{☁ Cloud Models} section in Model Management (@code{C-c m M})
+@item Use @code{C-c M m} and search for the cloud model name (marked with @code{☁})
+@item Select from the @code{☁ Cloud Models} section in Model Management (@code{C-c M M})
 @end itemize
 
 Cloud models are displayed with a @code{u:} prefix (e.g.@: @code{u:deepseek-v3.1:671b-cloud})
@@ -3147,7 +3154,7 @@ When using a cloud model, the header line displays a @code{☁} symbol to indica
 
 @section Cloud Usage Stats
 
-The Model Management page (@code{C-c m M}) displays your Ollama cloud usage
+The Model Management page (@code{C-c M M}) displays your Ollama cloud usage
 (session and weekly percentages) as pie charts in the Cloud Models section
 (falling back to text bars in terminal Emacs).  The header line also shows
 compact pie chart indicators (e.g.@: session and weekly) when a cloud model
@@ -3200,7 +3207,7 @@ the Go API for routing and prompt caching) and an identifying
 @subsection OpenCode Go Usage Stats
 
 If @code{ollama-buddy-opencode} is loaded, the Model Management page
-(@code{C-c m M}) can also display your Go subscription usage.  To enable
+(@code{C-c M M}) can also display your Go subscription usage.  To enable
 this, you must set your unique workspace URL and your session cookie:
 
 @enumerate
@@ -3262,7 +3269,7 @@ Type @code{/launch} in the chat prompt area.  You will be prompted to select
 a model, then a frontend (if more than one is configured).
 
 @item Model Management
-Each model in the @code{C-c m M} Model Management buffer has a @code{Launch}
+Each model in the @code{C-c M M} Model Management buffer has a @code{Launch}
 button (when frontends are detected on PATH).
 
 @item Interactive (from chat)
@@ -3497,7 +3504,7 @@ Or @code{/annotate-cancel}.  Stops an in-flight batch, removes the
 post-response hook, and clears the queue.
 
 @item M-x ollama-buddy-annotate-apply-last-response
-Or @kbd{C-c c n} in the chat buffer, or @code{/annotate}.  Applies
+Or @kbd{C-c C n} in the chat buffer, or @code{/annotate}.  Applies
 the JSON from the last response in the chat buffer to the
 annotation database for a file you pick.  Used both manually and
 internally by the batch loop.
@@ -3529,7 +3536,7 @@ Structured output guarantees the model returns exactly this shape,
 which makes unattended batching reliable.
 
 You can inspect the active schema at any time with
-@kbd{C-c p i} (@code{ollama-buddy-show-system-prompt-info}) --
+@kbd{C-c P i} (@code{ollama-buddy-show-system-prompt-info}) --
 the system-prompt buffer now shows the loaded @code{#+FORMAT:}
 schema alongside the prompt content when structured output is
 armed.
@@ -3598,7 +3605,7 @@ To toggle the global system prompt on or off:
 @example
 M-x ollama-buddy-toggle-global-system-prompt
 @end example
-or press @code{C-c p <} in the chat buffer. Also available from the Prompts sub-menu.
+or press @code{C-c P <} in the chat buffer. Also available from the Prompts sub-menu.
 
 @section How It Works
 
@@ -3626,7 +3633,7 @@ To select a tone:
 @example
 M-x ollama-buddy-set-tone
 @end example
-or press @code{C-c p ~} in the chat buffer. Also available from the Prompts sub-menu.
+or press @code{C-c P ~} in the chat buffer. Also available from the Prompts sub-menu.
 
 @section Built-in Tones
 
@@ -3722,7 +3729,7 @@ automatically detects the project root.  The welcome screen will display
 the project root and the number of indexed files.
 
 @section Project Commands
-The Project sub-menu (@kbd{C-c c p}) provides the following commands:
+The Project sub-menu (@kbd{C-c C p}) provides the following commands:
 
 @table @asis
 @item Attach File (@kbd{p})
@@ -3816,7 +3823,7 @@ error, the original text is restored and the error is reported.
 
 @section Enabling In-Buffer Replace
 
-Toggle via the Tools menu (@kbd{C-c t i}) or:
+Toggle via the Tools menu (@kbd{C-c T i}) or:
 
 @example
 M-x ollama-buddy-toggle-in-buffer-replace
@@ -3828,7 +3835,7 @@ The custom role menu footer shows a live @samp{In-Buffer Replace [ON] / [OFF]} t
 @section Basic Workflow
 
 @enumerate
-@item Toggle in-buffer replace on (@kbd{C-c t i}).
+@item Toggle in-buffer replace on (@kbd{C-c T i}).
 @item In any source buffer, select a region of text (e.g.@: a function body, a paragraph).
 @item Invoke a role command (e.g.@: Refactor from the Developer role).
 @item A dimmed @samp{[Rewriting...]} placeholder replaces the selection while connecting.
@@ -4145,7 +4152,7 @@ The tool function receives an alist of arguments parsed from the model's JSON re
 @section Interactive Commands
 
 @table @code
-@item ollama-buddy-tools-toggle (@kbd{C-c t t})
+@item ollama-buddy-tools-toggle (@kbd{C-c T t})
 Toggle tool calling on or off. When toggled, the header line updates to show/hide the @code{⚒} indicator.
 
 @item ollama-buddy-tools-toggle-safe-mode
@@ -4157,7 +4164,7 @@ enabled, no confirmation is asked for any tool (including unsafe ones like
 @code{execute_shell}), large-result warnings are suppressed, and safe-mode is
 overridden.  The header line turns red and shows @code{☠}.
 
-@item ollama-buddy-tools-info (@kbd{C-c t l})
+@item ollama-buddy-tools-info (@kbd{C-c T l})
 Display information about all registered tools in a dedicated org-mode buffer, showing status table, safe mode settings, and each tool's description with parameters.
 
 @item ollama-buddy-tools-clear
@@ -4167,7 +4174,7 @@ Remove all registered tools.
 Re-initialize built-in tools.
 @end table
 
-These commands are also available from the Tools menu (@kbd{C-c t}):
+These commands are also available from the Tools menu (@kbd{C-c T}):
 @itemize @bullet
 @item @kbd{SPC} - Toggle Tools
 @item @kbd{E} - Auto-Execute
@@ -4181,7 +4188,7 @@ The @code{⚒} (hammer and wrench) indicator appears in two places with differen
 
 @table @asis
 @item Header line
-Shows @code{⚒} when tool calling is currently @emph{enabled} (toggled on with @kbd{C-c t t}). This indicates that tool calls will be sent to the model.
+Shows @code{⚒} when tool calling is currently @emph{enabled} (toggled on with @kbd{C-c T t}). This indicates that tool calls will be sent to the model.
 
 @item Prompt line
 Shows @code{⚒} when the current model @emph{supports} tool calling. This appears regardless of whether tools are enabled, helping you identify which models can use tools.
@@ -4190,13 +4197,13 @@ Shows @code{⚒} when the current model @emph{supports} tool calling. This appea
 For example, with a tool-capable model like @code{qwen3:8b}:
 @itemize @bullet
 @item The prompt always shows: @code{* *qwen3:8b* ⚒ >> PROMPT:}
-@item The header line shows @code{⚒} only when you've enabled tools with @kbd{C-c t t}
+@item The header line shows @code{⚒} only when you've enabled tools with @kbd{C-c T t}
 @end itemize
 
 Additional places showing tool capability:
 @itemize @bullet
-@item The @code{C-c m m} completing-read model selector (alongside @code{⊙} for vision models)
-@item The model management buffer (@code{C-c m M}) next to model names
+@item The @code{C-c M m} completing-read model selector (alongside @code{⊙} for vision models)
+@item The model management buffer (@code{C-c M M}) next to model names
 @end itemize
 
 The list of tool-capable models is configured via @code{ollama-buddy-tools-models}. Cloud model variants (e.g.@: @code{u:qwen3-coder:480b-cloud}) are automatically matched against their base names.
@@ -4221,7 +4228,7 @@ automatically.
 Type @code{/plan} in the prompt area to activate plan mode.
 
 @item
-Describe your task and send (@code{C-c C-c}).  The LLM generates a plan:
+Describe your task and send (@code{C-c O s}).  The LLM generates a plan:
 
 @example
 ** TODO Step 1: Create user model
@@ -4341,7 +4348,7 @@ ollama pull nomic-embed-text
 @end example
 
 Other Ollama embedding models include @code{mxbai-embed-large} and
-@code{all-minilm}.  You can pull these from Model Management (@kbd{C-c m M})
+@code{all-minilm}.  You can pull these from Model Management (@kbd{C-c M M})
 under the ``Embedding (RAG)'' category.
 
 Alternatively, you can point RAG at any OpenAI-compatible embedding server
@@ -4353,7 +4360,7 @@ model is needed.
 
 @enumerate
 @item Pull an embedding model: @code{ollama pull nomic-embed-text}
-@item Open the RAG menu: @kbd{C-c c r}
+@item Open the RAG menu: @kbd{C-c C r}
 @item Index a directory: select @kbd{i} and choose a directory
 @item Wait for indexing to complete (progress shown in status line); press @kbd{c} to pause if needed, @kbd{r} to resume later
 @item Search your index: select @kbd{s} and enter a query
@@ -4472,7 +4479,7 @@ brew install poppler
 
 @section Interactive Commands
 
-These commands are available from the RAG sub-menu (@kbd{C-c c r}):
+These commands are available from the RAG sub-menu (@kbd{C-c C r}):
 
 @table @code
 @item ollama-buddy-rag-index-or-update-directory (@kbd{i})
@@ -4612,10 +4619,10 @@ Suppose you have the text of ``Twenty Thousand Leagues Under the Sea'' in
 
 @example
 ;; 1. Index the book
-C-c c r i  ->  ~/books/
+C-c C r i  ->  ~/books/
 
 ;; 2a. Attach via transient menu
-C-c c r a  ->  "giant squid attack"
+C-c C r a  ->  "giant squid attack"
 
 ;; 2b. Or use inline syntax -- no separate step needed
 "Describe the @@rag(giant squid encounter) in detail, referencing the text."
@@ -4656,7 +4663,7 @@ To view aggregate token usage statistics:
 @example
 M-x ollama-buddy-display-token-stats
 @end example
-or press @code{C-c s #} in the chat buffer.
+or press @code{C-c S #} in the chat buffer.
 
 This displays a combined view with token usage graphs by model, average token rates, and recent interactions.
 
@@ -4686,7 +4693,7 @@ For advanced troubleshooting, you can enable debug mode:
 @example
 M-x ollama-buddy-toggle-debug-mode
 @end example
-or press @code{C-c s d} in the chat buffer.
+or press @code{C-c S d} in the chat buffer.
 
 This shows raw JSON messages in a debug buffer.
 
@@ -4696,11 +4703,11 @@ To manually edit conversation history:
 @example
 M-x ollama-buddy-history-edit
 @end example
-or press @code{C-c h e} in the chat buffer.
+or press @code{C-c H e} in the chat buffer.
 
 This opens an editable buffer with the conversation history. You can modify it and press @code{C-c C-c} to save or @code{C-c C-k} to cancel.
 
-To edit history for a specific model, use @code{C-c h e}.
+To edit history for a specific model, use @code{C-c H e}.
 
 @section Advanced System Prompt Management
 
@@ -4710,7 +4717,7 @@ For more control over system prompts:
 @example
 (ollama-buddy-set-system-prompt)
 @end example
-Enter your system prompt, then choose ``Set with Current Prompt'' from the Prompts menu (@code{C-c p u s}).
+Enter your system prompt, then choose ``Set with Current Prompt'' from the Prompts menu (@code{C-c P u s}).
 
 @section Using Direct API Access
 
@@ -4944,7 +4951,7 @@ For local Ollama models, no internet connection is required after pulling them. 
 Cloud models require authentication:
 @enumerate
 @item Run @code{M-x ollama-buddy-cloud-signin} to sign in
-@item Select cloud models with @code{C-c m m} (they appear marked with @code{☁})
+@item Select cloud models with @code{C-c M m} (they appear marked with @code{☁})
 @item The @code{☁} symbol in the header indicates cloud model usage
 @end enumerate
 
@@ -4970,16 +4977,16 @@ Quantized models (e.g., Q4_K_M variants) require less RAM.
 @section Usage Questions
 
 @subsection How do I cancel a request that's taking too long?
-Press @code{C-c C-k} in the chat buffer or select "Kill Request" from the menu.
+Press @code{C-c O x} or select "Kill Request" from the menu.
 
 @subsection How can I save my conversations?
-Use @code{C-c h S} to save the current session, giving it a name. You can restore it later with @code{C-c h f}.
+Use @code{C-c H S} to save the current session, giving it a name. You can restore it later with @code{C-c H f}.
 
 @subsection Can I use multiple models in the same conversation?
-Yes, you can switch models at any time with @code{C-c m m}. Each model maintains its own conversation history.
+Yes, you can switch models at any time with @code{C-c M m}. Each model maintains its own conversation history.
 
 @subsection How do I clear the conversation history?
-Press @code{C-c h x} to clear history, or @code{C-c h N} to start a completely new session.
+Press @code{C-c H x} to clear history, or @code{C-c H N} to start a completely new session.
 
 @subsection How can I create a custom command?
 The easiest way is through the role creator: run @code{M-x ollama-buddy-role-creator-create-new-role} and follow the prompts to create commands with specific prompts, models, and parameters.
@@ -4988,9 +4995,9 @@ The easiest way is through the role creator: run @code{M-x ollama-buddy-role-cre
 Ollama Buddy provides several options:
 @itemize @bullet
 @item Enable context monitoring with @code{(setq ollama-buddy-show-context-percentage t)}
-@item Use @kbd{C-c c i} to check current context usage
-@item Limit history length with @kbd{C-c h m}
-@item Set model-specific context sizes with @kbd{C-c c $}
+@item Use @kbd{C-c C i} to check current context usage
+@item Limit history length with @kbd{C-c H m}
+@item Set model-specific context sizes with @kbd{C-c C $}
 @end itemize
 
 @subsection What happens when I exceed the context limit?
@@ -5116,7 +5123,7 @@ Yes, the user system prompts are stored as plain text .org files in your `ollama
 @table @asis
 @item Symptom: Chat buffer becomes unresponsive
 @itemize @bullet
-@item Cancel any running requests with @code{C-c C-k}
+@item Cancel any running requests with @code{C-c O x}
 @item Check if Emacs is using high CPU
 @item Try disabling token statistics display
 @item Close and reopen the chat buffer
@@ -5124,7 +5131,7 @@ Yes, the user system prompts are stored as plain text .org files in your `ollama
 
 @item Symptom: Markdown conversion issues
 @itemize @bullet
-@item Toggle markdown conversion off with @code{C-c s m}
+@item Toggle markdown conversion off with @code{C-c S m}
 @item Check if the response contains complex formatting
 @item Try editing the history to fix formatting issues
 @end itemize

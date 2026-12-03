@@ -143,7 +143,10 @@
 
    ["Model"
     ("v" "Keep alive" ollama-buddy-set-keepalive)
-    ("b" "Benchmark models" ollama-buddy-benchmark-models)]])
+    ("b" "Benchmark models" ollama-buddy-benchmark-models)]
+
+   ["Parameters"
+    ("P" "All parameters" ollama-buddy-transient-parameter-menu)]])
 
 (transient-define-prefix ollama-buddy-transient-model-menu ()
   "Model selection, inspection, and thinking controls."
@@ -288,18 +291,20 @@
                  "on" "off")))
    ["Chat"
     ("o" "Open chat" ollama-buddy--open-chat)
+    ("s" "Send prompt" ollama-buddy--send-prompt)
+    ("x" "Cancel request" ollama-buddy--cancel-request)
     ("u" "Rewind" (lambda () (interactive) (ollama-buddy-rewind t)))
     ("l" "Launch agent" ollama-buddy-launch-external
      :if (lambda () (ollama-buddy--detect-available-agents)))]
 
    ["Menus"
-    ("m" "Model" ollama-buddy-transient-model-menu)
-    ("p" "Prompts" ollama-buddy-transient-prompts-menu)
-    ("c" "Context" ollama-buddy-transient-context-menu)
-    ("h" "History & sessions" ollama-buddy-transient-history-menu)
-    ("t" "Tools" ollama-buddy-transient-tools-menu)
-    ("P" "Parameters" ollama-buddy-transient-parameter-menu)
-    ("s" "Settings" ollama-buddy-transient-settings-menu)
+    ("M" "Model" ollama-buddy-transient-model-menu)
+    ("P" "Prompts" ollama-buddy-transient-prompts-menu)
+    ("C" "Context" ollama-buddy-transient-context-menu)
+    ("H" "History & sessions" ollama-buddy-transient-history-menu)
+    ("T" "Tools" ollama-buddy-transient-tools-menu)
+    ("G" "Parameters" ollama-buddy-transient-parameter-menu)
+    ("S" "Settings" ollama-buddy-transient-settings-menu)
     ("A" "Authentication" ollama-buddy-transient-auth-menu)]
 
    ["Help"

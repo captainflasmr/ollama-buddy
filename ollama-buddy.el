@@ -47,14 +47,21 @@
 ;;   C-c C-c / C-c RET  Send prompt
 ;;   C-c C-k            Cancel request
 ;;   ?  / C-c O         Open the dashboard
-;;   C-c m              Model menu
-;;   C-c p              Prompts menu
-;;   C-c c              Context menu
-;;   C-c h              History and sessions menu
-;;   C-c t              Tools menu
-;;   C-c P              Parameters menu
-;;   C-c s              Settings menu
+;;   C-c M              Model menu
+;;   C-c m              Model menu (favourite alias)
+;;   C-c P              Prompts menu
+;;   C-c C              Context menu
+;;   C-c H              History and sessions menu
+;;   C-c T              Tools menu
+;;   C-c G              Parameters menu
+;;   C-c S              Settings menu
 ;;   C-c A              Authentication menu
+;;   M-p / M-n          Previous/next prompt history
+;;   M-r                Search prompt history
+;;
+;; Send, cancel, dashboard, and prompt-history search intentionally
+;; keep their familiar keys even though some overlap Org mode.  The
+;; remaining direct bindings use Org-free sequences.
 ;;
 ;; Set `ollama-buddy-legacy-keybindings' to t to restore the previous
 ;; chat keymap.
@@ -850,12 +857,11 @@ second go to column 0."
      (prompt-pos
       (goto-char prompt-pos))
 
-     ;; Otherwise fallback to regular C-a behavior
-     ;; Use beginning-of-visual-line so that on a folded org heading
-     ;; (e.g. *** Think...) we land at the heading start, not at the
-     ;; start of a hidden line inside the fold.
+     ;; Otherwise fallback to the major mode's own C-a behaviour.
      (t
-      (beginning-of-visual-line)))))
+      (if (derived-mode-p 'org-mode)
+          (org-beginning-of-line)
+        (beginning-of-visual-line))))))
 
 (defcustom ollama-buddy-at-commands
   '(("search" "@search(%s)" "Search the web and attach results")
@@ -945,7 +951,7 @@ Everything from the selected prompt onward is removed, the
 conversation history is truncated, and the prompt text is
 pre-filled so you can edit and resend.
 
-Typically invoked via `C-u C-u C-c C-c'."
+Typically invoked via the dashboard (=C-c O u=) or =/rewind=."
   (interactive "P")
   (with-current-buffer (get-buffer-create ollama-buddy--chat-buffer)
     (let ((prompt-text nil)
@@ -2746,7 +2752,7 @@ are present, otherwise downloads from GitHub."
             ;; The intro already warns when Ollama is unreachable; only add
             ;; a hint when the server is up but no models are installed.
             (when (ollama-buddy--check-status)
-              (insert "\n\n*No models installed* - pull one with =C-c m l=.")))))
+              (insert "\n\n*No models installed* - pull one with =C-c M l=.")))))
       ;; Auto-load project summary if available (before prompt area setup)
       (when (featurep 'ollama-buddy-project)
         (ollama-buddy-project-auto-load-summary))
@@ -5133,6 +5139,17 @@ Modifies the variable in place."
           ;; Send with system prompt support
           (ollama-buddy--send-backend prompt-text model)))))))
 
+(defun ollama-buddy-send-continue ()
+  "Send \"continue\" to the current model without typing it."
+  (interactive)
+  (let ((model (or ollama-buddy--current-model
+                   ollama-buddy-default-model
+                   "Default:latest")))
+    (if (and ollama-buddy-airplane-mode
+             (ollama-buddy--internet-model-p model))
+        (message "✈ Airplane mode: %s requires internet" model)
+      (ollama-buddy--send-backend "continue" model))))
+
 (defun ollama-buddy--cancel-request ()
   "Cancel the current request and clean up resources."
   (interactive)
@@ -6183,7 +6200,6 @@ chat buffer immediately."
     ("C-c C-k" . ollama-buddy--cancel-request)
     ("?" . ollama-buddy-transient-menu)
     ("C-c O" . ollama-buddy-transient-menu)
-    ("C-c C-a" . ollama-buddy-attach-file)
     ("M-p" . ollama-buddy-previous-history)
     ("M-n" . ollama-buddy-next-history)
     ("M-r" . ollama-buddy-history-search))
@@ -6191,17 +6207,20 @@ chat buffer immediately."
 
 (defconst ollama-buddy--modern-submenu-bindings
   '(("C-c m" . ollama-buddy-transient-model-menu)
-    ("C-c p" . ollama-buddy-transient-prompts-menu)
-    ("C-c c" . ollama-buddy-transient-context-menu)
-    ("C-c h" . ollama-buddy-transient-history-menu)
-    ("C-c t" . ollama-buddy-transient-tools-menu)
-    ("C-c P" . ollama-buddy-transient-parameter-menu)
-    ("C-c s" . ollama-buddy-transient-settings-menu)
+    ("C-c M" . ollama-buddy-transient-model-menu)
+    ("C-c P" . ollama-buddy-transient-prompts-menu)
+    ("C-c C" . ollama-buddy-transient-context-menu)
+    ("C-c H" . ollama-buddy-transient-history-menu)
+    ("C-c T" . ollama-buddy-transient-tools-menu)
+    ("C-c G" . ollama-buddy-transient-parameter-menu)
+    ("C-c S" . ollama-buddy-transient-settings-menu)
     ("C-c A" . ollama-buddy-transient-auth-menu))
   "Direct submenu bindings in the modern chat keymap.")
 
 (defconst ollama-buddy--legacy-chat-bindings
-  '(;; Transient and model management
+  '(;; Legacy-only chat actions (the shared core restores send/cancel/dashboard)
+    ("C-c C-a" . ollama-buddy-attach-file)
+    ;; Transient and model management
     ("C-c M" . ollama-buddy-manage-models)
     ("C-c ?" . ollama-buddy-open-info)
     ("C-c C-u" . ollama-buddy-unload-all-models)

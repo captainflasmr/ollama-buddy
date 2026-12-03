@@ -2402,7 +2402,7 @@ SIZE is the pixel width (default 80).  Returns nil in terminal Emacs."
       (propertize " " 'display (svg-image svg :ascent 'center :scale 1.0)))))
 
 (defconst ollama-buddy--welcome-menu-hint
-  "Press *?* for the dashboard - commands are grouped into sub-menus."
+  "Press *C-c O* for the dashboard - commands are grouped into sub-menus."
   "Hint pointing users at the transient dashboard on the welcome screen.")
 
 (defun ollama-buddy--provider-summary-entry (entry)
@@ -2532,7 +2532,7 @@ Called after async model fetches complete so counts are accurate."
                      (and (boundp 'ollama-buddy-user-prompts-directory)
                           (not (file-directory-p
                                 (symbol-value 'ollama-buddy-user-prompts-directory)))))
-             "\n\nPresets/prompts not installed. Use *?* → *I* to install extras for the full experience."))))
+             "\n\nPresets/prompts not installed. Use *C-c O* → *I* to install extras for the full experience."))))
     (add-face-text-property 0 (length message-text) '(:inherit bold) nil message-text)
     message-text))
 

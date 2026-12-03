@@ -14,11 +14,11 @@ Chat keybinding rationalisation and transient sub-menus.
 
 *** Features
 
-- *Slim chat keymap* -- The chat buffer now binds only high-frequency actions directly: send (=C-c C-c= / =C-c RET=), cancel (=C-c C-k=), the dashboard (=?= / =C-c O=), prompt history (=M-p= / =M-n= / =M-r=), file attach (=C-c C-a=), and one key per sub-menu.  All other commands are available from the transient menus.
+- *Rationalised chat keymap* -- The chat buffer keeps the familiar send (=C-c C-c= / =C-c RET=), cancel (=C-c C-k=), and dashboard (=?= / =C-c O=) keys.  The Model menu keeps the familiar =C-c m= shortcut (with =C-c M= as an alias), and the remaining direct sub-menu keys use Org-free uppercase sequences.  Other old lowercase =C-c <letter>= bindings were removed.  Prompt history remains on =M-p= / =M-n=, and =M-r= searches prompt history directly (an intentional override of Org's =move-to-window-line-top-bottom=).  Rewind and attach live in the dashboard and sub-menus.  The standalone continue helper remains available as =M-x ollama-buddy-send-continue=.
 
-- *Transient dashboard* -- The main transient menu is now a dashboard.  Its keys open dedicated Model, Prompts, Context, History & Sessions, Tools, Parameters, Settings, and Authentication sub-menus instead of listing every command in a single 4x2 grid.  The dashboard header displays the current model, streaming state, and tool state.
+- *Transient dashboard* -- The main transient menu is now a dashboard.  Its keys open dedicated Model, Prompts, Context, History & Sessions, Tools, Parameters, Settings, and Authentication sub-menus instead of listing every command in a single 4x2 grid.  The dashboard header displays the current model, streaming state, and tool state, and its Chat group provides Send (=s=), Cancel (=x=), Rewind (=u=), and Launch (=l=).
 
-- *Direct sub-menu access* -- Each sub-menu has a direct chat-buffer binding: =C-c m= Model, =C-c p= Prompts, =C-c c= Context, =C-c h= History & sessions, =C-c t= Tools, =C-c P= Parameters, =C-c s= Settings, and =C-c A= Authentication.
+- *Direct sub-menu access* -- Each domain has a direct, Org-safe chat-buffer binding: =C-c m= / =C-c M= Model, =C-c P= Prompts, =C-c C= Context, =C-c H= History & sessions, =C-c T= Tools, =C-c G= Parameters, =C-c S= Settings, and =C-c A= Authentication.  The dashboard uses the same uppercase letters, and Parameters can also be reached from the Settings sub-menu with =P=.
 
 - *Legacy keymap option* -- Set =ollama-buddy-legacy-keybindings= to non-nil before opening the chat buffer (or customize it) to restore the previous chat keymap.
 
@@ -26,11 +26,11 @@ Chat keybinding rationalisation and transient sub-menus.
 
 *** Breaking Changes
 
-- *Direct chat keybindings moved into sub-menus* -- The previous ~50 =C-c= chat bindings have been reorganised.  Frequently used commands remain in the sub-menus and the dashboard, and the legacy map restores all old bindings.  In particular, =C-c m= now opens the Model menu, =C-c p= opens the Prompts menu, =C-c t= opens the Tools menu, and =C-c s= opens the Settings menu.
+- *Direct chat keybindings moved into sub-menus* -- The previous ~50 =C-c= chat bindings have been reorganised.  Send, cancel, and the dashboard keep their familiar keys; the remaining direct sub-menu keys use uppercase sequences, with =C-c m= kept as the Model shortcut and =C-c M= as its alias: =C-c M= Model, =C-c P= Prompts, =C-c C= Context, =C-c H= History, =C-c T= Tools, =C-c G= Parameters, =C-c S= Settings, and =C-c A= Authentication.  Rewind and attachment commands live in the dashboard and sub-menus; =M-r= retains its familiar prompt-search binding.  The legacy map restores all old bindings.
 
-- *Exit and help commands removed* -- The =K= Exit and =H= Help/menu-assistant dashboard entries have been removed.  Kill the chat buffer with =C-x k= when finished.  The =ollama-buddy-exit= command, the =/exit= and =/bye= slash commands, the legacy =C-c K= binding, the =ollama-buddy--menu-help-assistant= command, the =/help= slash command, and the legacy =C-c h= help binding have all been removed.  Use the Info manual (=?= then =i=) for help.
+- *Exit and help commands removed* -- The =K= Exit and =H= Help/menu-assistant dashboard entries have been removed.  Kill the chat buffer with =C-x k= when finished.  The =ollama-buddy-exit= command, the =/exit= and =/bye= slash commands, the legacy =C-c K= binding, the =ollama-buddy--menu-help-assistant= command, the =/help= slash command, and the legacy =C-c h= help binding have all been removed.  Use the Info manual (=C-c O= then =i=) for help.
 
-- *=C-c A= now opens the Authentication menu* -- The annotate-last-response command moved to the Context menu (=C-c c n=).  Previously =C-c A= was bound twice (Authentication and annotate), so the annotate binding silently shadowed the documented Authentication menu.
+- *=C-c A= now opens the Authentication menu* -- The annotate-last-response command moved to the Context menu (=C-c C n=).  Previously =C-c A= was bound twice (Authentication and annotate), so the annotate binding silently shadowed the documented Authentication menu.
 
 *** Bug Fixes
 

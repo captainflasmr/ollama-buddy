@@ -96,7 +96,7 @@ Submit queries, swap models, view token usage and statistics:
 
 | Version | Summary                                                                                                                                                                                                                   |
 |---------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| *7.8.0* | Chat keymap rationalised into a slim core plus direct submenu keys; transient dashboard split into Model, Prompts, Context, History & Sessions, Tools, Parameters, Settings, and Authentication submenus; `ollama-buddy-legacy-keybindings` restores the old map. |
+| *7.8.0* | Chat keymap rationalised - familiar send/cancel/dashboard keys retained; `C-c m` kept as the Model menu shortcut, other submenu keys use uppercase `C-c M/P/C/H/T/G/S/A` to avoid Org; dashboard adds rewind and Parameters; `ollama-buddy-legacy-keybindings` restores the old map. |
 | *7.7.0* | Named thinking levels and real =think: false= support; exact final-chunk token metrics; official cloud balance/usage report via API key; cloud structured-output guard; local-first Model Management ordering; refreshed Recommended Models and launch registry; removed cookie-based and OpenCode usage tracking. |
 | *7.6.2* | OpenCode Go requests send the required =x-opencode-session= header (stable UUID plus identifying User-Agent); model discovery clears its "Fetching ... models..." status; in-buffer rewrite supports provider-prefixed models (e.g. =n:=). |
 | *7.6.0* | Dynamic cloud model discovery - =ollama-buddy-cloud-models= auto-fetched from =ollama.com/api/tags=; =/sync= force-refresh; =?= opens transient.                                                                       |
@@ -423,10 +423,9 @@ Configure targets:
 
 * Key Bindings (Chat Buffer)
 
-The chat buffer keeps a small set of high-frequency bindings and relies
-on transient menus for everything else.  Press =?= (or =C-c O=) to open
-the dashboard, then choose a submenu.  Every submenu also has its own
-direct key, so it is never more than one keystroke away.
+The chat buffer keeps the familiar send, cancel, and dashboard keys even
+though they overlap Org mode.  Everything else uses Org-free bindings:
+direct sub-menu keys use uppercase =C-c= sequences, which Org leaves free.
 
 | Key            | Action                                                     |
 |----------------+------------------------------------------------------------|
@@ -434,23 +433,30 @@ direct key, so it is never more than one keystroke away.
 | C-c RET        | Send prompt (alternative)                                  |
 | C-c C-k        | Cancel request                                             |
 | ? / C-c O      | Open the Ollama Buddy dashboard                            |
-| C-c m          | Model menu (switch, manage, pull, info, thinking)          |
-| C-c p          | Prompts menu (system prompts, user prompts, roles, tone)   |
-| C-c c          | Context menu (attachments, RAG, web search, project)       |
-| C-c h          | History and sessions menu                                  |
-| C-c t          | Tools menu (tool calling, in-buffer replace, completion)   |
-| C-c P          | Parameters menu                                            |
-| C-c s          | Settings menu                                              |
+| C-c m / C-c M  | Model menu (switch, manage, pull, info, thinking)          |
+| C-c P          | Prompts menu (system prompts, user prompts, roles, tone)   |
+| C-c C          | Context menu (attachments, RAG, web search, project)       |
+| C-c H          | History and sessions menu                                  |
+| C-c T          | Tools menu (tool calling, in-buffer replace, completion)   |
+| C-c G          | Parameters menu                                            |
+| C-c S          | Settings menu                                              |
 | C-c A          | Authentication menu (Ollama Cloud, Copilot)                |
-| C-c C-a        | Attach file                                                |
 | M-p / M-n      | Previous/next prompt history                               |
 | M-r            | Search prompt history                                      |
-| C-c o          | Role-based transient menu                                  |
 | @              | Inline =@= command completion                              |
 | /              | Inline slash-command completion                            |
 
-Note that =C-c P= (capital P) opens Parameters, while =C-c p= opens
-Prompts.
+Send and cancel are also available in the dashboard:
+
+| Dashboard key  | Action                                                     |
+|----------------+------------------------------------------------------------|
+| s              | Send prompt                                                |
+| x              | Cancel request                                             |
+| M / P / C / H  | Model / Prompts / Context / History menus                  |
+| T / G / S / A  | Tools / Parameters / Settings / Authentication menus       |
+| i / I          | Info manual / Install extras                               |
+
+The global =C-c o= role-based menu is unchanged.
 
 The previous, larger chat keymap is still available.  Set
 =ollama-buddy-legacy-keybindings= to =t= before opening the chat buffer
@@ -480,7 +486,7 @@ The previous, larger chat keymap is still available.  Set
 | =/api/version=            | GET    | Get Ollama version                 | Yes       | Displayed on Model Management page             |
 | =HEAD /api/blobs/:digest= | HEAD   | Check if blob exists               | No        | Not needed for current functionality           |
 | =POST /api/blobs/:digest= | POST   | Push a blob                        | No        | Not needed for current functionality           |
-| Cancel requests           | Custom | Terminate ongoing request          | Yes       | =C-c C-k= in chat buffer                       |
+| Cancel requests           | Custom | Terminate ongoing request          | Yes       | =C-c O x= in chat buffer                       |
 
 ** Chat API Parameters (=/api/chat=)
 
