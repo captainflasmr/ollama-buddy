@@ -265,18 +265,10 @@
 
 ;;;###autoload
 (transient-define-prefix ollama-buddy-transient-menu ()
-  "Ollama Buddy dashboard."
+  "Ollama Buddy transient menu."
   :info-manual "(ollama-buddy)Top"
   [:description
-   (lambda ()
-     (format "Model: %s   Streaming: %s   Tools: %s"
-             (or (bound-and-true-p ollama-buddy--current-model)
-                 (bound-and-true-p ollama-buddy-default-model)
-                 "none")
-             (if (bound-and-true-p ollama-buddy-streaming-enabled) "on" "off")
-             (if (and (featurep 'ollama-buddy-tools)
-                      (bound-and-true-p ollama-buddy-tools-enabled))
-                 "on" "off")))
+   (lambda () (ollama-buddy--version-summary))
    ["Chat"
     ("o" "Open chat" ollama-buddy--open-chat)
     ("s" "Send prompt" ollama-buddy--send-prompt)

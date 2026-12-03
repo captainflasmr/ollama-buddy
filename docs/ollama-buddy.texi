@@ -538,8 +538,8 @@ Press @code{C-c M} to open the Model menu, then @code{m} to switch between
 available models.  Press @code{l} in the same menu to pull new models from
 Ollama Hub.  Cloud models appear in the list marked with @code{☁}.
 
-@item Using the transient dashboard
-Press @code{C-c O} for the dashboard.  Each key opens a focused
+@item Using the transient menu
+Press @code{C-c O} for the transient menu.  Each key opens a focused
 sub-menu for models, prompts, context, history, tools, parameters, settings,
 or authentication.
 
@@ -587,7 +587,7 @@ The chat interface is the main way to interact with Ollama Buddy:
 
 @subsection Chat Key Bindings
 
-The chat buffer keeps the familiar send, cancel, and dashboard keys even
+The chat buffer keeps the familiar send, cancel, and transient-menu keys even
 though they overlap Org mode.  Everything else uses Org-free bindings.
 
 @table @asis
@@ -596,7 +596,7 @@ Send the prompt.
 @item @kbd{C-c C-k}
 Cancel the current request.
 @item @kbd{?} / @kbd{C-c O}
-Open the dashboard.  The dashboard's @kbd{R} opens the user-defined
+Open the transient menu.  The transient menu's @kbd{R} opens the user-defined
 Roles menu.
 @item @kbd{C-c R}
 Open the user-defined Roles menu (recommended global binding).
@@ -678,7 +678,7 @@ Corrects grammar, style, and spelling
 
 @section Role Transient Menu
 
-The role menu (@code{ollama-buddy-role-transient-menu}) provides a dynamic transient popup built from the current role's @code{ollama-buddy-command-definitions}.  It is available from the dashboard with @kbd{R}; the recommended global binding is @kbd{C-c R}. It rebuilds each time it opens, so switching roles immediately changes the menu.
+The role menu (@code{ollama-buddy-role-transient-menu}) provides a dynamic transient popup built from the current role's @code{ollama-buddy-command-definitions}.  It is available from the transient menu with @kbd{R}; the recommended global binding is @kbd{C-c R}. It rebuilds each time it opens, so switching roles immediately changes the menu.
 
 @itemize @bullet
 @item Full transient UX with persistent display, help, and discoverability
@@ -1719,15 +1719,15 @@ Search and attach results to conversation context (@code{ollama-buddy-web-search
 
 @subsection Transient Menu
 
-Access the dashboard via @code{C-c O}.  It is organized as a
-compact launcher rather than a list of every command.  From here you can
-access:
+Access the transient menu via @code{C-c O}.  Its header shows the
+Ollama Buddy and Ollama versions.  It is organized as a compact launcher
+rather than a list of every command.  From here you can access:
 
 @itemize @bullet
 @item @strong{Chat}: Open chat, send the prompt, cancel, rewind, and launch an external agent.
 @item @strong{Model}: Switch, manage, pull, inspect, and benchmark models; choose thinking levels.
 @item @strong{Prompts}: System prompts, user prompts, role management, and response tone.
-@item @strong{Roles}: User-defined role commands (dashboard @kbd{R}).
+@item @strong{Roles}: User-defined role commands (transient menu's @kbd{R}).
 @item @strong{Context}: Attachments, RAG, web search, project context, and context display settings.
 @item @strong{History & sessions}: History controls, prompt browsing, and session management.
 @item @strong{Tools}: Tool calling, in-buffer replacement, and completion mode.
@@ -1750,7 +1750,7 @@ Each sub-menu can also be opened directly from the chat buffer:
 @end itemize
 
 Parameters can be opened directly with @code{C-c G}, or from the
-dashboard with @code{G}.  The user-defined Roles menu is on dashboard
+transient menu with @code{G}.  The user-defined Roles menu is on transient
 @code{R}; @code{C-c R} is the recommended global binding.
 
 The previous, larger chat keymap remains available by setting
@@ -3120,7 +3120,7 @@ Cloud models have a @code{-cloud} suffix in their names.
 To select a cloud model:
 @itemize @bullet
 @item Use @code{C-c M m} and search for the cloud model name (marked with @code{☁})
-@item Select from the @code{☁ Cloud Models} section in Model Management (@code{C-c M g})
+@item Select from the @code{☁ Ollama Cloud Models} section in Model Management (@code{C-c M g})
 @end itemize
 
 Cloud models are displayed with a @code{u:} prefix (e.g.@: @code{u:deepseek-v3.1:671b-cloud})
@@ -3281,7 +3281,7 @@ button (when frontends are detected on PATH).
 @code{M-x ollama-buddy-launch}
 
 @item Standalone (from anywhere)
-@code{M-x ollama-buddy-launch-external} or press @kbd{l} in the dashboard
+@code{M-x ollama-buddy-launch-external} or press @kbd{l} in the transient menu
 (@kbd{C-c O}).  This does not require the Ollama Buddy
 chat buffer --- it launches an agent directly from the current directory.
 In Dired, the terminal opens in the displayed directory.  The model

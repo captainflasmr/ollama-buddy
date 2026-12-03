@@ -1134,8 +1134,8 @@ available models.  Press <code class="code">l</code> in the same menu to pull ne
 Ollama Hub.  Cloud models appear in the list marked with <code class="code">☁</code>.
 </p>
 </dd>
-<dt>Using the transient dashboard</dt>
-<dd><p>Press <code class="code">C-c O</code> for the dashboard.  Each key opens a focused
+<dt>Using the transient menu</dt>
+<dd><p>Press <code class="code">C-c O</code> for the transient menu.  Each key opens a focused
 sub-menu for models, prompts, context, history, tools, parameters, settings,
 or authentication.
 </p>
@@ -1211,7 +1211,7 @@ attachment and context.
 <div class="subsection-level-extent" id="Chat-Key-Bindings">
 <h4 class="subsection"><span>5.1.1 Chat Key Bindings<a class="copiable-link" href="#Chat-Key-Bindings"> &para;</a></span></h4>
 
-<p>The chat buffer keeps the familiar send, cancel, and dashboard keys even
+<p>The chat buffer keeps the familiar send, cancel, and transient-menu keys even
 though they overlap Org mode.  Everything else uses Org-free bindings.
 </p>
 <dl class="table">
@@ -1222,7 +1222,7 @@ though they overlap Org mode.  Everything else uses Org-free bindings.
 <dd><p>Cancel the current request.
 </p></dd>
 <dt><kbd class="kbd">?</kbd> / <kbd class="kbd">C-c O</kbd></dt>
-<dd><p>Open the dashboard.  The dashboard&rsquo;s <kbd class="kbd">R</kbd> opens the user-defined
+<dd><p>Open the transient menu.  The transient menu&rsquo;s <kbd class="kbd">R</kbd> opens the user-defined
 Roles menu.
 </p></dd>
 <dt><kbd class="kbd">C-c R</kbd></dt>
@@ -1332,7 +1332,7 @@ front-end) gives a quick jump list.
 <div class="section-level-extent" id="Role-Transient-Menu">
 <h3 class="section"><span>5.5 Role Transient Menu<a class="copiable-link" href="#Role-Transient-Menu"> &para;</a></span></h3>
 
-<p>The role menu (<code class="code">ollama-buddy-role-transient-menu</code>) provides a dynamic transient popup built from the current role&rsquo;s <code class="code">ollama-buddy-command-definitions</code>.  It is available from the dashboard with <kbd class="kbd">R</kbd>; the recommended global binding is <kbd class="kbd">C-c R</kbd>. It rebuilds each time it opens, so switching roles immediately changes the menu.
+<p>The role menu (<code class="code">ollama-buddy-role-transient-menu</code>) provides a dynamic transient popup built from the current role&rsquo;s <code class="code">ollama-buddy-command-definitions</code>.  It is available from the transient menu with <kbd class="kbd">R</kbd>; the recommended global binding is <kbd class="kbd">C-c R</kbd>. It rebuilds each time it opens, so switching roles immediately changes the menu.
 </p>
 <ul class="itemize mark-bullet">
 <li>Full transient UX with persistent display, help, and discoverability
@@ -2699,15 +2699,15 @@ You no longer need to explicitly <code class="code">(require 'ollama-buddy-web-s
 <div class="subsection-level-extent" id="Transient-Menu">
 <h4 class="subsection"><span>10.4.3 Transient Menu<a class="copiable-link" href="#Transient-Menu"> &para;</a></span></h4>
 
-<p>Access the dashboard via <code class="code">C-c O</code>.  It is organized as a
-compact launcher rather than a list of every command.  From here you can
-access:
+<p>Access the transient menu via <code class="code">C-c O</code>.  Its header shows the
+Ollama Buddy and Ollama versions.  It is organized as a compact launcher
+rather than a list of every command.  From here you can access:
 </p>
 <ul class="itemize mark-bullet">
 <li><strong class="strong">Chat</strong>: Open chat, send the prompt, cancel, rewind, and launch an external agent.
 </li><li><strong class="strong">Model</strong>: Switch, manage, pull, inspect, and benchmark models; choose thinking levels.
 </li><li><strong class="strong">Prompts</strong>: System prompts, user prompts, role management, and response tone.
-</li><li><strong class="strong">Roles</strong>: User-defined role commands (dashboard <kbd class="kbd">R</kbd>).
+</li><li><strong class="strong">Roles</strong>: User-defined role commands (transient menu&rsquo;s <kbd class="kbd">R</kbd>).
 </li><li><strong class="strong">Context</strong>: Attachments, RAG, web search, project context, and context display settings.
 </li><li><strong class="strong">History &amp; sessions</strong>: History controls, prompt browsing, and session management.
 </li><li><strong class="strong">Tools</strong>: Tool calling, in-buffer replacement, and completion mode.
@@ -2730,7 +2730,7 @@ access:
 </li></ul>
 
 <p>Parameters can be opened directly with <code class="code">C-c G</code>, or from the
-dashboard with <code class="code">G</code>.  The user-defined Roles menu is on dashboard
+transient menu with <code class="code">G</code>.  The user-defined Roles menu is on transient
 <code class="code">R</code>; <code class="code">C-c R</code> is the recommended global binding.
 </p>
 <p>The previous, larger chat keymap remains available by setting
@@ -4492,7 +4492,7 @@ session-cached; use <code class="code">M-x ollama-buddy-cloud-sync-models</code>
 <p>To select a cloud model:
 </p><ul class="itemize mark-bullet">
 <li>Use <code class="code">C-c M m</code> and search for the cloud model name (marked with <code class="code">☁</code>)
-</li><li>Select from the <code class="code">☁ Cloud Models</code> section in Model Management (<code class="code">C-c M g</code>)
+</li><li>Select from the <code class="code">☁ Ollama Cloud Models</code> section in Model Management (<code class="code">C-c M g</code>)
 </li></ul>
 
 <p>Cloud models are displayed with a <code class="code">u:</code> prefix (e.g. <code class="code">u:deepseek-v3.1:671b-cloud</code>)
@@ -4702,7 +4702,7 @@ button (when frontends are detected on PATH).
 </p>
 </dd>
 <dt>Standalone (from anywhere)</dt>
-<dd><p><code class="code">M-x ollama-buddy-launch-external</code> or press <kbd class="kbd">l</kbd> in the dashboard
+<dd><p><code class="code">M-x ollama-buddy-launch-external</code> or press <kbd class="kbd">l</kbd> in the transient menu
 (<kbd class="kbd">C-c O</kbd>).  This does not require the Ollama Buddy
 chat buffer &mdash; it launches an agent directly from the current directory.
 In Dired, the terminal opens in the displayed directory.  The model

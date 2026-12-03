@@ -366,7 +366,7 @@ are loaded, so the real model name is returned without the prefix."
     (should (equal '() (ollama-buddy--get-enabled-external-providers)))))
 
 (ert-deftest ollama-buddy-test-provider-summary-compact ()
-  "Provider summary is one line and omits providers with no models."
+  "Provider summary lists one entry per provider and omits empty ones."
   :tags '(core)
   (let ((ollama-buddy--models-cache (make-list 18 nil))
         (ollama-buddy-cloud-models (make-list 10 nil)))
@@ -375,17 +375,41 @@ are loaded, so the real model name is returned without the prefix."
               ((symbol-function 'ollama-buddy--get-enabled-external-providers)
                (lambda ()
                  '("a: OpenAI (9)" "c: Claude (0)" "g: Gemini (7)"))))
-      (should (equal "Providers: Ollama 18 · OpenAI 9 · Gemini 7 · Cloud 10"
+      (should (equal (concat "** Ollama\n"
+                             "*** Local [18]\n"
+                             "*** Cloud [10]\n"
+                             "** OpenAI [9]\n"
+                             "** Gemini [7]")
                      (ollama-buddy--format-provider-summary))))))
 
-(ert-deftest ollama-buddy-test-provider-summary-no-external ()
-  "No provider summary is shown when only local models are in use."
+(ert-deftest ollama-buddy-test-provider-summary-local-only ()
+  "Local Ollama models appear even when no external providers are loaded."
   :tags '(core)
-  (cl-letf (((symbol-function 'ollama-buddy--ensure-cloud-models)
-             (lambda () nil))
-            ((symbol-function 'ollama-buddy--get-enabled-external-providers)
+  (let ((ollama-buddy--models-cache (make-list 3 nil))
+        (ollama-buddy-cloud-models nil))
+    (cl-letf (((symbol-function 'ollama-buddy--ensure-cloud-models)
+               (lambda () nil))
+              ((symbol-function 'ollama-buddy--get-enabled-external-providers)
+               (lambda () nil)))
+      (should (equal (concat "** Ollama\n"
+                             "*** Local [3]")
+                     (ollama-buddy--format-provider-summary))))))
+
+(ert-deftest ollama-buddy-test-version-summary ()
+  "The transient header shows the package and Ollama versions."
+  :tags '(core)
+  (cl-letf (((symbol-function 'ollama-buddy--package-version)
+             (lambda () "7.8.0"))
+            ((symbol-function 'ollama-buddy--get-version)
+             (lambda () "0.40.19")))
+    (should (equal "Ollama Buddy v7.8.0  ·  Ollama v0.40.19"
+                   (ollama-buddy--version-summary))))
+  (cl-letf (((symbol-function 'ollama-buddy--package-version)
+             (lambda () "7.8.0"))
+            ((symbol-function 'ollama-buddy--get-version)
              (lambda () nil)))
-    (should-not (ollama-buddy--format-provider-summary))))
+    (should (equal "Ollama Buddy v7.8.0"
+                   (ollama-buddy--version-summary)))))
 
 (ert-deftest ollama-buddy-test-intro-points-to-menu ()
   "The welcome screen points to the transient menu without listing commands."
@@ -393,13 +417,26 @@ are loaded, so the real model name is returned without the prefix."
   (cl-letf (((symbol-function 'ollama-buddy--check-status) (lambda () t))
             ((symbol-function 'ollama-buddy--get-version) (lambda () "0.0.0"))
             ((symbol-function 'ollama-buddy--format-provider-summary)
-             (lambda () nil))
+             (lambda () "** Ollama\n*** Local [1]\n*** Cloud [2]"))
             ((symbol-function 'featurep) (lambda (&rest _) nil)))
     (let ((intro (ollama-buddy--create-intro-message)))
       (should (string-match-p (regexp-quote ollama-buddy--welcome-menu-hint)
                               intro))
-      (should (string-match-p "\\`#\\+TITLE: Ollama Buddy \\[v" intro))
-      (should (string-match-p "Ollama 0\\.0\\.0" intro))
+      (should (string-match-p "\\`#\\+TITLE: Ollama Buddy$" intro))
+      (should-not (string-match-p "#\\+STARTUP" intro))
+      (should-not (string-match-p "\\* Info" intro))
+      (should-not (string-match-p "Ollama Buddy v7\\.8\\.0" intro))
+      (should-not (string-match-p "Ollama v0\\.0\\.0" intro))
+      (should (string-match-p "\\* Providers" intro))
+      (should (string-match-p "\\*\\* Ollama\n\\*\\*\\* Local \\[1\\]" intro))
+      (should (string-match-p "\\* Help" intro))
+      (should (string-match-p "\\*\\* bindings" intro))
+      (should (string-match-p
+               (regexp-quote "| C-c C-c / C-c RET | Send prompt")
+               intro))
+      (should-not (string-match-p (regexp-quote "| ? / C-c O") intro))
+      (should (string-match-p (regexp-quote "| @ OR /") intro))
+      (should-not (string-match-p ":VISIBILITY:" intro))
       (should-not (string-match-p "^\\* Ollama Buddy" intro))
       (should-not (string-match-p "More Commands" intro))
       (should-not (string-match-p "Browse prompt history" intro)))))

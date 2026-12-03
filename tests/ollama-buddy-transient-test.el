@@ -20,7 +20,7 @@
 ;; ============================================================================
 
 (ert-deftest ollama-buddy-test-modern-keymap-core-bindings ()
-  "The modern chat keymap keeps the familiar send/cancel/dashboard keys."
+  "The modern chat keymap keeps the familiar send/cancel/transient keys."
   :tags '(ui)
   (should (eq (lookup-key ollama-buddy--modern-mode-map (kbd "C-c C-c"))
               #'ollama-buddy--send-prompt))
@@ -131,7 +131,7 @@
 ;; ============================================================================
 
 (ert-deftest ollama-buddy-test-transient-submenus-defined ()
-  "All dashboard sub-menu prefixes are defined."
+  "All transient sub-menu prefixes are defined."
   :tags '(ui)
   (dolist (command '(ollama-buddy-transient-menu
                      ollama-buddy-transient-model-menu
@@ -152,41 +152,41 @@
         (plist-get (cdr suffix) :command))
     (error nil)))
 
-(defun ollama-buddy-test--dashboard-command (key)
-  "Return the command bound to KEY in the Ollama Buddy dashboard."
+(defun ollama-buddy-test--transient-command (key)
+  "Return the command bound to KEY in the Ollama Buddy transient."
   (ollama-buddy-test--suffix-command 'ollama-buddy-transient-menu key))
 
-(ert-deftest ollama-buddy-test-dashboard-actions ()
-  "The dashboard provides the chat actions and current sub-menus."
+(ert-deftest ollama-buddy-test-transient-actions ()
+  "The transient provides the chat actions and current sub-menus."
   :tags '(ui)
-  (should (eq (ollama-buddy-test--dashboard-command "s")
+  (should (eq (ollama-buddy-test--transient-command "s")
               #'ollama-buddy--send-prompt))
-  (should (eq (ollama-buddy-test--dashboard-command "x")
+  (should (eq (ollama-buddy-test--transient-command "x")
               #'ollama-buddy--cancel-request))
-  (should (eq (ollama-buddy-test--dashboard-command "S")
+  (should (eq (ollama-buddy-test--transient-command "S")
               #'ollama-buddy-transient-settings-menu))
-  (should (eq (ollama-buddy-test--dashboard-command "G")
+  (should (eq (ollama-buddy-test--transient-command "G")
               #'ollama-buddy-transient-parameter-menu))
-  (should (eq (ollama-buddy-test--dashboard-command "P")
+  (should (eq (ollama-buddy-test--transient-command "P")
               #'ollama-buddy-transient-prompts-menu))
-  (should (eq (ollama-buddy-test--dashboard-command "M")
+  (should (eq (ollama-buddy-test--transient-command "M")
               #'ollama-buddy-transient-model-menu))
-  (should (eq (ollama-buddy-test--dashboard-command "C")
+  (should (eq (ollama-buddy-test--transient-command "C")
               #'ollama-buddy-transient-context-menu))
-  (should (eq (ollama-buddy-test--dashboard-command "H")
+  (should (eq (ollama-buddy-test--transient-command "H")
               #'ollama-buddy-transient-history-menu))
-  (should (eq (ollama-buddy-test--dashboard-command "T")
+  (should (eq (ollama-buddy-test--transient-command "T")
               #'ollama-buddy-transient-tools-menu))
-  (should (eq (ollama-buddy-test--dashboard-command "A")
+  (should (eq (ollama-buddy-test--transient-command "A")
               #'ollama-buddy-transient-auth-menu))
-  (should (eq (ollama-buddy-test--dashboard-command "R")
+  (should (eq (ollama-buddy-test--transient-command "R")
               #'ollama-buddy-role-transient-menu))
-  ;; Lowercase sub-menu keys should be gone from the dashboard.
+  ;; Lowercase sub-menu keys should be gone from the transient.
   (dolist (key '("m" "p" "c" "h" "t" "g"))
-    (should-not (ollama-buddy-test--dashboard-command key)))
+    (should-not (ollama-buddy-test--transient-command key)))
   ;; Removed entries must stay removed.
-  (should-not (ollama-buddy-test--dashboard-command "j"))
-  (should-not (ollama-buddy-test--dashboard-command "K")))
+  (should-not (ollama-buddy-test--transient-command "j"))
+  (should-not (ollama-buddy-test--transient-command "K")))
 
 (ert-deftest ollama-buddy-test-submenu-lowercase-actions ()
   "Sub-menu actions use lowercase keys where there is no collision."
@@ -231,7 +231,7 @@
   (should-not (ollama-buddy-test--suffix-command 'ollama-buddy-transient-prompts-menu "i"))
   (should-not (ollama-buddy-test--suffix-command 'ollama-buddy-transient-prompts-menu "r"))
   (should-not (ollama-buddy-test--suffix-command 'ollama-buddy-transient-system-prompts-menu "u"))
-  ;; Dynamic role menu lives only on the top-level dashboard R key.
+  ;; Dynamic role menu lives only on the top-level transient R key.
   (should-not (ollama-buddy-test--suffix-command 'ollama-buddy-transient-roles-management-menu "b"))
   (should-not (ollama-buddy-test--suffix-command 'ollama-buddy-transient-prompts-menu "b"))
   ;; Attachment show/clear live in Context.

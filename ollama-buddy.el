@@ -40,13 +40,13 @@
 ;;; Usage
 ;;
 ;; C-c R  Role-based transient menu (main entry point)
-;; C-c O  Ollama Buddy dashboard (all settings and actions)
+;; C-c O  Ollama Buddy transient menu (all settings and actions)
 ;;
 ;; From the chat buffer:
 ;;
 ;;   C-c C-c / C-c RET  Send prompt
 ;;   C-c C-k            Cancel request
-;;   ?  / C-c O         Open the dashboard
+;;   ?  / C-c O         Open the transient menu
 ;;   C-c M              Model menu
 ;;   C-c m              Model menu (favourite alias)
 ;;   C-c P              Prompts menu
@@ -59,7 +59,7 @@
 ;;   M-p / M-n          Previous/next prompt history
 ;;   M-r                Search prompt history
 ;;
-;; Send, cancel, dashboard, and prompt-history search intentionally
+;; Send, cancel, the transient menu, and prompt-history search intentionally
 ;; keep their familiar keys even though some overlap Org mode.  The
 ;; remaining direct bindings use Org-free sequences.
 ;;
@@ -951,7 +951,7 @@ Everything from the selected prompt onward is removed, the
 conversation history is truncated, and the prompt text is
 pre-filled so you can edit and resend.
 
-Typically invoked via the dashboard (=C-c O u=) or =/rewind=."
+Typically invoked via the transient menu (=C-c O u=) or =/rewind=."
   (interactive "P")
   (with-current-buffer (get-buffer-create ollama-buddy--chat-buffer)
     (let ((prompt-text nil)
@@ -5343,7 +5343,7 @@ Modifies the variable in place."
         ;; List of models with status and actions
         (insert "\n\n* Available Models\n\n")
 
-        (insert "** Local\n\n")
+        (insert "** Ollama Local Models\n\n")
 
         (dolist (model available-models)
           (let* ((is-running (member model running-models))
@@ -5433,7 +5433,7 @@ Modifies the variable in place."
         ;; Cloud models section (hidden in airplane mode)
         (when (and ollama-buddy-cloud-models
                    (not ollama-buddy-airplane-mode))
-          (insert (format "\n** ☁ Cloud Models %s\n\n"
+          (insert (format "\n** ☁ Ollama Cloud Models %s\n\n"
                           (ollama-buddy--cloud-auth-status-indicator)))
 
           (dolist (model ollama-buddy-cloud-models)
@@ -6216,7 +6216,7 @@ chat buffer immediately."
   "Direct submenu bindings in the modern chat keymap.")
 
 (defconst ollama-buddy--legacy-chat-bindings
-  '(;; Legacy-only chat actions (the shared core restores send/cancel/dashboard)
+  '(;; Legacy-only chat actions (the shared core restores send/cancel/transient menu)
     ("C-c C-a" . ollama-buddy-attach-file)
     ;; Transient and model management
     ("C-c M" . ollama-buddy-manage-models)

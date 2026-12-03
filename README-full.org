@@ -162,18 +162,18 @@ The transient menu leverages Emacs’ =transient.el= package (the same technolog
 
 ** Accessing the Menu
 
-- =C-c O= in the chat buffer opens the dashboard
+- =C-c O= in the chat buffer opens the transient menu
 - =C-c R= opens the dynamic role menu
 - =M-x ollama-buddy-transient-menu= works from anywhere in Emacs
 
 ** Main Menu Layout
 
-The main menu is a dashboard: its keys open sub-menus instead of listing
-every command.  The dashboard also shows the current model, streaming
-state, and tool state at the top.
+The main menu is a transient menu: its keys open sub-menus instead of
+listing every command.  The transient menu also shows the Ollama Buddy
+and Ollama software versions at the top.
 
 #+begin_src
-Ollama Buddy    Model: qwen3.6:cloud    Streaming: on    Tools: off
+Ollama Buddy v7.8.0  ·  Ollama v0.40.19
 
 [Chat]                 [Menus]                [Help]
 o  Open chat           R  Roles               i  Info manual
@@ -190,7 +190,7 @@ l  Launch agent        H  History & sessions
 ** Accessing Sub-menus
 
 Each sub-menu can be opened directly from the chat buffer, or by pressing
-its key in the dashboard.
+its key in the transient menu.
 
 | Key     | Sub-menu                 | Contents                                              |
 |---------+--------------------------+-------------------------------------------------------|
@@ -206,15 +206,15 @@ its key in the dashboard.
 =C-c m= is kept as the everyday Model menu shortcut; =C-c M= is an alias.
 The other direct sub-menu keys use uppercase =C-c= sequences because Org
 mode leaves them free.  The user-defined Roles menu is available at the
-top of the dashboard with =R=; =C-c R= is the recommended global binding.
-Parameters are available from the dashboard with =G=.  Prompt history browsing remains
+top of the transient menu with =R=; =C-c R= is the recommended global binding.
+Parameters are available from the transient menu with =G=.  Prompt history browsing remains
 on =M-p= / =M-n=; =M-r= searches prompt history directly (and is also
 available under the History sub-menu, =C-c H s=).  Prompt turns are indexed
 for imenu, so =M-x imenu= (or your imenu front-end) gives a quick jump list.
 
 The familiar =C-c C-c= / =C-c RET= send, =C-c C-k= cancel, and =?= /
-=C-c O= dashboard keys are intentionally kept even though they overlap
-Org mode.  Rewind is in the dashboard (=C-c O=, then =u=), along with
+=C-c O= transient-menu keys are intentionally kept even though they overlap
+Org mode.  Rewind is in the transient menu (=C-c O=, then =u=), along with
 duplicate Send (=s=) and Cancel (=x=) actions.  Attachments live in the
 Context sub-menu (=C-c C a=).
 
@@ -318,7 +318,7 @@ chat buffer, or customize it:
 The legacy map restores every old =C-c= binding, including =C-c m= for
 switching models, =C-c l= for pulling a model, =C-c p= for parameters,
 =C-c t= for parameter display, and =C-c s= / =C-c y= for the prompt
-menus.  The dashboard and all sub-menus remain available.  One small
+menus.  The transient and all sub-menus remain available.  One small
 fix applies in legacy mode: =C-c A= opens the Authentication menu (as
 documented) and annotate-last-response is bound to =C-c n=.
 
@@ -393,7 +393,7 @@ OR
 | C-c C-c         | Send prompt                             |
 | C-c RET         | Send prompt (alternative)               |
 | C-c C-k         | Cancel request                          |
-| ? / C-c O       | Open the Ollama Buddy dashboard         |
+| ? / C-c O       | Open the transient menu                 |
 | C-c m / C-c M   | Model sub-menu                          |
 | C-c P           | Prompts sub-menu                        |
 | C-c C           | Context sub-menu                        |
@@ -406,13 +406,13 @@ OR
 | @               | Inline @ command completion             |
 | /               | Inline slash-command completion         |
 
-Dashboard keys: =s= Send, =x= Cancel, =u= Rewind, =l= Launch;
+Transient keys: =s= Send, =x= Cancel, =u= Rewind, =l= Launch;
 =R= Roles, =M= Model, =P= Prompts, =C= Context, =H= History, =T= Tools,
 =G= Parameters, =S= Settings, =A= Authentication, =i= Info manual,
 =I= Install extras.
 
-The user-defined Roles menu is on dashboard =R=; =C-c R= is the recommended
-global binding.  The dashboard lists
+The user-defined Roles menu is on the transient menu's =R=; =C-c R= is the recommended
+global binding.  The transient lists
 every remaining command under its sub-menu.  Set
 =ollama-buddy-legacy-keybindings= to =t= to restore the previous, larger
 keymap.

@@ -96,7 +96,7 @@ Submit queries, swap models, view token usage and statistics:
 
 | Version | Summary                                                                                                                                                                                                                   |
 |---------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| *7.8.0* | Chat keymap rationalised - familiar send/cancel/dashboard keys retained; `C-c m` kept as the Model menu shortcut, other submenu keys use uppercase `C-c M/P/C/H/T/G/S/A` to avoid Org; dashboard adds rewind and Parameters; `ollama-buddy-legacy-keybindings` restores the old map. |
+| *7.8.0* | Chat keymap rationalised - familiar send/cancel keys and the transient menu retained; `C-c m` kept as the Model menu shortcut, other submenu keys use uppercase `C-c M/P/C/H/T/G/S/A` to avoid Org; the transient adds rewind and Parameters; `ollama-buddy-legacy-keybindings` restores the old map. |
 | *7.7.0* | Named thinking levels and real =think: false= support; exact final-chunk token metrics; official cloud balance/usage report via API key; cloud structured-output guard; local-first Model Management ordering; refreshed Recommended Models and launch registry; removed cookie-based and OpenCode usage tracking. |
 | *7.6.2* | OpenCode Go requests send the required =x-opencode-session= header (stable UUID plus identifying User-Agent); model discovery clears its "Fetching ... models..." status; in-buffer rewrite supports provider-prefixed models (e.g. =n:=). |
 | *7.6.0* | Dynamic cloud model discovery - =ollama-buddy-cloud-models= auto-fetched from =ollama.com/api/tags=; =/sync= force-refresh; =?= opens transient.                                                                       |
@@ -423,7 +423,7 @@ Configure targets:
 
 * Key Bindings (Chat Buffer)
 
-The chat buffer keeps the familiar send, cancel, and dashboard keys even
+The chat buffer keeps the familiar send, cancel, and transient-menu keys even
 though they overlap Org mode.  Everything else uses Org-free bindings:
 direct sub-menu keys use uppercase =C-c= sequences, which Org leaves free.
 
@@ -432,7 +432,7 @@ direct sub-menu keys use uppercase =C-c= sequences, which Org leaves free.
 | C-c C-c        | Send prompt                                                |
 | C-c RET        | Send prompt (alternative)                                  |
 | C-c C-k        | Cancel request                                             |
-| ? / C-c O      | Open the Ollama Buddy dashboard                            |
+| ? / C-c O      | Open the transient menu                                    |
 | C-c R          | User-defined role menu (recommended global binding)        |
 | C-c m / C-c M  | Model menu (switch, manage, pull, info, thinking)          |
 | C-c P          | Prompts menu (system prompts, user prompts, roles, tone)   |
@@ -447,9 +447,9 @@ direct sub-menu keys use uppercase =C-c= sequences, which Org leaves free.
 | @              | Inline =@= command completion                              |
 | /              | Inline slash-command completion                            |
 
-Send and cancel are also available in the dashboard:
+Send and cancel are also available in the transient menu:
 
-| Dashboard key  | Action                                                     |
+| Transient key  | Action                                                     |
 |----------------+------------------------------------------------------------|
 | s              | Send prompt                                                |
 | x              | Cancel request                                             |
@@ -458,7 +458,7 @@ Send and cancel are also available in the dashboard:
 | T / G / S / A  | Tools / Parameters / Settings / Authentication menus       |
 | i / I          | Info manual / Install extras                               |
 
-The dashboard =R= key opens the user-defined Roles menu; =C-c R= is the recommended global binding.
+The transient menu's =R= key opens the user-defined Roles menu; =C-c R= is the recommended global binding.
 
 The previous, larger chat keymap is still available.  Set
 =ollama-buddy-legacy-keybindings= to =t= before opening the chat buffer
