@@ -22,6 +22,8 @@ Chat keybinding rationalisation and transient sub-menus.
 
 - *Legacy keymap option* -- Set =ollama-buddy-legacy-keybindings= to non-nil before opening the chat buffer (or customize it) to restore the previous chat keymap.
 
+- *Imenu replaces jump-to-prompt* -- The redundant =j= "Jump to prompt" dashboard entry and the =ollama-buddy-jump-to-prompt= command have been removed.  The chat buffer's existing imenu index already lists prompt turns, so use =M-x imenu= or your imenu front-end of choice.
+
 *** Breaking Changes
 
 - *Direct chat keybindings moved into sub-menus* -- The previous ~50 =C-c= chat bindings have been reorganised.  Frequently used commands remain in the sub-menus and the dashboard, and the legacy map restores all old bindings.  In particular, =C-c m= now opens the Model menu, =C-c p= opens the Prompts menu, =C-c t= opens the Tools menu, and =C-c s= opens the Settings menu.

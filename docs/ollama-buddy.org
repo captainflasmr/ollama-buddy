@@ -1131,6 +1131,9 @@ and exposes everything else through transient sub-menus.
 - =C-c C-a= :: Attach a file.
 - =M-p= / =M-n= / =M-r= :: Move through or search prompt history.
 
+Prompt turns are indexed for imenu, so =M-x imenu= (or your imenu front-end)
+gives a quick jump list.
+
 The previous, larger keymap is available by setting
 =ollama-buddy-legacy-keybindings= to a non-nil value.
 

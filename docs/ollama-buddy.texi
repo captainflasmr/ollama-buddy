@@ -620,6 +620,9 @@ Attach a file.
 Move through or search prompt history.
 @end table
 
+Prompt turns are indexed for imenu, so @code{M-x imenu} (or your imenu
+front-end) gives a quick jump list.
+
 The previous, larger keymap is available by setting
 @code{ollama-buddy-legacy-keybindings} to a non-nil value.
 

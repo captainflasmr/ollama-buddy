@@ -70,7 +70,6 @@
 (declare-function ollama-buddy-tools-toggle "ollama-buddy-tools")
 (declare-function ollama-buddy-tools-info "ollama-buddy-tools")
 (declare-function ollama-buddy-completion-toggle "ollama-buddy-completion")
-(declare-function ollama-buddy-jump-to-prompt "ollama-buddy")
 (declare-function ollama-buddy-show-context-info "ollama-buddy")
 (declare-function ollama-buddy-toggle-context-display-type "ollama-buddy")
 (declare-function ollama-buddy-benchmark-models "ollama-buddy")
@@ -291,7 +290,6 @@
                  "on" "off")))
    ["Chat"
     ("o" "Open chat" ollama-buddy--open-chat)
-    ("j" "Jump to prompt" ollama-buddy-jump-to-prompt)
     ("u" "Rewind" (lambda () (interactive) (ollama-buddy-rewind t)))
     ("K" "Exit" ollama-buddy-exit)
     ("l" "Launch agent" ollama-buddy-launch-external

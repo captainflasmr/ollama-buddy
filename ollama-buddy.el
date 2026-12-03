@@ -184,22 +184,6 @@ Indexes prompt turns as a numbered list."
                 index))))
     (nreverse index)))
 
-(defun ollama-buddy-jump-to-prompt ()
-  "Jump to a prompt in the chat buffer using `completing-read'."
-  (interactive)
-  (let* ((buf (get-buffer ollama-buddy--chat-buffer))
-         (index (when buf
-                  (with-current-buffer buf
-                    (ollama-buddy--imenu-create-index)))))
-    (if (null index)
-        (message "No prompts found")
-      (let* ((choice (completing-read "Jump to prompt: " index nil t))
-             (pos (cdr (assoc choice index))))
-        (when pos
-          (pop-to-buffer buf)
-          (goto-char pos)
-          (recenter 0))))))
-
 (defvar ollama-buddy--reasoning-skip-newlines nil
   "Whether to skip leading newlines after reasoning section ends.")
 

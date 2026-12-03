@@ -177,10 +177,10 @@ Ollama Buddy    Model: qwen3.6:cloud    Streaming: on    Tools: off
 
 [Chat]                 [Menus]                [Help]
 o  Open chat           m  Model               H  Help / menu assistant
-j  Jump to prompt      p  Prompts             i  Info manual
-u  Rewind              c  Context             I  Install extras
-K  Exit                h  History & sessions
-l  Launch agent        t  Tools
+u  Rewind              p  Prompts             i  Info manual
+K  Exit                c  Context             I  Install extras
+l  Launch agent        h  History & sessions
+                       t  Tools
                        P  Parameters
                        s  Settings
                        A  Authentication
@@ -205,7 +205,8 @@ its key in the dashboard.
 The core chat actions remain directly bound: =C-c C-c= / =C-c RET= to
 send, =C-c C-k= to cancel, =C-c C-a= to attach a file, and =M-p= /
 =M-n= / =M-r= for prompt history.  Note that =C-c P= (capital P) opens
-Parameters, while =C-c p= opens Prompts.
+Parameters, while =C-c p= opens Prompts.  Prompt turns are indexed for
+imenu, so =M-x imenu= (or your imenu front-end) gives a quick jump list.
 
 *** Model Sub-menu
 
