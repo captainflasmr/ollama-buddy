@@ -376,10 +376,11 @@ are loaded, so the real model name is returned without the prefix."
                (lambda ()
                  '("a: OpenAI (9)" "c: Claude (0)" "g: Gemini (7)"))))
       (should (equal (concat "** Ollama\n"
-                             "*** Local [18]\n"
-                             "*** Cloud [10]\n"
-                             "** OpenAI [9]\n"
-                             "** Gemini [7]")
+                             "*** o: Local [18]\n"
+                             "*** u: Cloud [10]\n"
+                             "** a: OpenAI [9]\n"
+                             "** c: Claude [0]\n"
+                             "** g: Gemini [7]")
                      (ollama-buddy--format-provider-summary))))))
 
 (ert-deftest ollama-buddy-test-provider-summary-local-only ()
@@ -392,7 +393,7 @@ are loaded, so the real model name is returned without the prefix."
               ((symbol-function 'ollama-buddy--get-enabled-external-providers)
                (lambda () nil)))
       (should (equal (concat "** Ollama\n"
-                             "*** Local [3]")
+                             "*** o: Local [3]")
                      (ollama-buddy--format-provider-summary))))))
 
 (ert-deftest ollama-buddy-test-version-summary ()

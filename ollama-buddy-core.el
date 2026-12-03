@@ -2129,14 +2129,21 @@ PROMPT, SPECIFIED-MODEL and TOOL-CONTINUATION-P are passed through."
       (push "r:" seen-prefixes)
       (push (format "r: OpenRouter (%d)" (ollama-buddy--count-models-with-prefix "r:")) providers))
     (when (featurep 'ollama-buddy-opencode)
-      (push "n:" seen-prefixes)
-      (push (format "n: OpenCode Go (%d)" (ollama-buddy--count-models-with-prefix "n:")) providers))
+      (let ((prefix (if (boundp 'ollama-buddy-opencode-marker-prefix)
+                        ollama-buddy-opencode-marker-prefix
+                      "n:")))
+        (push prefix seen-prefixes)
+        (push (format "%s OpenCode Go (%d)"
+                      prefix
+                      (ollama-buddy--count-models-with-prefix prefix))
+              providers)))
     (when (featurep 'ollama-buddy-openai-compat)
       (let ((prefix (if (boundp 'ollama-buddy-openai-compat-marker-prefix)
                         ollama-buddy-openai-compat-marker-prefix
                       "l:")))
         (push prefix seen-prefixes)
-        (push (format "l: %s (%d)"
+        (push (format "%s %s (%d)"
+                      prefix
                       (if (boundp 'ollama-buddy-openai-compat-provider-name)
                           ollama-buddy-openai-compat-provider-name
                         "LocalAI")
@@ -2244,17 +2251,19 @@ Each element is a plist with :name, :authenticated, and :enabled."
   "Hint pointing users at the transient menu on the welcome screen.")
 
 (defun ollama-buddy--provider-summary-entry (entry)
-  "Parse provider summary ENTRY into (NAME . COUNT).
+  "Parse provider summary ENTRY into (PREFIX NAME COUNT).
 ENTRY has the form \"a: OpenAI (9)\"."
-  (when (string-match "\\`[^ ]+ \\(.+\\) (\\([0-9]+\\))\\'" entry)
-    (cons (match-string 1 entry)
-          (string-to-number (match-string 2 entry)))))
+  (when (string-match "\\`\\([^ ]+\\) \\(.+\\) (\\([0-9]+\\))\\'" entry)
+    (list (match-string 1 entry)
+          (match-string 2 entry)
+          (string-to-number (match-string 3 entry)))))
 
 (defun ollama-buddy--format-provider-summary ()
   "Build provider entries for the intro screen.
 Ollama Local and Ollama Cloud are grouped under an Ollama parent heading,
 followed by each external provider.  Returns nil when no providers are
-available.  Providers with no models are omitted."
+available.  External providers are shown even while their model
+count is still zero during discovery."
   (ollama-buddy--ensure-cloud-models)
   (let ((external-providers (ollama-buddy--get-enabled-external-providers))
         (ollama-count (length (or ollama-buddy--models-cache
@@ -2263,17 +2272,23 @@ available.  Providers with no models are omitted."
         (ollama-entries nil)
         (parts nil))
     (when (> ollama-count 0)
-      (push (format "*** Local [%d]" ollama-count) ollama-entries))
+      (push (format "*** %s Local [%d]"
+                    ollama-buddy-marker-prefix ollama-count)
+            ollama-entries))
     (when (> cloud-count 0)
-      (push (format "*** Cloud [%d]" cloud-count) ollama-entries))
+      (push (format "*** %s Cloud [%d]"
+                    ollama-buddy-cloud-marker-prefix cloud-count)
+            ollama-entries))
     (when ollama-entries
       (push (concat "** Ollama\n"
                     (mapconcat #'identity (nreverse ollama-entries) "\n"))
             parts))
     (dolist (entry external-providers)
       (let ((parsed (ollama-buddy--provider-summary-entry entry)))
-        (when (and parsed (> (cdr parsed) 0))
-          (push (format "** %s [%d]" (car parsed) (cdr parsed)) parts))))
+        (when parsed
+          (push (format "** %s %s [%d]"
+                        (nth 0 parsed) (nth 1 parsed) (nth 2 parsed))
+                parts))))
     (when parts
       (mapconcat #'identity (nreverse parts) "\n"))))
 
