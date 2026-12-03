@@ -5293,8 +5293,6 @@ Modifies the variable in place."
         (erase-buffer)
 
         (insert "#+title: Model Management")
-        (when-let ((version (ollama-buddy--get-version)))
-          (insert (format " (Ollama %s)" version)))
         (insert "\n\n")
         (insert "Press =g= to refresh\n\n")
 

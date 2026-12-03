@@ -391,14 +391,16 @@ are loaded, so the real model name is returned without the prefix."
   "The welcome screen points to the transient menu without listing commands."
   :tags '(core)
   (cl-letf (((symbol-function 'ollama-buddy--check-status) (lambda () t))
+            ((symbol-function 'ollama-buddy--get-version) (lambda () "0.0.0"))
             ((symbol-function 'ollama-buddy--format-provider-summary)
              (lambda () nil))
-            ((symbol-function 'ollama-buddy--create-logo-image)
-             (lambda (&rest _) nil))
             ((symbol-function 'featurep) (lambda (&rest _) nil)))
     (let ((intro (ollama-buddy--create-intro-message)))
       (should (string-match-p (regexp-quote ollama-buddy--welcome-menu-hint)
                               intro))
+      (should (string-match-p "\\`#\\+TITLE: Ollama Buddy \\[v" intro))
+      (should (string-match-p "Ollama 0\\.0\\.0" intro))
+      (should-not (string-match-p "^\\* Ollama Buddy" intro))
       (should-not (string-match-p "More Commands" intro))
       (should-not (string-match-p "Browse prompt history" intro)))))
 
