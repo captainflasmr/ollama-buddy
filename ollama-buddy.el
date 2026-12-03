@@ -1058,6 +1058,7 @@ Typically invoked via the transient menu (=C-c O u=) or =/rewind=."
     ("reset"      ollama-buddy-reset-system-prompt    "Clear the current system prompt")
     ("completion" ollama-buddy-completion-toggle      "Toggle inline code completions")
     ("new"        ollama-buddy-sessions-new           "Start a fresh chat session")
+    ("bye"        ollama-buddy-quit                   "Close the chat buffer")
     ("unload"     ollama-buddy-unload-model           "Unload model from Ollama memory")
     ("manage"     ollama-buddy-manage-models          "Open the Model Management buffer")
     ("project"    ollama-buddy-project-attach-file    "Attach a file from the current project")
@@ -2297,6 +2298,15 @@ Filters stop words and returns up to 5 key words joined by hyphens."
     (ollama-buddy--update-status "New session started")
     (ollama-buddy-update-mode-line)
     (message "Started new session")))
+
+(defun ollama-buddy-quit ()
+  "Close the Ollama Buddy chat buffer."
+  (interactive)
+  (when (and (boundp 'ollama-buddy--active-process)
+             ollama-buddy--active-process)
+    (ollama-buddy--cancel-request))
+  (when-let ((buf (get-buffer ollama-buddy--chat-buffer)))
+    (kill-buffer buf)))
 
 (defun ollama-buddy-unload-model ()
   "Unload running models from memory.

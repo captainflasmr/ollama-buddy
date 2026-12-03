@@ -1456,6 +1456,8 @@ Available =/= commands (filtered by loaded modules):
 
 - =new= :: Start a new session (=ollama-buddy-sessions-new=).
 
+- =bye= :: Close the chat buffer (=ollama-buddy-quit=).
+
 - =unload= :: Unload running models from memory
   (=ollama-buddy-unload-model=).
 
@@ -2923,7 +2925,7 @@ and any saved RAG attachments are restored.
 :CUSTOM_ID: closing-the-chat-buffer
 :CLASS: section
 :END:
-To close the chat buffer, simply kill it with =C-x k= (or
+To close the chat buffer, use =/bye= or simply kill it with =C-x k= (or
 =M-x kill-buffer=).  Conversation state remains in memory and is available
 the next time you open the chat.  Use =/new= or
 =M-x ollama-buddy-sessions-new= when you want to start a fresh session and

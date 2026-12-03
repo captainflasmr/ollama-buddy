@@ -243,5 +243,16 @@
   ;; User prompt reset lives in the System Prompts menu.
   (should-not (ollama-buddy-test--suffix-command 'ollama-buddy-transient-user-prompts-menu "r")))
 
+(ert-deftest ollama-buddy-test-bye-slash-command ()
+  "The /bye slash command closes the chat buffer."
+  :tags '(ui)
+  (should (eq (cadr (assoc "bye" ollama-buddy-slash-commands))
+              #'ollama-buddy-quit))
+  (let ((ollama-buddy--chat-buffer "*OB-quit-test*")
+        (ollama-buddy--active-process nil))
+    (get-buffer-create ollama-buddy--chat-buffer)
+    (ollama-buddy-quit)
+    (should-not (get-buffer ollama-buddy--chat-buffer))))
+
 (provide 'ollama-buddy-transient-test)
 ;;; ollama-buddy-transient-test.el ends here

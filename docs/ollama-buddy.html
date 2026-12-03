@@ -1609,6 +1609,10 @@ for faster responses.  Header shows <code class="code">✦</code> (enabled) or <
 <dd><p>Start a new session (<code class="code">ollama-buddy-sessions-new</code>).
 </p>
 </dd>
+<dt><code class="code">bye</code></dt>
+<dd><p>Close the chat buffer (<code class="code">ollama-buddy-quit</code>).
+</p>
+</dd>
 <dt><code class="code">unload</code></dt>
 <dd><p>Unload running models from memory (<code class="code">ollama-buddy-unload-model</code>).
 </p>
@@ -3040,11 +3044,11 @@ any saved RAG attachments are restored.
 <div class="section-level-extent" id="Closing-the-Chat-Buffer">
 <h3 class="section"><span>12.5 Closing the Chat Buffer<a class="copiable-link" href="#Closing-the-Chat-Buffer"> &para;</a></span></h3>
 
-<p>To close the chat buffer, simply kill it with <code class="code">C-x k</code> (or
-<code class="code">M-x kill-buffer</code>).  Conversation state remains in memory and is
-available the next time you open the chat.  Use <code class="code">/new</code> or
-<code class="code">M-x ollama-buddy-sessions-new</code> when you want to start a fresh session
-and clear the history and attachments.
+<p>To close the chat buffer, use <code class="code">/bye</code> or simply kill it with
+<code class="code">C-x k</code> (or <code class="code">M-x kill-buffer</code>).  Conversation state remains in
+memory and is available the next time you open the chat.  Use <code class="code">/new</code>
+or <code class="code">M-x ollama-buddy-sessions-new</code> when you want to start a fresh
+session and clear the history and attachments.
 </p>
 </div>
 <div class="section-level-extent" id="Managing-Sessions">
