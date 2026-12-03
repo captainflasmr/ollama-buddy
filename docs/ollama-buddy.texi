@@ -1004,10 +1004,10 @@ System prompts allow you to define the AI's behavior:
 Type your system prompt, then choose ``Set with Current Prompt'' from the Prompts menu (@code{C-c P u s})
 
 @item Viewing the current system prompt
-Press @code{C-c P i}
+Press @code{C-c P s s}
 
 @item Resetting the system prompt
-Press @code{C-c P r}, or use the Prompts menu (@kbd{C-c P}) then @code{r}
+Press @code{C-c P s r}, or use the System Prompts menu (@kbd{C-c P s}) then @code{r}
 
 @end table
 
@@ -1198,7 +1198,7 @@ Set @code{ollama-buddy-multishot-timeout} to @code{nil} to disable.
 
 @subsection Benchmark All Models
 
-Use the Settings sub-menu (@kbd{C-c S b}) to
+Use the Settings sub-menu (@kbd{C-c M b}) to
 automatically send a prompt to every available model via multishot.  This
 builds persistent token usage statistics for all accessible models in one
 command.  Embedding models are filtered out.
@@ -1728,7 +1728,7 @@ access:
 @item @strong{History & sessions}: History controls, prompt browsing, and session management.
 @item @strong{Tools}: Tool calling, in-buffer replacement, and completion mode.
 @item @strong{Parameters}: Generation, resource, memory, and profile settings.
-@item @strong{Settings}: Debug, streaming, backend, display toggles, and benchmarks.
+@item @strong{Settings}: Debug, streaming, backend, and display toggles.
 @item @strong{Authentication}: Ollama Cloud and GitHub Copilot.
 @end itemize
 
@@ -1745,8 +1745,8 @@ Each sub-menu can also be opened directly from the chat buffer:
 @item @code{C-c A} --- Authentication
 @end itemize
 
-Parameters can also be opened from the dashboard with @code{G}, or from
-the Settings sub-menu with @code{p}.
+Parameters can be opened directly with @code{C-c G}, or from the
+dashboard with @code{G}.
 
 The previous, larger chat keymap remains available by setting
 @code{ollama-buddy-legacy-keybindings} to a non-nil value.
@@ -3536,7 +3536,7 @@ Structured output guarantees the model returns exactly this shape,
 which makes unattended batching reliable.
 
 You can inspect the active schema at any time with
-@kbd{C-c P i} (@code{ollama-buddy-show-system-prompt-info}) --
+@kbd{C-c P s s} (@code{ollama-buddy-show-system-prompt-info}) --
 the system-prompt buffer now shows the loaded @code{#+FORMAT:}
 schema alongside the prompt content when structured output is
 armed.

@@ -199,13 +199,13 @@ its key in the dashboard.
 | C-c H   | History & sessions       | History controls, prompt browsing, session management |
 | C-c T   | Tools                    | Tool calling, in-buffer replace, completion mode      |
 | C-c G   | Parameters               | All generation, resource, and memory parameters       |
-| C-c S   | Settings                 | Debug, streaming, backend, display, benchmark         |
+| C-c S   | Settings                 | Debug, streaming, backend, and display toggles        |
 | C-c A   | Authentication           | Ollama Cloud and GitHub Copilot                       |
 
 =C-c m= is kept as the everyday Model menu shortcut; =C-c M= is an alias.
 The other direct sub-menu keys use uppercase =C-c= sequences because Org
 mode leaves them free.  Parameters are available from the dashboard with
-=G= or from the Settings sub-menu with =p=.  Prompt history browsing remains
+=G=.  Prompt history browsing remains
 on =M-p= / =M-n=; =M-r= searches prompt history directly (and is also
 available under the History sub-menu, =C-c H s=).  Prompt turns are indexed
 for imenu, so =M-x imenu= (or your imenu front-end) gives a quick jump list.
@@ -226,13 +226,12 @@ Context sub-menu (=C-c C a=).
 - *Multishot (u)*: Send the same prompt to multiple models.
 - *Unload all (x)*: Unload every loaded model.
 - *Keep alive (v)*: Configure how long Ollama keeps the model in memory.
+- *Benchmark models (b)*: Benchmark all models via multishot.
 - *Thinking (t/s)*: Toggle reasoning (=t=) or choose a named thinking level (=s=).
 
 *** Prompts Sub-menu
 
 - *System prompt menu (s)*: View, set, save, and reset the current system prompt.
-- *Show current (i)*: Display the active system prompt.
-- *Reset current (r)*: Reset the system prompt to its default.
 - *Global prompt (<)*: Toggle the global system prompt on or off.
 - *User prompts (u)*: Manage the user prompt library.
 - *Tone (~)*: Choose a response tone.
@@ -241,7 +240,7 @@ Context sub-menu (=C-c C a=).
 
 *** Context Sub-menu
 
-- *Attachments (a)*: Attach, detach, show, and clear files.
+- *Attachments (a)*: Attach and detach files.  Use Context for show/clear.
 - *RAG (r)*: Index, search, and attach retrieval-augmented context.
 - *Web search (w)*: Run searches and attach the results.
 - *Project (p)*: Attach project files or switch the project directory.
@@ -282,10 +281,9 @@ profile options.  Additional actions are at the bottom of the menu:
 *** Settings Sub-menu
 
 - *Display*: Debug mode (=d=), token statistics (=#=), Markdown conversion
-  (=m=), history indicator (=>=), and parameters in header (=f=).
+  (=m=), and history indicator (=>=).
 - *Behaviour*: Streaming (=s=), auto-scroll (=g=), communication backend
   (=e=), and airplane mode (=!=).
-- *Model*: Keep-alive (=v=) and benchmark models (=b=); all parameters (=p=).
 
 *** Authentication Sub-menu
 
@@ -897,8 +895,8 @@ This feature is particularly useful for:
 Ollama Buddy supports system prompts, allowing you to set and manage system-level instructions for your AI interactions:
 
 - *Set a system prompt*: Use =M-x ollama-buddy-set-system-prompt= or Prompts → User prompts → Set with Current Prompt (=C-c P u s=)
-- *Clear system prompt*: Use =M-x ollama-buddy-reset-system-prompt= or =C-c P r=
-- *View system prompt*: Use =C-c P i= to display the current system prompt
+- *Clear system prompt*: Use =M-x ollama-buddy-reset-system-prompt= or =C-c P s r=
+- *View system prompt*: Use =C-c P s s= to display the current system prompt
 
 System prompts remain active across user queries, providing better control over conversation context.  The header line shows the system prompt name, and =C-c P <= toggles the global system prompt on/off.
 

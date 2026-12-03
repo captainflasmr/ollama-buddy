@@ -1741,11 +1741,11 @@ Marks it <code class="code">DOING</code> and sends it to the LLM.
 </p>
 </dd>
 <dt>Viewing the current system prompt</dt>
-<dd><p>Press <code class="code">C-c P i</code>
+<dd><p>Press <code class="code">C-c P s s</code>
 </p>
 </dd>
 <dt>Resetting the system prompt</dt>
-<dd><p>Press <code class="code">C-c P r</code>, or use the Prompts menu (<kbd class="kbd">C-c P</kbd>) then <code class="code">r</code>
+<dd><p>Press <code class="code">C-c P s r</code>, or use the System Prompts menu (<kbd class="kbd">C-c P s</kbd>) then <code class="code">r</code>
 </p>
 </dd>
 </dl>
@@ -1986,7 +1986,7 @@ Set <code class="code">ollama-buddy-multishot-timeout</code> to <code class="cod
 <div class="subsection-level-extent" id="Benchmark-All-Models">
 <h4 class="subsection"><span>7.8.1 Benchmark All Models<a class="copiable-link" href="#Benchmark-All-Models"> &para;</a></span></h4>
 
-<p>Use the Settings sub-menu (<kbd class="kbd">C-c S b</kbd>) to
+<p>Use the Settings sub-menu (<kbd class="kbd">C-c M b</kbd>) to
 automatically send a prompt to every available model via multishot.  This
 builds persistent token usage statistics for all accessible models in one
 command.  Embedding models are filtered out.
@@ -2707,7 +2707,7 @@ access:
 </li><li><strong class="strong">History &amp; sessions</strong>: History controls, prompt browsing, and session management.
 </li><li><strong class="strong">Tools</strong>: Tool calling, in-buffer replacement, and completion mode.
 </li><li><strong class="strong">Parameters</strong>: Generation, resource, memory, and profile settings.
-</li><li><strong class="strong">Settings</strong>: Debug, streaming, backend, display toggles, and benchmarks.
+</li><li><strong class="strong">Settings</strong>: Debug, streaming, backend, and display toggles.
 </li><li><strong class="strong">Authentication</strong>: Ollama Cloud and GitHub Copilot.
 </li></ul>
 
@@ -2724,8 +2724,8 @@ access:
 </li><li><code class="code">C-c A</code> &mdash; Authentication
 </li></ul>
 
-<p>Parameters can also be opened from the dashboard with <code class="code">G</code>, or from
-the Settings sub-menu with <code class="code">p</code>.
+<p>Parameters can be opened directly with <code class="code">C-c G</code>, or from the
+dashboard with <code class="code">G</code>.
 </p>
 <p>The previous, larger chat keymap remains available by setting
 <code class="code">ollama-buddy-legacy-keybindings</code> to a non-nil value.
@@ -5006,7 +5006,7 @@ Structured output guarantees the model returns exactly this shape,
 which makes unattended batching reliable.
 </p>
 <p>You can inspect the active schema at any time with
-<kbd class="kbd">C-c P i</kbd> (<code class="code">ollama-buddy-show-system-prompt-info</code>) &ndash;
+<kbd class="kbd">C-c P s s</kbd> (<code class="code">ollama-buddy-show-system-prompt-info</code>) &ndash;
 the system-prompt buffer now shows the loaded <code class="code">#+FORMAT:</code>
 schema alongside the prompt content when structured output is
 armed.

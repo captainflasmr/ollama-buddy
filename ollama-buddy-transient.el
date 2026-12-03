@@ -132,21 +132,14 @@
     ("d" "Debug mode" ollama-buddy-toggle-debug-mode)
     ("#" "Token statistics" ollama-buddy-display-token-stats)
     ("m" "Markdown conversion" ollama-buddy-toggle-markdown-conversion)
-    (">" "History indicator" ollama-buddy-toggle-show-history-indicator)
-    ("f" "Parameters in header" ollama-buddy-toggle-params-in-header)]
+    (">" "History indicator" ollama-buddy-toggle-show-history-indicator)]
 
    ["Behaviour"
     ("s" "Streaming" ollama-buddy-toggle-streaming)
     ("g" "Auto-scroll" ollama-buddy-toggle-auto-scroll)
     ("e" "Communication backend" ollama-buddy-switch-communication-backend)
     ("!" "Airplane mode" ollama-buddy-toggle-airplane-mode)]
-
-   ["Model"
-    ("v" "Keep alive" ollama-buddy-set-keepalive)
-    ("b" "Benchmark models" ollama-buddy-benchmark-models)]
-
-   ["Parameters"
-    ("p" "All parameters" ollama-buddy-transient-parameter-menu)]])
+])
 
 (transient-define-prefix ollama-buddy-transient-model-menu ()
   "Model selection, inspection, and thinking controls."
@@ -166,7 +159,8 @@
     ("i" "Model information" ollama-buddy-show-raw-model-info)
     ("u" "Multishot prompt" ollama-buddy--multishot-prompt)
     ("x" "Unload all models" ollama-buddy-unload-all-models)
-    ("v" "Keep alive" ollama-buddy-set-keepalive)]
+    ("v" "Keep alive" ollama-buddy-set-keepalive)
+    ("b" "Benchmark models" ollama-buddy-benchmark-models)]
 
    ["Thinking"
     ("t" "Toggle thinking" ollama-buddy-toggle-thinking)
@@ -176,8 +170,6 @@
   "System prompts, user prompts, roles, and tone controls."
   [["System Prompt"
     ("s" "System prompt menu" ollama-buddy-transient-system-prompts-menu)
-    ("i" "Show current" ollama-buddy-show-system-prompt-info)
-    ("r" "Reset current" ollama-buddy-reset-system-prompt)
     ("<" "Toggle global prompt" ollama-buddy-toggle-global-system-prompt)]
 
    ["Prompt Library"
@@ -256,8 +248,6 @@
 (transient-define-prefix ollama-buddy-transient-system-prompts-menu ()
   "System prompts menu for Ollama Buddy."
   ["System Prompts"
-   ("u" "User Defined" ollama-buddy-transient-user-prompts-menu
-    :if (lambda () (featurep 'ollama-buddy-user-prompts)))
    ("s" "Show Current" ollama-buddy-show-system-prompt-info)
    ("r" "Reset Current" ollama-buddy-reset-system-prompt)])
 
@@ -265,8 +255,7 @@
   "Role management menu for Ollama Buddy."
   ["Roles"
    ("r" "Switch role" ollama-buddy-roles-switch-role)
-   ("d" "Open roles directory" ollama-buddy-roles-open-directory)
-   ("b" "Dynamic role menu" ollama-buddy-role-transient-menu)])
+   ("d" "Open roles directory" ollama-buddy-roles-open-directory)])
 
 (transient-define-prefix ollama-buddy-transient-project-menu ()
   "Project menu for Ollama Buddy."
@@ -428,9 +417,7 @@
   "File attachment menu."
   ["File Attachments"
    ("j" "Attach file" ollama-buddy-attach-file)
-   ("l" "Show attachments" ollama-buddy-show-attachments)
-   ("d" "Detach file" ollama-buddy-detach-file)
-   ("0" "Clear all attachments" ollama-buddy-clear-attachments)])
+   ("d" "Detach file" ollama-buddy-detach-file)])
 
 (defun ollama-buddy--web-search-status ()
   "Return web search status for transient display."
@@ -449,9 +436,6 @@
    ["Search"
     ("s" "Search & Display" ollama-buddy-web-search)
     ("j" "Search & Attach" ollama-buddy-web-search-attach)]
-   ["Manage"
-    ("l" "Show Attachments" ollama-buddy-show-attachments)
-    ("0" "Clear All" ollama-buddy-clear-attachments)]
    ["Info"
     :description
     (lambda ()
@@ -479,7 +463,6 @@
     ("s" "Search & Display" ollama-buddy-rag-search)
     ("a" "Search & Attach" ollama-buddy-rag-attach)]
    ["Context"
-    ("l" "Show Attachments" ollama-buddy-show-attachments)
     ("0" "Clear RAG Context" ollama-buddy-rag-clear-attached)]])
 
 (transient-define-prefix ollama-buddy-transient-user-prompts-menu ()
@@ -491,8 +474,7 @@
     ("l" "List All Prompts" ollama-buddy-user-prompts-list)]
    [("e" "Edit Prompt" ollama-buddy-user-prompts-edit)
     ("s" "Set with Current Prompt" ollama-buddy-set-system-prompt)
-    ("d" "Delete Prompt" ollama-buddy-user-prompts-delete)
-    ("r" "Reset Prompt" ollama-buddy-reset-system-prompt)]])
+    ("d" "Delete Prompt" ollama-buddy-user-prompts-delete)]])
 
 ;;;###autoload
 (defun ollama-buddy-transient-menu-wrapper ()

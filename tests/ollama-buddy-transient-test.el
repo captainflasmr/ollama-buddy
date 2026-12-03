@@ -201,10 +201,12 @@
               #'ollama-buddy-toggle-thinking))
   (should (eq (ollama-buddy-test--suffix-command 'ollama-buddy-transient-model-menu "s")
               #'ollama-buddy-set-thinking-level))
-  (should (eq (ollama-buddy-test--suffix-command 'ollama-buddy-transient-settings-menu "f")
-              #'ollama-buddy-toggle-params-in-header))
-  (should (eq (ollama-buddy-test--suffix-command 'ollama-buddy-transient-settings-menu "p")
-              #'ollama-buddy-transient-parameter-menu))
+  (should (eq (ollama-buddy-test--suffix-command 'ollama-buddy-transient-model-menu "b")
+              #'ollama-buddy-benchmark-models))
+  ;; Duplicated settings entries moved to their dedicated menus.
+  (should-not (ollama-buddy-test--suffix-command 'ollama-buddy-transient-settings-menu "f"))
+  (should-not (ollama-buddy-test--suffix-command 'ollama-buddy-transient-settings-menu "p"))
+  (should-not (ollama-buddy-test--suffix-command 'ollama-buddy-transient-settings-menu "v"))
   (should (eq (ollama-buddy-test--suffix-command 'ollama-buddy-transient-prompts-menu "o")
               #'ollama-buddy-transient-roles-management-menu))
   (should (eq (ollama-buddy-test--suffix-command 'ollama-buddy-transient-history-menu "c")
@@ -219,6 +221,24 @@
               #'ollama-buddy-user-prompts-save))
   (should (eq (ollama-buddy-test--suffix-command 'ollama-buddy-transient-user-prompts-menu "n")
               #'ollama-buddy-user-prompts-create-new)))
+
+(ert-deftest ollama-buddy-test-no-duplicate-submenu-actions ()
+  "Actions duplicated across sub-menus are kept in one place only."
+  :tags '(ui)
+  ;; System prompt show/reset live in the dedicated System Prompts menu.
+  (should-not (ollama-buddy-test--suffix-command 'ollama-buddy-transient-prompts-menu "i"))
+  (should-not (ollama-buddy-test--suffix-command 'ollama-buddy-transient-prompts-menu "r"))
+  (should-not (ollama-buddy-test--suffix-command 'ollama-buddy-transient-system-prompts-menu "u"))
+  ;; Dynamic role menu lives in Prompts, not the Roles submenu.
+  (should-not (ollama-buddy-test--suffix-command 'ollama-buddy-transient-roles-management-menu "b"))
+  ;; Attachment show/clear live in Context.
+  (should-not (ollama-buddy-test--suffix-command 'ollama-buddy-transient-attachment-menu "l"))
+  (should-not (ollama-buddy-test--suffix-command 'ollama-buddy-transient-attachment-menu "0"))
+  (should-not (ollama-buddy-test--suffix-command 'ollama-buddy-transient-web-search-menu "l"))
+  (should-not (ollama-buddy-test--suffix-command 'ollama-buddy-transient-web-search-menu "0"))
+  (should-not (ollama-buddy-test--suffix-command 'ollama-buddy-transient-rag-menu "l"))
+  ;; User prompt reset lives in the System Prompts menu.
+  (should-not (ollama-buddy-test--suffix-command 'ollama-buddy-transient-user-prompts-menu "r")))
 
 (provide 'ollama-buddy-transient-test)
 ;;; ollama-buddy-transient-test.el ends here

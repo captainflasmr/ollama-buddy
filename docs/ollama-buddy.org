@@ -1553,10 +1553,10 @@ System prompts allow you to define the AI's behavior:
 
 - Setting a system prompt :: Type your system prompt, then choose “Set with Current Prompt” from the Prompts menu (=C-c P u s=)
 
-- Viewing the current system prompt :: Press =C-c P i=
+- Viewing the current system prompt :: Press =C-c P s s=
 
-- Resetting the system prompt :: Press =C-c P r=, or use the Prompts
-  menu (=C-c P=) then =r=
+- Resetting the system prompt :: Press =C-c P s r=, or use the System Prompts
+  menu (=C-c P s=) then =r=
 
 Example system prompt:
 
@@ -1825,7 +1825,7 @@ sequence continues with the next model. Set
 :CUSTOM_ID: benchmark-all-models
 :CLASS: subsection
 :END:
-Use the Settings sub-menu (C-c S b) to
+Use the Settings sub-menu (C-c M b) to
 automatically send a prompt to every available model via multishot. This
 builds persistent token usage statistics for all accessible models in
 one command. Embedding models are filtered out.
@@ -2574,7 +2574,7 @@ launcher rather than a list of every command.  From here you can access:
   management.
 - *Tools*: Tool calling, in-buffer replacement, and completion mode.
 - *Parameters*: Generation, resource, memory, and profile settings.
-- *Settings*: Debug, streaming, backend, display toggles, and benchmarks.
+- *Settings*: Debug, streaming, backend, and display toggles.
 - *Authentication*: Ollama Cloud and GitHub Copilot.
 
 Each sub-menu can also be opened directly from the chat buffer:
@@ -2588,8 +2588,8 @@ Each sub-menu can also be opened directly from the chat buffer:
 - =C-c S= --- Settings
 - =C-c A= --- Authentication
 
-Parameters can also be opened from the dashboard with =G=, or from the
-Settings sub-menu with =p=.
+Parameters can be opened directly with =C-c G=, or from the dashboard
+with =G=.
 
 The previous, larger chat keymap remains available by setting
 =ollama-buddy-legacy-keybindings= to a non-nil value.
@@ -4984,7 +4984,7 @@ schema requires one annotations array whose items have =sl=, =el=,
 guarantees the model returns exactly this shape, which makes unattended
 batching reliable.
 
-You can inspect the active schema at any time with C-c P i
+You can inspect the active schema at any time with C-c P s s
 (=ollama-buddy-show-system-prompt-info=) -- the system-prompt buffer now
 shows the loaded =#+FORMAT:= schema alongside the prompt content when
 structured output is armed.
