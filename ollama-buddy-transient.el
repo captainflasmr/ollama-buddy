@@ -284,7 +284,9 @@
     ("M" "Model" ollama-buddy-transient-model-menu)
     ("P" "Prompts" ollama-buddy-transient-prompts-menu)
     ("C" "Context" ollama-buddy-transient-context-menu)
-    ("H" "History" ollama-buddy-transient-history-menu)
+    ("H" "History" ollama-buddy-transient-history-menu)]
+
+   [""
     ("S" "Sessions" ollama-buddy-transient-sessions-menu)
     ("T" "Tools" ollama-buddy-transient-tools-menu)
     ("G" "Parameters" ollama-buddy-transient-parameter-menu)
