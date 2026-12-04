@@ -206,8 +206,9 @@
               #'ollama-buddy-transient-sessions-menu))
   (should (eq (ollama-buddy-test--transient-command "+")
               #'ollama-buddy-transient-settings-menu))
-  (should (eq (ollama-buddy-test--transient-command "r")
+  (should (eq (ollama-buddy-test--transient-command "R")
               #'ollama-buddy-roles-switch-role))
+  (should-not (ollama-buddy-test--transient-command "r"))
   (should-not (ollama-buddy-test--transient-command "d"))
   (should (eq (ollama-buddy-test--transient-command "G")
               #'ollama-buddy-transient-parameter-menu))
@@ -225,7 +226,6 @@
               #'ollama-buddy-transient-auth-menu))
   (should (eq (ollama-buddy-test--transient-command "O")
               #'ollama-buddy-role-transient-menu))
-  (should-not (ollama-buddy-test--transient-command "R"))
   ;; Lowercase sub-menu keys should be gone from the transient.
   (dolist (key '("m" "p" "c" "h" "t" "g"))
     (should-not (ollama-buddy-test--transient-command key)))
@@ -325,28 +325,56 @@
     (should-not (get-buffer ollama-buddy--chat-buffer))))
 
 (ert-deftest ollama-buddy-test-selection-status-shows-symbol ()
-  "The role-menu header shows the symbol under point when nothing is selected."
+  "The role-menu header shows the model plus the symbol under point."
   :tags '(ui)
   (let ((ollama-buddy-in-buffer-replace nil))
-    (with-temp-buffer
-      (insert "hello world")
-      (goto-char (point-min))
-      (deactivate-mark)
-      (should (equal "Symbol: hello" (ollama-buddy--selection-status))))
-    (with-temp-buffer
-      (insert "hello world")
-      (goto-char (point-min))
-      (set-mark (point))
-      (goto-char (+ (point-min) 5))
-      (activate-mark)
-      (should (string-match-p "\\`Selection: 5 chars, 1 lines"
-                              (ollama-buddy--selection-status))))
-    (with-temp-buffer
-      (insert " ")
-      (goto-char (point-min))
-      (deactivate-mark)
-      (should (equal "No selection or symbol"
-                     (ollama-buddy--selection-status))))))
+    ;; With a model known, it leads the header line.
+    (let ((ollama-buddy-default-model "llama3.2:1b")
+          (ollama-buddy--current-model nil)
+          (ollama-buddy--models-cache nil))
+      (with-temp-buffer
+        (insert "hello world")
+        (goto-char (point-min))
+        (deactivate-mark)
+        (should (equal "Model: llama3.2:1b · Symbol: hello"
+                       (ollama-buddy--selection-status)))))
+    ;; With no model known, the segment is omitted.
+    (let ((ollama-buddy-default-model nil)
+          (ollama-buddy--current-model nil)
+          (ollama-buddy--models-cache nil))
+      (with-temp-buffer
+        (insert "hello world")
+        (goto-char (point-min))
+        (deactivate-mark)
+        (should (equal "Symbol: hello" (ollama-buddy--selection-status))))
+      (with-temp-buffer
+        (insert "hello world")
+        (goto-char (point-min))
+        (set-mark (point))
+        (goto-char (+ (point-min) 5))
+        (activate-mark)
+        (should (string-match-p "\\`Selection: 5 chars, 1 lines"
+                                (ollama-buddy--selection-status))))
+      (with-temp-buffer
+        (insert " ")
+        (goto-char (point-min))
+        (deactivate-mark)
+        (should (equal "No selection or symbol"
+                       (ollama-buddy--selection-status))))))
+    (let ((ollama-buddy-in-buffer-replace 'in-buffer))
+      (with-temp-buffer
+        (insert "hello world")
+        (goto-char (point-min))
+        (deactivate-mark)
+        (should (string-suffix-p " ✎ In-Buffer"
+                                 (ollama-buddy--selection-status)))))
+    (let ((ollama-buddy-in-buffer-replace 'chat))
+      (with-temp-buffer
+        (insert "hello world")
+        (goto-char (point-min))
+        (deactivate-mark)
+        (should (string-suffix-p " ⇢ Chat"
+                                 (ollama-buddy--selection-status))))))
 
 (ert-deftest ollama-buddy-test-role-menu-has-roles-directory ()
   "The role menu provides Roles directory on D."
@@ -357,7 +385,13 @@
       (ollama-buddy-role-transient-menu))
     (should (eq (ollama-buddy-test--suffix-command
                  'ollama-buddy--role-transient-menu-impl "D")
-                #'ollama-buddy-roles-open-directory))))
+                #'ollama-buddy-roles-open-directory))
+    (should (eq (ollama-buddy-test--suffix-command
+                 'ollama-buddy--role-transient-menu-impl "W")
+                #'ollama-buddy-toggle-in-buffer-replace))
+    (let ((w (transient-get-suffix 'ollama-buddy--role-transient-menu-impl "W")))
+      (should (plist-get (cdr w) :transient))
+      (should (functionp (plist-get (cdr w) :description))))))
 
 (provide 'ollama-buddy-transient-test)
 ;;; ollama-buddy-transient-test.el ends here

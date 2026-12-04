@@ -4271,32 +4271,59 @@ when there is neither a region nor a symbol."
     (ollama-buddy--open-scratch-chat)
     (insert (plist-get selection :text))))
 
-(defun ollama-buddy--menu-custom-prompt ()
-  "Show the custom prompt."
-  (interactive)
-  (let ((selection (ollama-buddy--region-or-symbol)))
-    (unless selection
-      (user-error "Select a region or place point on a symbol"))
-    (when-let ((prompt (read-string "Enter prompt prefix on selection: " nil nil nil t)))
-      (when (string-empty-p prompt)
-        (user-error "Input string is empty"))
-      (let* ((prompt-with-selection (concat (when prompt (concat prompt "\n\n"))
-                                            (plist-get selection :text))))
-        (ollama-buddy--open-scratch-chat)
-        (with-current-buffer (get-buffer-create ollama-buddy--chat-buffer)
-          (insert (string-trim prompt-with-selection)))
-        (ollama-buddy--send-backend (string-trim prompt-with-selection))))))
+(defun ollama-buddy--compose-in-buffer-system (&optional base)
+  "Return the system prompt for an in-buffer rewrite.
+Prepends the clean-output In-Buffer tone from
+`ollama-buddy-tone-alist' to BASE (or the current session system
+prompt when BASE is nil)."
+  (let* ((base-system (or base ollama-buddy--current-system-prompt))
+         (tone-text (cdr (assoc "In-Buffer" ollama-buddy-tone-alist))))
+    (if (and tone-text (not (string-empty-p tone-text)))
+        (if (and base-system (not (string-empty-p base-system)))
+            (concat tone-text "\n\n" base-system)
+          tone-text)
+      base-system)))
+
+(defun ollama-buddy--prompt-commands-in-buffer-p ()
+  "Whether the free-form prompt command should rewrite in-buffer.
+Only the forced in-buffer override state (or a legacy truthy
+value) routes it through the rewrite path; the default and the
+forced-chat state both use the chat buffer."
+  (and (featurep 'ollama-buddy-rewrite)
+       (not (memq ollama-buddy-in-buffer-replace '(nil chat)))
+       ollama-buddy-in-buffer-replace))
 
 (defun ollama-buddy--menu-minibuffer-prompt ()
-  "Show the custom minibuffer prompt."
+  "Show the custom minibuffer prompt.
+When a region is active or point is on a symbol, its text is
+appended to the prompt.  Honours the in-buffer destination
+override: when in-buffer is forced and a selection is available,
+the selection is rewritten in the source buffer; otherwise the
+prompt and selection go to the chat buffer."
   (interactive)
-  (when-let ((prompt (read-string "Enter prompt: " nil nil nil t)))
-    (unless (not (string-empty-p prompt))
-      (user-error "Input string is empty"))
-    (ollama-buddy--open-scratch-chat)
-    (with-current-buffer (get-buffer-create ollama-buddy--chat-buffer)
-      (insert (string-trim prompt)))
-    (ollama-buddy--send-backend (string-trim prompt))))
+  (let* ((selection (ollama-buddy--region-or-symbol))
+         (prompt-text (if selection
+                          "Enter prompt prefix on selection: "
+                        "Enter prompt: ")))
+    (when-let ((prompt (read-string prompt-text nil nil nil t)))
+      (unless (not (string-empty-p prompt))
+        (user-error "Input string is empty"))
+      (let ((full-prompt (if selection
+                              (concat prompt "\n\n" (plist-get selection :text))
+                            prompt)))
+        (if (and (ollama-buddy--prompt-commands-in-buffer-p) selection)
+            (ollama-buddy-rewrite-from-command
+             (current-buffer)
+             (plist-get selection :start)
+             (plist-get selection :end)
+             (plist-get selection :text)
+             (ollama-buddy--compose-in-buffer-system)
+             full-prompt
+             (ollama-buddy--default-or-first-model))
+          (ollama-buddy--open-scratch-chat)
+          (with-current-buffer (get-buffer-create ollama-buddy--chat-buffer)
+            (insert (string-trim full-prompt)))
+          (ollama-buddy--send-backend (string-trim full-prompt)))))))
 
 (defun ollama-buddy--send-with-command (command-name)
   "Send request using configuration from COMMAND-NAME."
@@ -4321,10 +4348,14 @@ when there is neither a region nor a symbol."
            (use-in-buffer
             (and (featurep 'ollama-buddy-rewrite)
                  selected-text
-                 (cond
-                  ((eq dest 'chat)      nil)
-                  ((eq dest 'in-buffer) t)
-                  (t (bound-and-true-p ollama-buddy-in-buffer-replace))))))
+                 (pcase ollama-buddy-in-buffer-replace
+                   ('chat nil)
+                   ;; nil honours :destination; un-annotated -> chat.
+                   ((or 'nil 'auto)
+                    (pcase dest ('in-buffer t) (_ nil)))
+                   ;; 'in-buffer, and any legacy truthy value, force
+                   ;; the in-buffer path for every command.
+                   (_ t)))))
     (if use-in-buffer
         (let* ((source-buf      (current-buffer))
                (r-start         (plist-get selection :start))
@@ -4333,16 +4364,7 @@ when there is neither a region nor a symbol."
                (full-prompt     (if cmd-prompt
                                     (concat cmd-prompt "\n\n" selected-text)
                                   selected-text))
-               (base-system     (or system-text
-                                     ollama-buddy--current-system-prompt))
-               (ib-tone-text    (cdr (assoc "In-Buffer" ollama-buddy-tone-alist)))
-               (effective-system (if (and ib-tone-text
-                                          (not (string-empty-p ib-tone-text)))
-                                     (if (and base-system
-                                              (not (string-empty-p base-system)))
-                                         (concat ib-tone-text "\n\n" base-system)
-                                       ib-tone-text)
-                                   base-system))
+               (effective-system (ollama-buddy--compose-in-buffer-system system-text))
                (effective-model  (or model
                                      (ollama-buddy--default-or-first-model))))
           (when params-alist

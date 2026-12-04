@@ -297,10 +297,16 @@ Use `ollama-buddy-toggle-airplane-mode' to toggle."
   :group 'ollama-buddy)
 
 (defcustom ollama-buddy-in-buffer-replace nil
-  "When non-nil, commands that operate on a region stream their response
-back into the source buffer instead of the chat buffer.
-Toggle with `ollama-buddy-toggle-in-buffer-replace' or the transient menu."
-  :type 'boolean
+  "Destination override for commands that operate on a region.
+nil      - honour each command's `:destination' annotation; commands
+           without one go to the chat buffer (the default).
+`chat'    - override all region commands to the chat buffer.
+`in-buffer' - override all region commands to stream in-buffer,
+           replacing the selection in the source buffer.
+The role menu's W entry cycles through these states."
+  :type '(choice (const :tag "Honour :destination" nil)
+                 (const :tag "Force chat buffer" chat)
+                 (const :tag "Force in-buffer" in-buffer))
   :group 'ollama-buddy)
 
 (defcustom ollama-buddy-image-formats '("\\.png$" "\\.jpg$" "\\.jpeg$" "\\.webp$" "\\.gif$")
@@ -577,12 +583,6 @@ These are the only parameters that will be sent to Ollama."
      :destination in-buffer)
 
     ;; System Commands
-    (custom-prompt
-     :key ?e
-     :description "Custom prompt"
-     :group "System"
-     :action ollama-buddy--menu-custom-prompt)
-
     (minibuffer-prompt
      :key ?i
      :description "Minibuffer Prompt"
@@ -696,7 +696,7 @@ Each entry is (NAME . PROMPT-TEXT).  The selected tone text is
 prepended to the global system prompt.  An empty string means no
 modification (the default \"Normal\" tone).
 The \"In-Buffer\" tone is automatically applied when
-`ollama-buddy-in-buffer-replace' is active."
+`ollama-buddy-in-buffer-replace' is forcing in-buffer."
   :type '(alist :key-type string :value-type string)
   :group 'ollama-buddy)
 
@@ -3304,7 +3304,10 @@ When SYSTEM-PROMPT is non-nil, mark as a system prompt."
          (tools-indicator (if (ollama-buddy--model-supports-tools model) "⚒" ""))
          (vision-indicator (if (ollama-buddy--model-supports-vision model) "⊙" ""))
          (thinking-indicator (or (ollama-buddy--thinking-indicator model) ""))
-         (in-buffer-indicator (if (bound-and-true-p ollama-buddy-in-buffer-replace) "✎" ""))
+         (in-buffer-indicator (pcase ollama-buddy-in-buffer-replace
+                                ('in-buffer "✎")
+                                ('chat "⇢")
+                                (_ "")))
          (indicators (string-trim (concat cloud-indicator tools-indicator
                                           vision-indicator thinking-indicator
                                           in-buffer-indicator))))
@@ -3605,15 +3608,22 @@ is disabled, preventing any internet access from this package."
            (if ollama-buddy-airplane-mode "enabled ✈ - local Ollama only" "disabled")))
 
 (defun ollama-buddy-toggle-in-buffer-replace ()
-  "Toggle in-buffer replacement mode on/off.
-When enabled, commands that operate on a region stream their response
-back into the source buffer instead of the chat buffer."
+  "Cycle the in-buffer destination override.
+nil -> `chat' -> `in-buffer' -> nil.  nil honours each command's
+:destination annotation (un-annotated commands use the chat
+buffer); the other two force every region command to that
+destination."
   (interactive)
-  (setq ollama-buddy-in-buffer-replace (not ollama-buddy-in-buffer-replace))
-  (when (fboundp 'ollama-buddy--update-status)
-    (ollama-buddy--update-status (or (bound-and-true-p ollama-buddy--status) "")))
-  (message "In-buffer replace %s"
-           (if ollama-buddy-in-buffer-replace "ON (✎)" "OFF")))
+  (setq ollama-buddy-in-buffer-replace
+        (pcase ollama-buddy-in-buffer-replace
+          ('chat 'in-buffer)
+          ('in-buffer nil)
+          (_ 'chat)))
+  (message "In-buffer destination: %s"
+           (pcase ollama-buddy-in-buffer-replace
+             ('chat "all commands -> chat buffer")
+             ('in-buffer "all commands -> in-buffer")
+             (_ "honour :destination (un-annotated -> chat)"))))
 
 (defun ollama-buddy--provider-registered-model-p (model)
   "Return non-nil when MODEL's prefix has a registered handler.
@@ -4206,7 +4216,10 @@ ACTUAL-MODEL is the model being used instead."
                                 (propertize "⚙" 'face '(:weight bold))
                               ""))
            (curl-indicator (if (eq ollama-buddy-communication-backend 'curl) "⇄" ""))
-           (in-buffer-indicator (if (bound-and-true-p ollama-buddy-in-buffer-replace) "✎" ""))
+           (in-buffer-indicator (pcase ollama-buddy-in-buffer-replace
+                                  ('in-buffer "✎")
+                                  ('chat "⇢")
+                                  (_ "")))
            (tone-indicator (let ((tone ollama-buddy--current-tone))
                              (if (or (null tone) (string= tone "Normal"))
                                  ""

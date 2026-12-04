@@ -683,7 +683,7 @@ Corrects grammar, style, and spelling
 
 @section Role Transient Menu
 
-The role menu (@code{ollama-buddy-role-transient-menu}) provides a dynamic transient popup built from the current role's @code{ollama-buddy-command-definitions}.  It is the transient menu's @kbd{O} entry (@kbd{? O} in the chat buffer, @kbd{C-c O O} globally); @kbd{C-c R} is an optional direct global shortcut.  When no region is active, the role-menu header shows the symbol under point so you can see what a command will operate on.  The role menu's fixed bottom row provides @kbd{D} for the roles directory. It rebuilds each time it opens, so switching roles immediately changes the menu.
+The role menu (@code{ollama-buddy-role-transient-menu}) provides a dynamic transient popup built from the current role's @code{ollama-buddy-command-definitions}.  It is the transient menu's @kbd{O} entry (@kbd{? O} in the chat buffer, @kbd{C-c O O} globally); @kbd{C-c R} is an optional direct global shortcut.  When no region is active, the role-menu header shows the symbol under point so you can see what a command will operate on.  The header also names the default model that commands without a @code{:model} override will use.  The minibuffer prompt (@kbd{i}) uses the active region or symbol at point when one is available: it rewrites the selection in place when in-buffer is forced, and otherwise appends it to the prompt sent to the chat buffer.  With no selection it sends the prompt alone.  The role menu's fixed bottom row provides @kbd{D} for the roles directory. It rebuilds each time it opens, so switching roles immediately changes the menu.
 
 @itemize @bullet
 @item Full transient UX with persistent display, help, and discoverability
@@ -1733,7 +1733,7 @@ Ollama Buddy and Ollama versions.  It is organized as a compact launcher
 rather than a list of every command.  From here you can access:
 
 @itemize @bullet
-@item @strong{Chat}: Open chat, send the prompt, cancel, and switch roles (@code{r}).
+@item @strong{Chat}: Open chat, send the prompt, cancel, and switch roles (@code{R}).
 @item @strong{Model}: Switch, manage, pull (@code{p}), inspect, and benchmark models; launch an external agent (@code{l}); choose thinking levels.
 @item @strong{Prompts}: System prompts, user prompts, prompt history, rewind (@code{b}), and response tone.
 @item @strong{Roles}: User-defined role commands (transient menu's @kbd{O}).
@@ -1981,7 +1981,7 @@ live; the current or most recent session is the default.
 Requests in other sessions keep streaming in the background while you
 work in the selected session.
 
-Role-menu queries --- region commands and custom prompts --- run in a
+Role-menu queries --- region commands and free-form prompts --- run in a
 disposable scratch session (@code{*Ollama Buddy Scratch*}) so they never
 disturb a longer conversation.  Kill the buffer freely; the next query
 recreates it.
@@ -2563,13 +2563,6 @@ For more advanced customization, create role files manually:
      :system "You are a version control expert who creates clear commit messages."
      :action (lambda () (ollama-buddy--send-with-command 'git-commit))
      :destination chat)
-
-    ;; System commands
-    (custom-prompt
-     :key ?e
-     :description "Custom prompt"
-     :group "System"
-     :action ollama-buddy--menu-custom-prompt)
     ))
 @end example
 
@@ -2598,21 +2591,25 @@ Built-in presets use groups like ``General'', ``Code Analysis'', ``Code Generati
 
 @section Per-Command Response Destination
 
-The optional @code{:destination} property on a command definition overrides the global
-@code{ollama-buddy-in-buffer-replace} toggle for that specific command:
+The optional @code{:destination} property on a command definition selects where
+the response goes when the global destination override is nil:
 
 @table @code
 @item in-buffer
-Always stream the response back into the source buffer, replacing the selected region
-(requires @code{ollama-buddy-rewrite} to be loaded).  The global toggle is ignored.
+Stream the response back into the source buffer, replacing the selected region
+(requires @code{ollama-buddy-rewrite} to be loaded).
 
 @item chat
-Always open the chat buffer, regardless of the global toggle.
+Open the chat buffer.
 
 @item nil (or absent)
-Honour @code{ollama-buddy-in-buffer-replace} as before --- this is the default and
-preserves full backwards compatibility.
+Use the chat buffer; this is the default.
 @end table
+
+The global override @code{ollama-buddy-in-buffer-replace} is tri-state: nil honours
+the annotations above, @code{chat} forces every region command to the chat buffer,
+and @code{in-buffer} forces every region command in-buffer.  The role menu's
+@kbd{W} entry cycles these states and keeps the menu open with a live label.
 
 Use @code{:destination in-buffer} for commands that @emph{transform} selected text
 (refactoring, proofreading, translation, style rewrites) and @code{:destination chat}
@@ -2655,7 +2652,7 @@ To switch between roles:
 @example
 M-x ollama-buddy-roles-switch-role
 @end example
-or use the transient menu's Chat group (@kbd{C-c O r} globally, or @kbd{? r} in the chat buffer).
+or use the transient menu's Chat group (@kbd{C-c O R} globally, or @kbd{? R} in the chat buffer).
 
 You'll be presented with a list of available roles to choose from.
 
@@ -3835,20 +3832,18 @@ Default: @file{.ollama-buddy-project.org}.
 @section Overview
 
 In-buffer replace streams LLM output directly into the source buffer rather than the
-chat buffer.  When active, commands that operate on a selected region (Refactor, Proofread,
-Git Commit, Dictionary Lookup, Synonym, Describe Code, or any custom role command) replace
-the selection --- or the symbol at point when no region is active --- in-place with the
-model's response, shown with a green highlight pending your decision.
+chat buffer.  Commands annotated @code{:destination in-buffer} (or all region commands
+when the global override is @code{in-buffer}) replace the selection --- or the symbol at
+point when no region is active --- in-place with the model's response, shown with a green
+highlight pending your decision.
 
-The existing chat buffer workflow is completely unchanged when the toggle is off (the
-default).  All existing commands, prompts, system prompts, and model selection logic are
-unaffected --- only the output destination changes.
+The existing chat buffer workflow is unchanged in the default @code{nil} state for
+un-annotated commands.  All existing commands, prompts, system prompts, and model
+selection logic are unaffected --- only the output destination changes.
 
-@strong{Per-command override:} individual commands can pin their destination regardless of
-the global toggle by setting the @code{:destination} property in
-@code{ollama-buddy-command-definitions}.  A command with @code{:destination in-buffer}
-always rewrites in-buffer; one with @code{:destination chat} always opens the chat buffer.
-Commands without a @code{:destination} property continue to honour the global toggle.
+@strong{Global override:} @code{ollama-buddy-in-buffer-replace} is tri-state: @code{nil}
+honours command annotations, @code{chat} forces every region command to the chat buffer,
+and @code{in-buffer} forces every region command in-buffer.
 @xref{Roles and Commands, Per-Command Response Destination}, for details.
 
 In-buffer replace works with local Ollama models and with any registered
@@ -3861,19 +3856,22 @@ error, the original text is restored and the error is reported.
 
 @section Enabling In-Buffer Replace
 
-Toggle via the Tools menu (@kbd{C-c T i}) or:
+Cycle the destination override via the Tools menu (@kbd{C-c T i}) or:
 
 @example
 M-x ollama-buddy-toggle-in-buffer-replace
 @end example
 
-The @code{✎} symbol appears in the header line and prompt line while the mode is active.
-The custom role menu footer shows a live @samp{In-Buffer Replace [ON] / [OFF]} toggle.
+The states cycle @code{nil} (honour @code{:destination}) @result{} @code{chat} (force
+chat) @result{} @code{in-buffer} (force in-buffer).  The @code{✎} symbol appears in the
+header line and prompt line while all region commands are forced in-buffer, and @code{⇢}
+while they are forced to chat.  The custom role menu footer shows a live label; pressing
+@kbd{W} cycles the state and keeps the role menu open.
 
 @section Basic Workflow
 
 @enumerate
-@item Toggle in-buffer replace on (@kbd{C-c T i}).
+@item Optionally cycle the destination override (@kbd{C-c T i}); the default honours each command's @code{:destination} annotation.
 @item In any source buffer, select a region of text (e.g.@: a function body, a paragraph), or place point on a symbol to rewrite just that symbol.
 @item Invoke a role command (e.g.@: Refactor from the Developer role).
 @item A dimmed @samp{[Rewriting...]} placeholder replaces the selection while connecting.
@@ -3930,7 +3928,7 @@ the new text with word-level smerge highlighting.
 Two automatic adjustments help keep in-buffer results clean:
 
 @itemize @bullet
-@item @strong{Clean-output tone} --- when in-buffer replace is active a
+@item @strong{Clean-output tone} --- when a command streams in-buffer a
 ``Return only the requested content'' instruction is automatically prepended to the
 effective system prompt, suppressing introductory phrases and commentary.
 

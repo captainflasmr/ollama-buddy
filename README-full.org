@@ -124,7 +124,7 @@ If desired, the following will get you going! (of course, have =ollama= running 
   - Automatic git commit message generation
   - Code explanation and documentation
   - Text operations (proofreading, conciseness, dictionary lookups)
-  - Custom prompt support for flexibility
+  - Selection-aware minibuffer prompts for flexibility
 
 - *Conversation Tools*
 
@@ -177,7 +177,7 @@ Ollama Buddy v7.8.0  ·  Ollama v0.40.19
 
 [Chat]                 [Menus]                [Help]
 o  Open chat           O  Roles               i  Info manual
-r  Switch role         M  Model               I  Install extras
+R  Switch role         M  Model               I  Install extras
 s  Send prompt         P  Prompts
 x  Cancel request      C  Context
                        H  History
@@ -188,7 +188,7 @@ x  Cancel request      C  Context
                        A  Authentication
 #+end_src
 
-- *Switch role (r)*: Choose a role preset.
+- *Switch role (R)*: Choose a role preset.
 
 ** Accessing Sub-menus
 
@@ -279,7 +279,7 @@ Context sub-menu (=C-c C a=).
 - *Auto-execute (e)*: Toggle automatic tool execution.
 - *Unguarded (u)*: Bypass safety prompts for tools.
 - *List tools (l)*: Show all registered tools and their status.
-- *In-buffer replace (i)*: Stream LLM output directly into the source buffer.
+- *In-buffer replace (i)*: Cycle the destination override: honour =:destination=, force chat, or force in-buffer.
 - *Completion mode (c)*: Toggle inline code completions.
 
 *** Parameters Sub-menu
@@ -422,7 +422,7 @@ OR
 | /               | Inline slash-command completion         |
 
 Transient keys: =s= Send, =x= Cancel;
-=r= Switch role, =O= Roles, =M= Model, =P= Prompts, =C= Context, =H= History, =T= Tools,
+=R= Switch role, =O= Roles, =M= Model, =P= Prompts, =C= Context, =H= History, =T= Tools,
 =G= Parameters, =S= Sessions, =+= Settings, =A= Authentication, =i= Info manual,
 =I= Install extras.
 
@@ -457,7 +457,12 @@ In ollama-buddy, a "command" is essentially a predefined action that appears as 
 Commands that operate on text use the active region; when no region is
 active they use the symbol at point, so commands such as Synonym and
 Proofread work on the word under point without marking it first.  The
-role-menu header shows the symbol preview when no region is active.
+role-menu header shows the symbol preview when no region is active, along
+with the default model that commands without a =:model= override will use.
+The minibuffer prompt (=i=) uses the active region or symbol at point when
+one is available: it rewrites the selection in place when in-buffer is
+forced, and otherwise appends it to the prompt sent to the chat buffer.
+With no selection it sends the prompt alone.
 
 *** Roles
 
@@ -690,7 +695,7 @@ For more advanced customization, create role files manually:
     (explain-code
      :key ?e
      :description "Explain code"
-     :destination chat  ; always goes to chat, even if in-buffer replace is on
+     :destination chat  ; always goes to chat unless the override forces in-buffer
      :group "Code"
      :model "deepseek-r1:7b"
      :prompt "Explain what this code does in detail:"
@@ -704,13 +709,6 @@ For more advanced customization, create role files manually:
      :prompt "Write a concise git commit message for these changes:"
      :system "You are a version control expert who creates clear, concise commit messages."
      :action (lambda () (ollama-buddy--send-with-command 'git-commit)))
-
-    ;; System commands
-    (custom-prompt
-     :key ?e
-     :description "Custom prompt"
-     :group "System"
-     :action ollama-buddy--menu-custom-prompt)
     ))
 #+end_src
 
@@ -982,7 +980,7 @@ Session management allows you to run several conversations at the same time and 
 - *Load session* with =ollama-buddy-sessions-load= or =C-c S f= (loads into a new buffer)
 - *Open sessions directory* with =ollama-buddy-sessions-directory= or =C-c S d=
 
-Role-menu queries --- region commands and custom prompts --- run in a
+Role-menu queries --- region commands and free-form prompts --- run in a
 disposable scratch session (=*Ollama Buddy Scratch*=) so they never disturb
 a longer conversation.  Kill the buffer freely; the next query recreates it.
 
@@ -1017,7 +1015,7 @@ Each menu item is defined using a property list with these key attributes:
 #+end_src
 
 - The =:group= property controls how commands are organized into columns in the transient role menu.  Commands sharing the same =:group= string appear together in a named column.  Commands without =:group= are placed in a single "Commands" column.
-- The =:destination= property controls where the response goes: =chat= (always chat buffer), =in-buffer= (always replace selected region), or =nil= (honour the global in-buffer replace toggle).
+- The =:destination= property controls where the response goes: =chat= (always chat buffer), =in-buffer= (always replace selected region), or =nil= (honour the global destination override, which is itself tri-state).
 
 When an in-buffer rewrite is rejected (=C-c C-k=), the original text is
 restored along with the buffer's pre-rewrite modified state.
@@ -1117,12 +1115,14 @@ You can create a minimal configuration by defining only the commands you need:
 | :system      | System-level instruction for the LLM                     | No       |
 | :group       | Transient menu column grouping                           | No       |
 | :parameters  | Command-specific parameters alist                        | No       |
-| :destination | Response target: =chat=, =in-buffer=, or =nil= (global toggle) | No       |
+| :destination | Response target: =chat=, =in-buffer=, or =nil= (global override) | No       |
 
 The =:destination= property controls where the LLM response goes:
-- =nil= (default) - honours the global in-buffer replace toggle
-- =chat= - always sends to the chat buffer, even if in-buffer replace is on
-- =in-buffer= - always replaces the selected region in the source buffer
+- =nil= (default) - honours the command's =:destination= annotation; un-annotated commands use the chat buffer
+- =chat= - always sends to the chat buffer, even when the override forces in-buffer
+- =in-buffer= - always replaces the selected region in the source buffer, even when the override forces chat
+
+The global destination override is tri-state: honour =:destination=, force chat for all region commands, or force in-buffer for all region commands.  The role menu's =W= entry cycles these states and keeps the menu open with a live label.
 
 This is useful for making certain commands always behave one way.  For example, a "refactor code" command might use =:destination in-buffer= so the refactored code always replaces the selection, while a "describe code" command uses =:destination chat= so the explanation goes to chat.
 

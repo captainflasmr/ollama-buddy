@@ -3752,13 +3752,6 @@ Balance constructive criticism with acknowledgment of well-written code.
      :system &quot;You are a version control expert who creates clear commit messages.&quot;
      :action (lambda () (ollama-buddy--send-with-command 'git-commit))
      :destination chat)
-
-    ;; System commands
-    (custom-prompt
-     :key ?e
-     :description &quot;Custom prompt&quot;
-     :group &quot;System&quot;
-     :action ollama-buddy--menu-custom-prompt)
     ))
 </pre></div>
 

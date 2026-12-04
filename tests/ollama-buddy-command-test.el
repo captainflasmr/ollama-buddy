@@ -148,5 +148,169 @@
           ;; system-prompt full-prompt model
           (should (equal "llama3.2:1b" (nth 6 captured))))))))
 
+(defun ollama-buddy-command-test--route (destination override)
+  "Run test-route with DESTINATION annotation and OVERRIDE.
+Return (REWRITE-CALLED SEND-CALLED)."
+  (let* ((rewrite-called nil)
+         (send-called nil)
+         (ollama-buddy-command-definitions
+          (list (append (list 'test-route
+                              :prompt "Do:"
+                              :action 'ignore)
+                        (when destination
+                          (list :destination destination)))))
+         (ollama-buddy-default-model "llama3.2:1b")
+         (ollama-buddy-in-buffer-replace override))
+    (cl-letf (((symbol-function 'featurep)
+               (lambda (feature &optional _sub)
+                 (eq feature 'ollama-buddy-rewrite)))
+              ((symbol-function 'ollama-buddy-rewrite-from-command)
+               (lambda (&rest _) (setq rewrite-called t)))
+              ((symbol-function 'ollama-buddy--session-for-buffer)
+               (lambda (&rest _) t))
+              ((symbol-function 'ollama-buddy--ensure-chat-session)
+               (lambda () nil))
+              ((symbol-function 'ollama-buddy--prepare-command-prompt)
+               (lambda (&rest _) "dummy prompt"))
+              ((symbol-function 'ollama-buddy--send-backend)
+               (lambda (&rest _) (setq send-called t))))
+      (with-temp-buffer
+        (insert "hello world")
+        (goto-char (point-min))
+        (deactivate-mark)
+        (ollama-buddy--send-with-command 'test-route)))
+    (list rewrite-called send-called)))
+
+(ert-deftest ollama-buddy-test-command-nil-honours-in-buffer ()
+  "nil override honours an in-buffer :destination annotation."
+  :tags '(ui)
+  (let ((result (ollama-buddy-command-test--route 'in-buffer nil)))
+    (should (nth 0 result))
+    (should-not (nth 1 result))))
+
+(ert-deftest ollama-buddy-test-command-nil-honours-chat ()
+  "nil override honours a chat :destination annotation."
+  :tags '(ui)
+  (let ((result (ollama-buddy-command-test--route 'chat nil)))
+    (should-not (nth 0 result))
+    (should (nth 1 result))))
+
+(ert-deftest ollama-buddy-test-command-nil-unannotated-uses-chat ()
+  "nil override sends un-annotated commands to chat."
+  :tags '(ui)
+  (let ((result (ollama-buddy-command-test--route nil nil)))
+    (should-not (nth 0 result))
+    (should (nth 1 result))))
+
+(ert-deftest ollama-buddy-test-command-chat-overrides-in-buffer ()
+  "The chat override forces an in-buffer command to chat."
+  :tags '(ui)
+  (let ((result (ollama-buddy-command-test--route 'in-buffer 'chat)))
+    (should-not (nth 0 result))
+    (should (nth 1 result))))
+
+(ert-deftest ollama-buddy-test-command-in-buffer-overrides-chat ()
+  "The in-buffer override forces a chat command in-buffer."
+  :tags '(ui)
+  (let ((result (ollama-buddy-command-test--route 'chat 'in-buffer)))
+    (should (nth 0 result))
+    (should-not (nth 1 result))))
+
+(ert-deftest ollama-buddy-test-command-legacy-truthy-forces-in-buffer ()
+  "A legacy truthy override forces in-buffer."
+  :tags '(ui)
+  (let ((result (ollama-buddy-command-test--route 'chat t)))
+    (should (nth 0 result))
+    (should-not (nth 1 result))))
+
+(ert-deftest ollama-buddy-test-toggle-in-buffer-replace-cycles ()
+  "The override cycles nil -> chat -> in-buffer -> nil."
+  :tags '(core)
+  (let ((ollama-buddy-in-buffer-replace nil))
+    (ollama-buddy-toggle-in-buffer-replace)
+    (should (eq 'chat ollama-buddy-in-buffer-replace))
+    (ollama-buddy-toggle-in-buffer-replace)
+    (should (eq 'in-buffer ollama-buddy-in-buffer-replace))
+    (ollama-buddy-toggle-in-buffer-replace)
+    (should-not ollama-buddy-in-buffer-replace)))
+
+(defmacro ollama-buddy-command-test--with-prompt-stubs (override prompt &rest body)
+  "Run BODY with prompt command stubs using OVERRIDE and PROMPT.
+Exposes `rewrite-args', `send-args', and `scratch-called' to BODY."
+  (declare (indent 2) (debug t))
+  `(let ((rewrite-args nil)
+         (send-args nil)
+         (scratch-called nil)
+         (ollama-buddy-in-buffer-replace ,override)
+         (ollama-buddy-default-model "llama3.2:1b")
+         (ollama-buddy--chat-buffer
+          (generate-new-buffer " *ob-prompt-test*")))
+     (unwind-protect
+         (cl-letf (((symbol-function 'featurep)
+                    (lambda (feature &optional _sub)
+                      (eq feature 'ollama-buddy-rewrite)))
+                   ((symbol-function 'read-string)
+                    (lambda (&rest _) ,prompt))
+                   ((symbol-function 'ollama-buddy--open-scratch-chat)
+                    (lambda () (setq scratch-called t)))
+                   ((symbol-function 'ollama-buddy--send-backend)
+                    (lambda (&rest args) (setq send-args args)))
+                   ((symbol-function 'ollama-buddy-rewrite-from-command)
+                    (lambda (&rest args) (setq rewrite-args args))))
+           ,@body)
+       (when (buffer-live-p ollama-buddy--chat-buffer)
+         (kill-buffer ollama-buddy--chat-buffer)))))
+
+(ert-deftest ollama-buddy-test-minibuffer-prompt-in-buffer ()
+  "Forced in-buffer rewrites the minibuffer prompt selection."
+  :tags '(ui)
+  (ollama-buddy-command-test--with-prompt-stubs 'in-buffer "do it"
+    (with-temp-buffer
+      (insert "hello world")
+      (goto-char (point-min))
+      (deactivate-mark)
+      (ollama-buddy--menu-minibuffer-prompt)
+      (should rewrite-args)
+      (should (equal "hello" (nth 3 rewrite-args)))
+      (should (equal "do it\n\nhello" (nth 5 rewrite-args)))
+      (should-not send-args)
+      (should-not scratch-called))))
+
+(ert-deftest ollama-buddy-test-minibuffer-prompt-selection-in-chat ()
+  "The minibuffer prompt appends the selection when sending to chat."
+  :tags '(ui)
+  (ollama-buddy-command-test--with-prompt-stubs nil "do it"
+    (with-temp-buffer
+      (insert "hello world")
+      (goto-char (point-min))
+      (deactivate-mark)
+      (ollama-buddy--menu-minibuffer-prompt)
+      (should-not rewrite-args)
+      (should scratch-called)
+      (should (equal '("do it\n\nhello") send-args)))))
+
+(ert-deftest ollama-buddy-test-minibuffer-prompt-no-selection-falls-back()
+  "Forced in-buffer without a selection falls back to chat."
+  :tags '(ui)
+  (ollama-buddy-command-test--with-prompt-stubs 'in-buffer "do it"
+    (with-temp-buffer
+      (insert " ")
+      (goto-char (point-min))
+      (deactivate-mark)
+      (ollama-buddy--menu-minibuffer-prompt)
+      (should-not rewrite-args)
+      (should scratch-called)
+      (should (equal '("do it") send-args)))))
+
+(ert-deftest ollama-buddy-test-compose-in-buffer-system ()
+  "The in-buffer system prompt prepends the clean-output tone."
+  :tags '(core)
+  (let ((ollama-buddy--current-system-prompt nil)
+        (tone (cdr (assoc "In-Buffer" ollama-buddy-tone-alist))))
+    (should tone)
+    (should (equal tone (ollama-buddy--compose-in-buffer-system)))
+    (should (equal (concat tone "\n\nbase prompt")
+                   (ollama-buddy--compose-in-buffer-system "base prompt")))))
+
 (provide 'ollama-buddy-command-test)
 ;;; ollama-buddy-command-test.el ends here

@@ -2,7 +2,7 @@
 
 ;;; Commentary:
 ;; Provides in-buffer streaming rewrite with accept/reject functionality.
-;; When `ollama-buddy-in-buffer-replace' is enabled, commands that operate
+;; When `ollama-buddy-in-buffer-replace' forces in-buffer, commands that operate
 ;; on a region stream their response back into the source buffer instead of
 ;; the chat buffer, replacing the selection with green-highlighted new text.
 ;;

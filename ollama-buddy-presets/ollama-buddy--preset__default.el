@@ -82,12 +82,6 @@
          :destination chat)
 
         ;; System Commands
-        (custom-prompt
-         :key ?e
-         :description "Custom prompt"
-         :group "System"
-         :action ollama-buddy--menu-custom-prompt)
-
         (minibuffer-prompt
          :key ?i
          :description "Minibuffer Prompt"

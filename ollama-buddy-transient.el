@@ -274,7 +274,7 @@
    (lambda () (ollama-buddy--version-summary))
    ["Chat"
     ("o" "Open or switch chat" ollama-buddy--open-chat)
-    ("r" "Switch role" ollama-buddy-roles-switch-role)
+    ("R" "Switch role" ollama-buddy-roles-switch-role)
     ("n" "New session" ollama-buddy-sessions-new)
     ("s" "Send prompt" ollama-buddy--send-prompt)
     ("x" "Cancel request" ollama-buddy--cancel-request)]
@@ -549,10 +549,15 @@ Uses a cached result when command definitions have not changed."
                     (nreverse group-order))))))
 
 (defun ollama-buddy--selection-status ()
-  "Return a string describing the region or symbol and mode indicators.
-An active region is summarised by size; with no region, the symbol
-under point is shown so the role menu makes clear what a command
-will operate on."
+  "Return a string describing the model, region or symbol, and modes.
+The leading segment names the model that commands without a
+per-command =:model= override will use - the configured default,
+else the current model, else the first cached local model - so the
+role menu makes clear both what a command operates on and which
+model answers.  An active region is summarised by size; with no
+region, the symbol under point is shown.  The trailing segment shows
+whether all region commands are forced in-buffer or forced to chat.
+The model segment is omitted when no model is known yet."
   (let* ((selection (ollama-buddy--region-or-symbol))
          (selection-text
           (cond
@@ -566,9 +571,15 @@ will operate on."
             (format "Symbol: %s"
                     (truncate-string-to-width
                      (plist-get selection :text) 40 nil nil "…")))))
-         (in-buffer (if (bound-and-true-p ollama-buddy-in-buffer-replace)
-                        " ✎ In-Buffer" "")))
-    (concat selection-text in-buffer)))
+         (model (or ollama-buddy-default-model
+                    ollama-buddy--current-model
+                    (car ollama-buddy--models-cache)))
+         (model-text (if model (format "Model: %s · " model) ""))
+         (in-buffer (pcase ollama-buddy-in-buffer-replace
+                      ('in-buffer " ✎ In-Buffer")
+                      ('chat " ⇢ Chat")
+                      (_ ""))))
+    (concat model-text selection-text in-buffer)))
 
 ;;;###autoload
 (defun ollama-buddy-role-transient-menu ()
@@ -577,18 +588,21 @@ Rebuilds the transient prefix each invocation to reflect the
 current role's `ollama-buddy-command-definitions'."
   (interactive)
   (require 'ollama-buddy)
-  (let* ((group-vectors (ollama-buddy--role-menu-build-groups))
-         (selection-status (ollama-buddy--selection-status))
-         (toggle-label (if (bound-and-true-p ollama-buddy-in-buffer-replace)
-                           "In-Buffer Replace [ON]  ✎"
-                         "In-Buffer Replace [OFF]")))
+  (let* ((group-vectors (ollama-buddy--role-menu-build-groups)))
     (eval
      `(transient-define-prefix ollama-buddy--role-transient-menu-impl ()
         "Dynamic role-specific command menu."
         [:description
-         (lambda () ,selection-status)
+         (lambda () (ollama-buddy--selection-status))
          ,@group-vectors]
-        [("W" ,toggle-label ollama-buddy-toggle-in-buffer-replace)
+        [("W"
+          (lambda ()
+            (pcase ollama-buddy-in-buffer-replace
+              ('in-buffer "In-Buffer Replace [ALL in-buffer]  ✎")
+              ('chat "In-Buffer Replace [ALL chat]")
+              (_ "In-Buffer Replace [:destination]")))
+          ollama-buddy-toggle-in-buffer-replace
+          :transient t)
          ("D" "Roles directory" ollama-buddy-roles-open-directory)]))
     (transient-setup 'ollama-buddy--role-transient-menu-impl)))
 
