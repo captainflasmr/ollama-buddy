@@ -270,7 +270,8 @@
   [:description
    (lambda () (ollama-buddy--version-summary))
    ["Chat"
-    ("o" "Open chat" ollama-buddy--open-chat)
+    ("o" "Open or switch chat" ollama-buddy--open-chat)
+    ("n" "New session" ollama-buddy-sessions-new)
     ("s" "Send prompt" ollama-buddy--send-prompt)
     ("x" "Cancel request" ollama-buddy--cancel-request)
     ("u" "Rewind" (lambda () (interactive) (ollama-buddy-rewind t)))

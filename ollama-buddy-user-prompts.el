@@ -13,7 +13,7 @@
 (require 'cl-lib)
 (require 'ollama-buddy-core)
 
-(declare-function ollama-buddy--open-chat "ollama-buddy")
+(declare-function ollama-buddy--ensure-chat-session "ollama-buddy")
 (declare-function ollama-buddy--update-status "ollama-buddy")
 
 (defgroup ollama-buddy-user-prompts nil
@@ -230,7 +230,7 @@ Returns the parsed JSON value (string or alist), or nil if not present."
 
             ;; Ensure chat buffer is ready
             (with-current-buffer (get-buffer-create ollama-buddy--chat-buffer)
-              (ollama-buddy--open-chat))))))))
+              (ollama-buddy--ensure-chat-session))))))))
 
 (defvar ollama-buddy-user-prompts-list-mode-map
   (let ((map (make-sparse-keymap)))

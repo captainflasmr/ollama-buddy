@@ -338,6 +338,8 @@ Looked up inside `ollama-buddy-user-prompts-directory'."
 (declare-function ollama-buddy--get-model-context-size "ollama-buddy-core" (model))
 (declare-function ollama-buddy--update-status "ollama-buddy-core" (status &optional original-model))
 (declare-function ollama-buddy-user-prompts-load "ollama-buddy-user-prompts" ())
+(declare-function ollama-buddy--session-timer-function "ollama-buddy-core")
+(defvar ollama-buddy--active-session)
 (defvar ollama-buddy--current-model)
 (defvar ollama-buddy--current-system-prompt)
 (defvar ollama-buddy--current-attachments)
@@ -466,7 +468,11 @@ Skips files that exceed the model's context budget."
                   (file-name-nondirectory file)
                   (error-message-string err))))))
   (if ollama-buddy-annotate--queue
-      (run-with-timer 0.25 nil #'ollama-buddy-annotate--send-next)
+      (run-with-timer
+       0.25 nil
+       (ollama-buddy--session-timer-function
+        ollama-buddy--active-session
+        #'ollama-buddy-annotate--send-next))
     (ollama-buddy-annotate--finish-batch)))
 
 ;;;###autoload

@@ -149,21 +149,31 @@ Returns the possibly-modified prompt string."
   "Process inline web search and RAG features in PROMPT asynchronously.
 Calls CALLBACK with the modified prompt when done.
 When PROMPT is nil (e.g. tool continuations), skips processing."
-  (if (null prompt)
-      (funcall callback prompt)
-    ;; Web search (async) → RAG (async) → callback
-    (let ((web-search-next
-           (lambda (p)
-             ;; Process inline @rag() queries asynchronously if RAG module is loaded
-             (if (and (featurep 'ollama-buddy-rag)
-                      (fboundp 'ollama-buddy-rag-process-inline-async))
-                 (ollama-buddy-rag-process-inline-async p callback)
-               (funcall callback p)))))
-      ;; Process inline web search asynchronously if module is loaded
-      (if (and (featurep 'ollama-buddy-web-search)
-               (fboundp 'ollama-buddy-web-search-process-inline-async))
-          (ollama-buddy-web-search-process-inline-async prompt web-search-next)
-        (funcall web-search-next prompt)))))
+  (let ((session ollama-buddy--active-session))
+    (let ((wrapped (lambda (p)
+                     (ollama-buddy--with-session
+                      session
+                      (lambda () (funcall callback p))))))
+      (if (null prompt)
+          (funcall wrapped prompt)
+        ;; Web search (async) → RAG (async) → callback
+        (let ((web-search-next
+               (lambda (p)
+                 (ollama-buddy--with-session
+                  session
+                  (lambda ()
+                    ;; Process inline @rag() queries asynchronously if RAG
+                    ;; module is loaded.
+                    (if (and (featurep 'ollama-buddy-rag)
+                             (fboundp 'ollama-buddy-rag-process-inline-async))
+                        (ollama-buddy-rag-process-inline-async p wrapped)
+                      (funcall wrapped p)))))))
+          ;; Process inline web search asynchronously if module is loaded
+          (if (and (featurep 'ollama-buddy-web-search)
+                   (fboundp 'ollama-buddy-web-search-process-inline-async))
+              (ollama-buddy-web-search-process-inline-async
+               prompt web-search-next)
+            (funcall web-search-next prompt)))))))
 
 ;;; Chat buffer preparation
 ;; ============================================================================
@@ -186,10 +196,22 @@ This must be called within a `let' that binds `inhibit-read-only' to t."
 
     (let ((inhibit-read-only t)
           start-point)
+      ;; Mirror `ollama-buddy--insert-response-header': start on a fresh
+      ;; line and keep visual separation, also after folded text.
+      (unless (bolp) (insert "\n"))
+      ;; After a folded subtree the preceding newlines are invisible;
+      ;; insert an extra newline so the header has visual separation.
+      (when (and (> (point) (point-min))
+                 (invisible-p (1- (point))))
+        (insert "\n"))
+      (insert "\n")
       (let ((heading-start (point)))
-        (insert (format "\n\n** [%s: RESPONSE]\n\n" ollama-buddy--current-model))
+        (insert (format "** [%s: RESPONSE]" ollama-buddy--current-model))
+        ;; Save marker for property drawer insertion after response
+        ;; completes.
         (setq ollama-buddy--response-heading-marker
-              (copy-marker (+ heading-start 2))))  ; skip the two newlines
+              (copy-marker heading-start)))
+      (insert "\n\n")
       (setq start-point (point))
       (insert "Loading response...")
       (setq ollama-buddy-remote--request-start-time (float-time))
@@ -606,7 +628,10 @@ sends a continuation request through the same provider."
               ;; Insert property drawer on the response heading
               (ollama-buddy--insert-response-properties
                token-count elapsed-time token-rate
-               ollama-buddy--response-wait-duration)
+               ollama-buddy--response-wait-duration
+               ;; Exact metrics from the provider enable
+               ;; :PROMPT:/:CACHED:/:LOAD: when available.
+               (bound-and-true-p ollama-buddy--last-response-metrics))
               (ollama-buddy--prepare-prompt-area)
               (setq ollama-buddy-remote--request-start-time nil)
               (ollama-buddy--maybe-goto-prompt window start-point)
@@ -714,6 +739,14 @@ Each result has `role', `tool_call_id', and `content' keys."
     (nreverse results)))
 
 (defun ollama-buddy-remote--streaming-process-filter (proc output)
+  "Process remote OUTPUT for PROC in its owning session."
+  (let ((session (process-get proc 'ollama-buddy-session)))
+    (ollama-buddy--with-session
+     session
+     (lambda ()
+       (ollama-buddy-remote--streaming-process-filter-1 proc output)))))
+
+(defun ollama-buddy-remote--streaming-process-filter-1 (proc output)
   "Process filter for SSE streaming curl processes.
 PROC is the curl process, OUTPUT is the new chunk of text."
   (let ((proc-buffer (process-buffer proc)))
@@ -759,6 +792,14 @@ PROC is the curl process, OUTPUT is the new chunk of text."
          (message "Error in remote streaming filter: %s" (error-message-string err)))))))
 
 (defun ollama-buddy-remote--streaming-sentinel (proc event)
+  "Handle remote stream EVENT for PROC in its owning session."
+  (let ((session (process-get proc 'ollama-buddy-session)))
+    (ollama-buddy--with-session
+     session
+     (lambda ()
+       (ollama-buddy-remote--streaming-sentinel-1 proc event)))))
+
+(defun ollama-buddy-remote--streaming-sentinel-1 (proc event)
   "Sentinel for SSE streaming curl processes.
 PROC is the curl process, EVENT is the status event string."
   (condition-case err
@@ -862,6 +903,8 @@ START-POINT is the buffer position where content should be inserted."
         (let ((proc (apply #'start-process process-name process-buffer
                            ollama-buddy-curl-executable curl-args)))
           (process-put proc :temp-file temp-file)
+          (when-let* ((session ollama-buddy--active-session))
+            (process-put proc 'ollama-buddy-session session))
           (set-process-filter proc #'ollama-buddy-remote--streaming-process-filter)
           (set-process-sentinel proc #'ollama-buddy-remote--streaming-sentinel)
           (setq ollama-buddy--active-process proc)
@@ -1413,7 +1456,7 @@ MODEL and CONFIG are passed through from `ollama-buddy-remote--openai-send'."
                (url-mime-encoding-string nil)
                (url-mime-accept-string "application/json"))
 
-          (url-retrieve
+          (ollama-buddy--url-retrieve-in-session
            endpoint
            (lambda (status)
              (if (plist-get status :error)

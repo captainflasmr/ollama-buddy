@@ -1746,6 +1746,7 @@ Each sub-menu can also be opened directly from the chat buffer:
 @item @code{C-c P} --- Prompts
 @item @code{C-c C} --- Context
 @item @code{C-c H} --- History & sessions
+@item @code{C-c N} --- New session
 @item @code{C-c T} --- Tools
 @item @code{C-c G} --- Parameters
 @item @code{C-c S} --- Settings
@@ -1940,6 +1941,8 @@ or press @code{F} in the parameter transient menu (@kbd{C-c G}).
 
 Sessions in Ollama Buddy allow you to:
 @itemize @bullet
+@item Run several chat sessions concurrently in separate buffers
+@item Keep a different model, history, attachments, and request per session
 @item Save the entire conversation history
 @item Save the current model selection
 @item Save RAG attachments (embedding vectors are stripped for compactness)
@@ -1953,10 +1956,26 @@ To start a fresh session:
 @example
 M-x ollama-buddy-sessions-new
 @end example
-or press @code{C-c H c} in the chat buffer.
+or press @code{C-c H c} (or @code{C-c N}) in the chat buffer.
 
-This clears the conversation history, file and web search attachments, RAG
-context, and resets tool calling and auto-execute to disabled.
+This opens a new chat buffer and leaves the current session running.  The new
+session inherits the current model, tone, and tool settings but starts with
+empty history, attachments, and RAG/web-search context.
+
+@section Switching Sessions
+
+Opening chat is the single entry point.  The transient's @code{o} (or
+@code{M-x ollama-buddy--open-chat}) creates the first session, opens the
+sole session directly, and reads which session to open when several are
+live; the current or most recent session is the default.
+
+Requests in other sessions keep streaming in the background while you
+work in the selected session.
+
+Role-menu queries --- region commands and custom prompts --- run in a
+disposable scratch session (@code{*Ollama Buddy Scratch*}) so they never
+disturb a longer conversation.  Kill the buffer freely; the next query
+recreates it.
 
 @section Saving a Session
 
@@ -1982,11 +2001,12 @@ any saved RAG attachments are restored.
 
 @section Closing the Chat Buffer
 
-To close the chat buffer, use @code{/bye} or simply kill it with
-@code{C-x k} (or @code{M-x kill-buffer}).  Conversation state remains in
-memory and is available the next time you open the chat.  Use @code{/new}
-or @code{M-x ollama-buddy-sessions-new} when you want to start a fresh
-session and clear the history and attachments.
+To close the current chat session, use @code{/bye} or simply kill its buffer
+with @code{C-x k} (or @code{M-x kill-buffer}).  Closing a session ends its
+in-flight request and removes it from the live session list, so save it first
+if you want to keep the conversation.  Use @code{/new} or
+@code{M-x ollama-buddy-sessions-new} to open an additional session without
+closing the current one.
 
 @section Managing Sessions
 

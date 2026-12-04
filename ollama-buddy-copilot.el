@@ -164,7 +164,7 @@ Use nil for API default behavior (adaptive)."
          (url-request-data
           (json-encode `((client_id . ,ollama-buddy-copilot--client-id)
                          (scope . "read:user")))))
-    (url-retrieve
+    (ollama-buddy--url-retrieve-in-session
      "https://github.com/login/device/code"
      #'ollama-buddy-copilot--handle-device-code-response)))
 
@@ -277,7 +277,7 @@ STATUS is the URL retrieval status."
               (json-encode `((client_id . ,ollama-buddy-copilot--client-id)
                              (device_code . ,ollama-buddy-copilot--device-code)
                              (grant_type . "urn:ietf:params:oauth:grant-type:device_code")))))
-        (url-retrieve
+        (ollama-buddy--url-retrieve-in-session
          "https://github.com/login/oauth/access_token"
          #'ollama-buddy-copilot--handle-poll-response
          nil t))
@@ -403,7 +403,7 @@ The token is cached until expiry."
                 ("Editor-Version" . "Emacs/29.0")
                 ("Editor-Plugin-Version" . "ollama-buddy/1.0.0")
                 ("User-Agent" . "ollama-buddy"))))
-        (url-retrieve
+        (ollama-buddy--url-retrieve-in-session
          "https://api.github.com/copilot_internal/v2/token"
          (lambda (status)
            (let ((url-buf (current-buffer)))
@@ -432,24 +432,29 @@ The token is cached until expiry."
 (defun ollama-buddy-copilot--send (prompt &optional model)
   "Send PROMPT to GitHub Copilot API using MODEL or default model asynchronously."
   ;; Process inline features asynchronously, then send
-  (ollama-buddy-remote--process-inline-features-async
-   prompt
-   (lambda (processed-prompt)
-     ;; Set up the current model
-     (setq ollama-buddy--current-model
-           (or model
-               ollama-buddy--current-model
-               (ollama-buddy-remote--get-full-model-name
-                ollama-buddy-copilot-marker-prefix
-                ollama-buddy-copilot-default-model)))
+  (let ((session ollama-buddy--active-session))
+    (ollama-buddy-remote--process-inline-features-async
+     prompt
+     (lambda (processed-prompt)
+       ;; Set up the current model
+       (setq ollama-buddy--current-model
+             (or model
+                 ollama-buddy--current-model
+                 (ollama-buddy-remote--get-full-model-name
+                  ollama-buddy-copilot-marker-prefix
+                  ollama-buddy-copilot-default-model)))
 
-     ;; Initialize token counter
-     (setq ollama-buddy-copilot--current-token-count 0)
+       ;; Initialize token counter
+       (setq ollama-buddy-copilot--current-token-count 0)
 
-     ;; Get access token and then send request
-     (ollama-buddy-copilot--get-access-token
-      (lambda (access-token)
-        (ollama-buddy-copilot--send-with-token processed-prompt access-token))))))
+       ;; Get access token and then send request
+       (ollama-buddy-copilot--get-access-token
+        (lambda (access-token)
+          (ollama-buddy--with-session
+           session
+           (lambda ()
+             (ollama-buddy-copilot--send-with-token
+              processed-prompt access-token)))))))))
 
 (defun ollama-buddy-copilot--send-with-token (prompt access-token)
   "Send PROMPT to Copilot API using ACCESS-TOKEN."
@@ -489,7 +494,7 @@ The token is cached until expiry."
            (url-mime-encoding-string nil)
            (url-mime-accept-string "application/json"))
 
-      (url-retrieve
+      (ollama-buddy--url-retrieve-in-session
        ollama-buddy-copilot-api-endpoint
        (lambda (status)
          (let ((url-buf (current-buffer)))

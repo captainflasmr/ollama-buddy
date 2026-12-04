@@ -2590,6 +2590,7 @@ Each sub-menu can also be opened directly from the chat buffer:
 - =C-c P= --- Prompts
 - =C-c C= --- Context
 - =C-c H= --- History & sessions
+- =C-c N= --- New session
 - =C-c T= --- Tools
 - =C-c G= --- Parameters
 - =C-c S= --- Settings
@@ -2843,6 +2844,7 @@ Next: [[#User-System-Prompts][User System Prompts]], Previous:
 :END:
 - [[#Understanding-Sessions][Understanding Sessions]]
 - [[#Creating-a-New-Session][Creating a New Session]]
+- [[#Switching-Sessions][Switching Sessions]]
 - [[#Saving-a-Session][Saving a Session]]
 - [[#Loading-a-Session][Loading a Session]]
 - [[#Closing-the-Chat-Buffer][Closing the Chat Buffer]]
@@ -2862,6 +2864,8 @@ Next: [[#User-System-Prompts][User System Prompts]], Previous:
 :END:
 Sessions in Ollama Buddy allow you to:
 
+- Run several chat sessions concurrently in separate buffers
+- Keep a different model, history, attachments, and request per session
 - Save the entire conversation history
 - Save the current model selection
 - Save RAG attachments (embedding vectors are stripped for compactness)
@@ -2880,13 +2884,33 @@ To start a fresh session:
 M-x ollama-buddy-sessions-new
 #+end_src
 
-or press =C-c H c= in the chat buffer.
+or press =C-c H c= (or =C-c N=) in the chat buffer.
 
-This clears the conversation history, file and web search attachments,
-RAG context, and resets tool calling and auto-execute to disabled.
+This opens a new chat buffer and leaves the current session running.  The
+new session inherits the current model, tone, and tool settings but starts
+with empty history, attachments, and RAG/web-search context.
+
+<<Switching-Sessions>>
+*** 12.3 Switching Sessions [[#Switching-Sessions][¶]]
+:PROPERTIES:
+:CUSTOM_ID: switching-sessions
+:CLASS: section
+:END:
+Opening chat is the single entry point.  The transient's =o= (or
+=M-x ollama-buddy--open-chat=) creates the first session, opens the
+sole session directly, and reads which session to open when several
+are live; the current or most recent session is the default.
+
+Requests in other sessions keep streaming in the background while you
+work in the selected session.
+
+Role-menu queries --- region commands and custom prompts --- run in a
+disposable scratch session (=*Ollama Buddy Scratch*=) so they never
+disturb a longer conversation.  Kill the buffer freely; the next
+query recreates it.
 
 <<Saving-a-Session>>
-*** 12.3 Saving a Session [[#Saving-a-Session][¶]]
+*** 12.4 Saving a Session [[#Saving-a-Session][¶]]
 :PROPERTIES:
 :CUSTOM_ID: saving-a-session
 :CLASS: section
@@ -2902,7 +2926,7 @@ or press =C-c H w= in the chat buffer.
 You'll be prompted to enter a name for the session.
 
 <<Loading-a-Session>>
-*** 12.4 Loading a Session [[#Loading-a-Session][¶]]
+*** 12.5 Loading a Session [[#Loading-a-Session][¶]]
 :PROPERTIES:
 :CUSTOM_ID: loading-a-session
 :CLASS: section
@@ -2920,19 +2944,20 @@ the session is loaded, any =*** Think= headings are automatically folded
 and any saved RAG attachments are restored.
 
 <<Closing-the-Chat-Buffer>>
-*** 12.5 Closing the Chat Buffer [[#Closing-the-Chat-Buffer][¶]]
+*** 12.6 Closing the Chat Buffer [[#Closing-the-Chat-Buffer][¶]]
 :PROPERTIES:
 :CUSTOM_ID: closing-the-chat-buffer
 :CLASS: section
 :END:
-To close the chat buffer, use =/bye= or simply kill it with =C-x k= (or
-=M-x kill-buffer=).  Conversation state remains in memory and is available
-the next time you open the chat.  Use =/new= or
-=M-x ollama-buddy-sessions-new= when you want to start a fresh session and
-clear the history and attachments.
+To close the current chat session, use =/bye= or simply kill its buffer
+with =C-x k= (or =M-x kill-buffer=).  Closing a session ends its in-flight
+request and removes it from the live session list, so save it first if you
+want to keep the conversation.  Use =/new= or
+=M-x ollama-buddy-sessions-new= to open an additional session without
+closing the current one.
 
 <<Managing-Sessions>>
-*** 12.6 Managing Sessions [[#Managing-Sessions][¶]]
+*** 12.7 Managing Sessions [[#Managing-Sessions][¶]]
 :PROPERTIES:
 :CUSTOM_ID: managing-sessions
 :CLASS: section
@@ -2949,7 +2974,7 @@ From Dired, you can browse, rename, delete, or otherwise manage your
 session files using standard Emacs file operations.
 
 <<Session-Naming>>
-*** 12.7 Session Naming [[#Session-Naming][¶]]
+*** 12.8 Session Naming [[#Session-Naming][¶]]
 :PROPERTIES:
 :CUSTOM_ID: session-naming
 :CLASS: section
@@ -2966,7 +2991,7 @@ space exploration” would generate the session name
 =2026-03-07-170800-history-space-exploration=.
 
 <<Renaming-a-Session>>
-*** 12.8 Renaming a Session [[#Renaming-a-Session][¶]]
+*** 12.9 Renaming a Session [[#Renaming-a-Session][¶]]
 :PROPERTIES:
 :CUSTOM_ID: renaming-a-session
 :CLASS: section
@@ -2981,7 +3006,7 @@ always prepends a fresh timestamp, so renaming and saving multiple times
 produces distinct files without duplicate timestamps.
 
 <<Session-Directory-Persistence>>
-*** 12.9 Session Directory Persistence [[#Session-Directory-Persistence][¶]]
+*** 12.10 Session Directory Persistence [[#Session-Directory-Persistence][¶]]
 :PROPERTIES:
 :CUSTOM_ID: session-directory-persistence
 :CLASS: section
@@ -2993,7 +3018,7 @@ restores the project context, so =project.el= integration, project
 summary auto-loading, and file-relative commands all work correctly.
 
 <<Autosave-Transcript>>
-*** 12.10 Autosave Transcript [[#Autosave-Transcript][¶]]
+*** 12.11 Autosave Transcript [[#Autosave-Transcript][¶]]
 :PROPERTIES:
 :CUSTOM_ID: autosave-transcript
 :CLASS: section
@@ -3009,7 +3034,7 @@ The autosave file is automatically deleted when you perform a proper
 session save with =C-c H w=.
 
 <<Conversation-History>>
-*** 12.11 Conversation History [[#Conversation-History][¶]]
+*** 12.12 Conversation History [[#Conversation-History][¶]]
 :PROPERTIES:
 :CUSTOM_ID: conversation-history
 :CLASS: section
@@ -3041,7 +3066,7 @@ M-x ollama-buddy-toggle-history
 or press =C-c H t= in the chat buffer.
 
 <<Rewinding-a-Conversation>>
-*** 12.12 Rewinding a Conversation [[#Rewinding-a-Conversation][¶]]
+*** 12.13 Rewinding a Conversation [[#Rewinding-a-Conversation][¶]]
 :PROPERTIES:
 :CUSTOM_ID: rewinding-a-conversation
 :CLASS: section

@@ -365,7 +365,7 @@ TOOLS-SCHEMA is an optional Claude-format tools vector."
                (url-mime-language-string nil)
                (url-mime-encoding-string nil)
                (url-mime-accept-string "application/json"))
-          (url-retrieve
+          (ollama-buddy--url-retrieve-in-session
            (ollama-buddy-provider--resolve-endpoint
             provider ollama-buddy--current-model)
            (lambda (status)
@@ -574,7 +574,7 @@ TOOLS-SCHEMA is an optional Gemini-format tools vector."
                (url-mime-language-string nil)
                (url-mime-encoding-string nil)
                (url-mime-accept-string "application/json"))
-          (url-retrieve
+          (ollama-buddy--url-retrieve-in-session
            api-endpoint-with-key
            (lambda (status)
              (if (plist-get status :error)
@@ -707,7 +707,7 @@ Falls back to the static :models list on failure."
     (let ((fetching-status (format "Fetching %s models..." provider-name)))
       (ollama-buddy--update-status fetching-status)
       (condition-case err
-          (url-retrieve
+          (ollama-buddy--url-retrieve-in-session
            models-ep
            (lambda (status)
              (if (plist-get status :error)

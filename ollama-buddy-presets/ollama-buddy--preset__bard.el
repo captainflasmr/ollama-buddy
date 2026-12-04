@@ -25,7 +25,7 @@
                      (when (not selected-text)
                        (user-error "This command requires selected text"))
 
-                     (ollama-buddy--open-chat)
+                     (ollama-buddy--open-scratch-chat)
                      (insert selected-text))))
 
         (switch-role

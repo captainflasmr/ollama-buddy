@@ -168,7 +168,7 @@ Shows what fields are available in the last search results."
   "Fetch URL asynchronously and call CALLBACK with rendered text.
 CALLBACK is called with (url content) where content may be nil on error."
   (condition-case err
-      (url-retrieve
+      (ollama-buddy--url-retrieve-in-session
        url
        (lambda (status url callback)
          (unwind-protect
@@ -297,7 +297,7 @@ CALLBACK is called with (success results-or-error)."
                                   (max_results . ,ollama-buddy-web-search-max-results))))
            (url-request-data (encode-coding-string payload 'utf-8)))
 
-      (url-retrieve
+      (ollama-buddy--url-retrieve-in-session
        ollama-buddy-web-search-api-endpoint
        (lambda (status)
          (if (plist-get status :error)

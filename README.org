@@ -81,7 +81,7 @@ Submit queries, swap models, view token usage and statistics:
 - *Web Search* -- Inline =@search(query)= syntax for real-time web search via Ollama's API
 - *Interactive Menus* -- Transient popup menus with role-based command grouping
 - *Roles & Presets* -- Switchable command configurations (developer, writer, tutor, documenter, custom); each command carries a =:destination= hint (=chat= or =in-buffer=) so rewrites go to the right place automatically
-- *Sessions & History* -- Save/load conversations, prompt history navigation
+- *Sessions & History* -- Run several chat sessions concurrently, each with its own model, history, attachments, and in-flight request; save/load conversations and navigate prompt history; role-menu queries go to a disposable scratch session
 - *Thinking Block Folding* -- Reasoning model output (=<think>= tags, DeepSeek API) rendered as collapsible org headings; =TAB= on the heading to peek mid-stream
 - *File Attachments* -- Attach files and images (vision models) to conversations
 - *Model Management* -- Pull, delete, copy models; categorized recommendations; cloud model support
@@ -438,6 +438,7 @@ direct sub-menu keys use uppercase =C-c= sequences, which Org leaves free.
 | C-c P          | Prompts menu (system prompts, user prompts, roles, tone)   |
 | C-c C          | Context menu (attachments, RAG, web search, project)       |
 | C-c H          | History and sessions menu                                  |
+| C-c N          | New chat session                                           |
 | C-c T          | Tools menu (tool calling, in-buffer replace, completion)   |
 | C-c G          | Parameters menu                                            |
 | C-c S          | Settings menu                                              |
@@ -453,6 +454,8 @@ Send and cancel are also available in the transient menu:
 |----------------+------------------------------------------------------------|
 | s              | Send prompt                                                |
 | x              | Cancel request                                             |
+| n              | New session                                               |
+| o              | Open or switch chat (prompts when several are live)       |
 | R              | Roles (user-defined command menu)                          |
 | M / P / C / H  | Model / Prompts / Context / History menus                  |
 | T / G / S / A  | Tools / Parameters / Settings / Authentication menus       |

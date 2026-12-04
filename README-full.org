@@ -258,7 +258,7 @@ Context sub-menu (=C-c C a=).
 - *Edit history (e)*: Edit the conversation history in a buffer.
 - *Max history length (m)*: Set the maximum number of message pairs.
 - *Prompt history (p/n/s)*: Move to the previous/next prompt or search prompts.
-- *Sessions (c/f/w/r/d)*: Create, load, save, rename, or browse sessions.
+- *Sessions (c/f/w/r/d)*: Create a new session buffer, load, save, rename, or browse sessions.
 
 *** Tools Sub-menu
 
@@ -398,6 +398,7 @@ OR
 | C-c P           | Prompts sub-menu                        |
 | C-c C           | Context sub-menu                        |
 | C-c H           | History and sessions sub-menu           |
+| C-c N           | New chat session                        |
 | C-c T           | Tools sub-menu                          |
 | C-c S           | Settings sub-menu                       |
 | C-c A           | Authentication sub-menu                 |
@@ -957,14 +958,19 @@ Preconfigured presets available:
 
 ** Session Management
 
-Session management allows you to save conversations and restore them with relevant context:
+Session management allows you to run several conversations at the same time and to save conversations for later:
 
+- *New session* with =ollama-buddy-sessions-new= or =C-c H c= (also =C-c N=) opens a fresh chat buffer and leaves the current session running
+- *Open or switch chat* with the transient's =o= or =M-x ollama-buddy--open-chat=: with a single live session it opens directly, with several you pick (the current or most recent is the default)
 - *Save session* with =ollama-buddy-sessions-save= or =C-c H w=
-- *Load session* with =ollama-buddy-sessions-load= or =C-c H f=
-- *New session* with =ollama-buddy-sessions-new= or =C-c H c=
+- *Load session* with =ollama-buddy-sessions-load= or =C-c H f= (loads into a new buffer)
 - *Open sessions directory* with =ollama-buddy-sessions-directory= or =C-c H d=
 
-Sessions preserve model-specific chat history to prevent context contamination across different models.
+Role-menu queries --- region commands and custom prompts --- run in a
+disposable scratch session (=*Ollama Buddy Scratch*=) so they never disturb
+a longer conversation.  Kill the buffer freely; the next query recreates it.
+
+Each session keeps its own model, conversation history, attachments, system prompt, parameters, tool state, RAG/web-search context, and in-flight request.  Requests continue streaming in the background when you switch to another session, so multiple models can work concurrently.  Sessions preserve model-specific chat history to prevent context contamination across different models.
 
 ** Prompt History Support
 
