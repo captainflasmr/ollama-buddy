@@ -619,5 +619,134 @@ are loaded, so the real model name is returned without the prefix."
       (should-not fetch-called)
       (should-not ollama-buddy-cloud-models))))
 
+(ert-deftest ollama-buddy-test-validate-model-uses-cache ()
+  "Cached models validate without a live probe."
+  :tags '(core)
+  (let ((ollama-buddy--models-cache '("llama3.2:1b"))
+        (ollama-buddy-remote-models nil)
+        (ollama-buddy-cloud-models nil))
+    (cl-letf (((symbol-function 'ollama-buddy--ollama-running)
+               (lambda () nil)))
+      (should (equal "llama3.2:1b"
+                     (ollama-buddy--validate-model "llama3.2:1b"))))))
+
+(ert-deftest ollama-buddy-test-get-models-returns-cache-on-probe-failure ()
+  "A failed status probe does not discard the cached model list."
+  :tags '(core)
+  (let ((ollama-buddy--models-cache '("llama3.2:1b"))
+        (ollama-buddy--models-cache-timestamp (- (float-time) 100)))
+    (cl-letf (((symbol-function 'ollama-buddy--ollama-running)
+               (lambda () nil)))
+      (should (equal '("llama3.2:1b") (ollama-buddy--get-models))))))
+
+(ert-deftest ollama-buddy-test-get-valid-model-uses-requested-from-list ()
+  "A requested model in the fetched list is used without prompting."
+  :tags '(core)
+  (let ((ollama-buddy--current-model nil))
+    (cl-letf (((symbol-function 'ollama-buddy--validate-model)
+               (lambda (&rest _) nil))
+              ((symbol-function 'ollama-buddy--get-models-with-others)
+               (lambda () '("llama3.2:1b")))
+              ((symbol-function 'completing-read)
+               (lambda (&rest _) (error "should not prompt"))))
+      (should (equal '("llama3.2:1b" . "llama3.2:1b")
+                     (ollama-buddy--get-valid-model "llama3.2:1b"))))))
+
+(ert-deftest ollama-buddy-test-get-valid-model-trusts-request-when-list-empty ()
+  "With no model list available, the requested model is used as-is."
+  :tags '(core)
+  (cl-letf (((symbol-function 'ollama-buddy--validate-model)
+             (lambda (&rest _) nil))
+            ((symbol-function 'ollama-buddy--get-models-with-others)
+             (lambda () nil))
+            ((symbol-function 'completing-read)
+             (lambda (&rest _) (error "should not prompt"))))
+    (should (equal '("llama3.2:1b" . "llama3.2:1b")
+                   (ollama-buddy--get-valid-model "llama3.2:1b")))))
+
+(ert-deftest ollama-buddy-test-validate-model-accepts-registered-prefix ()
+  "Models with a registered provider prefix validate before discovery lands."
+  :tags '(core)
+  (let ((ollama-buddy--models-cache nil)
+        (ollama-buddy-remote-models nil)
+        (ollama-buddy-cloud-models nil)
+        (ollama-buddy--model-handlers
+         (let ((table (make-hash-table :test 'equal)))
+           (puthash "n:" (lambda (&rest _) nil) table)
+           table)))
+    (cl-letf (((symbol-function 'ollama-buddy--ollama-running)
+               (lambda () nil)))
+      (should (equal "n:deepseek-v4.1-flash"
+                     (ollama-buddy--validate-model
+                      "n:deepseek-v4.1-flash"))))))
+
+(ert-deftest ollama-buddy-test-get-valid-model-retries-and-trusts-on-first-open ()
+  "A specified model is trusted without prompting while the local
+list has never loaded, after one retry of the fetch."
+  :tags '(core)
+  (let ((ollama-buddy--models-cache nil)
+        (ollama-buddy--models-cache-timestamp nil)
+        (fetch-calls 0))
+    (cl-letf (((symbol-function 'ollama-buddy--validate-model)
+               (lambda (&rest _) nil))
+              ((symbol-function 'ollama-buddy--get-models-with-others)
+               (lambda ()
+                 (setq fetch-calls (1+ fetch-calls))
+                 '("n:some-remote")))
+              ((symbol-function 'completing-read)
+               (lambda (&rest _) (error "should not prompt"))))
+      (should (equal '("llama3.2:1b" . "llama3.2:1b")
+                     (ollama-buddy--get-valid-model "llama3.2:1b")))
+      (should (= 2 fetch-calls)))))
+
+(ert-deftest ollama-buddy-test-default-or-first-model ()
+  "The resolver prefers default, then current, then the first model."
+  :tags '(core)
+  (should (equal "configured-default"
+                 (let ((ollama-buddy-default-model "configured-default")
+                       (ollama-buddy--current-model "current-model"))
+                   (ollama-buddy--default-or-first-model))))
+  (should (equal "current-model"
+                 (let ((ollama-buddy-default-model nil)
+                       (ollama-buddy--current-model "current-model"))
+                   (ollama-buddy--default-or-first-model))))
+  (cl-letf (((symbol-function 'ollama-buddy--get-models)
+             (lambda () '("llama3.2:1b" "qwen3:8b"))))
+    (should (equal "llama3.2:1b"
+                   (let ((ollama-buddy-default-model nil)
+                         (ollama-buddy--current-model nil))
+                     (ollama-buddy--default-or-first-model))))))
+
+(ert-deftest ollama-buddy-test-get-valid-model-auto-picks-when-unspecified ()
+  "With no requested model and no default, the first model is used."
+  :tags '(core)
+  (let ((ollama-buddy-default-model nil)
+        (ollama-buddy--current-model nil))
+    (cl-letf (((symbol-function 'ollama-buddy--validate-model)
+               (lambda (&rest _) nil))
+              ((symbol-function 'ollama-buddy--get-models-with-others)
+               (lambda () '("llama3.2:1b" "qwen3:8b")))
+              ((symbol-function 'completing-read)
+               (lambda (&rest _) (error "should not prompt"))))
+      (should (equal '("llama3.2:1b" . nil)
+                     (ollama-buddy--get-valid-model nil)))
+      (should (equal "llama3.2:1b" ollama-buddy--current-model)))))
+
+(ert-deftest ollama-buddy-test-get-valid-model-still-prompts-for-bad-default ()
+  "A configured but unavailable default with nothing specified still prompts."
+  :tags '(core)
+  (let ((ollama-buddy-default-model "missing-model")
+        (ollama-buddy--current-model nil)
+        (prompted nil))
+    (cl-letf (((symbol-function 'ollama-buddy--validate-model)
+               (lambda (&rest _) nil))
+              ((symbol-function 'ollama-buddy--get-models-with-others)
+               (lambda () '("llama3.2:1b")))
+              ((symbol-function 'completing-read)
+               (lambda (&rest _) (setq prompted t) "llama3.2:1b")))
+      (should (equal '("llama3.2:1b" . nil)
+                     (ollama-buddy--get-valid-model nil)))
+      (should prompted))))
+
 (provide 'ollama-buddy-core-test)
 ;;; ollama-buddy-core-test.el ends here

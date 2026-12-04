@@ -1032,8 +1032,9 @@ Next: [[#Core-Features][Core Features]], Previous:
 :CUSTOM_ID: common-operations
 :CLASS: section
 :END:
-- Sending text from a file :: Select text in any buffer, then press
-  =C-c R= and choose "Send Region" (or press =l=).
+- Sending text from a file :: Select text in any buffer, or place point
+  on a symbol, then press =C-c R= and choose "Send Region" (or press
+  =l=).
 
 - Refactoring code :: Select code, press =C-c R=, then choose "Refactor
   Code" (or press =r=).
@@ -1200,7 +1201,9 @@ transient popup built from the current role's
 =ollama-buddy-command-definitions=. It rebuilds each time it opens, so
 switching roles immediately changes the menu.  It is the transient menu's
 =O= entry (=? O= in the chat buffer, =C-c O O= globally); =C-c R= is an
-optional direct global shortcut.
+optional direct global shortcut.  When no region is active, the role-menu
+header shows the symbol under point so you can see what a command will
+operate on.
 
 - Full transient UX with persistent display, help, and discoverability
 - Commands grouped into named columns via the =:group= property
@@ -3583,6 +3586,8 @@ configurations:
 - Commands can use specific models
 - Commands can have specialized system prompts
 - Commands can have specialized parameters
+- Commands that operate on text use the active region, or the symbol at
+  point when no region is active
 
 This allows you to create specialized assistants for different
 workflows.
@@ -5496,8 +5501,9 @@ In-buffer replace streams LLM output directly into the source buffer
 rather than the chat buffer. When active, commands that operate on a
 selected region (Refactor, Proofread, Git Commit, Dictionary Lookup,
 Synonym, Describe Code, or any custom role command) replace the
-selection in-place with the model's response, shown with a green
-highlight pending your decision.
+selection --- or the symbol at point when no region is active ---
+in-place with the model's response, shown with a green highlight
+pending your decision.
 
 The existing chat buffer workflow is completely unchanged when the
 toggle is off (the default). All existing commands, prompts, system
@@ -5536,7 +5542,7 @@ is active. The custom role menu footer shows a live
 :END:
 1. Toggle in-buffer replace on (C-c T i).
 2. In any source buffer, select a region of text (e.g. a function body,
-   a paragraph).
+   a paragraph), or place point on a symbol to rewrite just that symbol.
 3. Invoke a role command (e.g. Refactor from the Developer role).
 4. A dimmed ‘=[Rewriting...]=' placeholder replaces the selection while
    connecting.
@@ -5555,8 +5561,9 @@ restores the original selection immediately.
 :CUSTOM_ID: inline-diff-view
 :CLASS: section
 :END:
-After streaming completes, press C-c d to open an inline diff view
-inside the same buffer:
+After streaming completes, the inline diff is shown automatically by
+default inside the same buffer. Press C-c d to hide it, or to show it
+again after hiding it:
 
 #+begin_src example-preformatted
 [new text - green background]
@@ -5572,9 +5579,9 @@ Word-level differences are highlighted by =smerge-refine-regions=: green
 overlays mark added or changed words in the new text; red strikethrough
 overlays mark words present in the original but absent from the rewrite.
 
-Press C-c d again to hide the diff block without accepting or rejecting.
-Accepting (C-c C-c) or rejecting (C-c C-k) automatically removes the
-diff block.
+Press C-c d to hide the automatically shown diff block, or to toggle it
+back on, without accepting or rejecting.  Accepting (C-c C-c) or
+rejecting (C-c C-k) automatically removes the diff block.
 
 <<Key-Bindings-_0028while-rewrite-is-pending_0029>>
 *** 23.5 Key Bindings (while rewrite is pending) [[#Key-Bindings-_0028while-rewrite-is-pending_0029][¶]]
@@ -5588,8 +5595,9 @@ diff block.
 - C-c C-k :: Reject the rewrite --- stop streaming (if still in
   progress) and restore the original selected text.
 
-- C-c d :: Toggle the inline diff view. Shows the original text below
-  the new text with word-level smerge highlighting. Press again to hide.
+- C-c d :: Toggle the inline diff view. The diff is shown automatically
+  when the rewrite completes; use C-c d to hide or show it.  Shows the
+  original text below the new text with word-level smerge highlighting.
 
 <<Automatic-Output-Polishing>>
 *** 23.6 Automatic Output Polishing [[#Automatic-Output-Polishing][¶]]

@@ -17,6 +17,7 @@
 (declare-function ollama-buddy-set-model-context-size "ollama-buddy")
 (declare-function ollama-buddy-toggle-context-percentage "ollama-buddy")
 (declare-function ollama-buddy--open-chat "ollama-buddy")
+(declare-function ollama-buddy--region-or-symbol "ollama-buddy")
 (declare-function ollama-buddy--send-with-command "ollama-buddy")
 (declare-function ollama-buddy-params-edit "ollama-buddy")
 (declare-function ollama-buddy--send-prompt "ollama-buddy")
@@ -547,17 +548,26 @@ Uses a cached result when command definitions have not changed."
                     (nreverse group-order))))))
 
 (defun ollama-buddy--selection-status ()
-  "Return a string describing the current selection and active mode indicators."
-  (let ((selection (if (use-region-p)
-                       (let* ((beg (region-beginning))
-                              (end (region-end))
-                              (chars (- end beg))
-                              (lines (count-lines beg end)))
-                         (format "Selection: %d chars, %d lines" chars lines))
-                     "No selection"))
-        (in-buffer (if (bound-and-true-p ollama-buddy-in-buffer-replace)
-                       " ✎ In-Buffer" "")))
-    (concat selection in-buffer)))
+  "Return a string describing the region or symbol and mode indicators.
+An active region is summarised by size; with no region, the symbol
+under point is shown so the role menu makes clear what a command
+will operate on."
+  (let* ((selection (ollama-buddy--region-or-symbol))
+         (selection-text
+          (cond
+           ((null selection) "No selection or symbol")
+           ((use-region-p)
+            (format "Selection: %d chars, %d lines"
+                    (- (plist-get selection :end) (plist-get selection :start))
+                    (count-lines (plist-get selection :start)
+                                 (plist-get selection :end))))
+           (t
+            (format "Symbol: %s"
+                    (truncate-string-to-width
+                     (plist-get selection :text) 40 nil nil "…")))))
+         (in-buffer (if (bound-and-true-p ollama-buddy-in-buffer-replace)
+                        " ✎ In-Buffer" "")))
+    (concat selection-text in-buffer)))
 
 ;;;###autoload
 (defun ollama-buddy-role-transient-menu ()

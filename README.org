@@ -90,7 +90,7 @@ Submit queries, swap models, view token usage and statistics:
 - *Token Tracking* -- Real-time token usage statistics with graphs
 - *Skills* -- Specialized AI personas and task-specific instructions integrated into the User Prompts library; use `/skill` slash command or `@skill(name)` for inline expansion
 - *RAG* -- Index local documents and source code; retrieve relevant context via semantic search; inline =@rag(query)= syntax; configurable embedding backend (Ollama =/api/embed= or any OpenAI-compatible =/v1/embeddings= service, e.g. LM Studio)
-- *In-Buffer Replace* -- Stream LLM output directly into the source buffer, replacing the selected region in-place; accept/reject confirmation; inline diff view (=C-c d=) with word-level smerge highlighting; automatic code-fence stripping
+- *In-Buffer Replace* -- Stream LLM output directly into the source buffer, replacing the selected region (or the symbol at point when no region is selected) in-place; accept/reject confirmation; inline diff view (shown automatically on completion; =C-c d= toggles) with word-level smerge highlighting; automatic code-fence stripping
 
 * Recent Changes
 

@@ -4245,22 +4245,47 @@ buffer the user launched from."
     (ollama-buddy--initialize-chat-buffer)
     (goto-char (point-max))))
 
+(defun ollama-buddy--region-or-symbol ()
+  "Return the active region or the symbol at point as a plist.
+The plist has :text, :start, and :end.  An active region takes
+precedence; otherwise the symbol under point is used.  Returns nil
+when there is neither a region nor a symbol."
+  (if (use-region-p)
+      (list :text (buffer-substring-no-properties (region-beginning)
+                                                   (region-end))
+            :start (region-beginning)
+            :end (region-end))
+    (when-let* ((bounds (bounds-of-thing-at-point 'symbol)))
+      (list :text (buffer-substring-no-properties (car bounds)
+                                                   (cdr bounds))
+            :start (car bounds)
+            :end (cdr bounds)))))
+
+;;;###autoload
+(defun ollama-buddy-send-region ()
+  "Insert the active region or symbol at point into the scratch chat prompt."
+  (interactive)
+  (let ((selection (ollama-buddy--region-or-symbol)))
+    (unless selection
+      (user-error "Select a region or place point on a symbol"))
+    (ollama-buddy--open-scratch-chat)
+    (insert (plist-get selection :text))))
+
 (defun ollama-buddy--menu-custom-prompt ()
   "Show the custom prompt."
   (interactive)
-  (when-let ((prompt (read-string "Enter prompt prefix on selection: " nil nil nil t)))
-    (unless (use-region-p)
-      (user-error "No region selected.  Select text to use with prompt"))
-    (unless (not (string-empty-p prompt))
-      (user-error "Input string is empty"))
-    (let* ((prompt-with-selection (concat
-                                   (when prompt (concat prompt "\n\n"))
-                                   (buffer-substring-no-properties
-                                    (region-beginning) (region-end)))))
-      (ollama-buddy--open-scratch-chat)
-      (with-current-buffer (get-buffer-create ollama-buddy--chat-buffer)
-        (insert (string-trim prompt-with-selection)))
-      (ollama-buddy--send-backend (string-trim prompt-with-selection)))))
+  (let ((selection (ollama-buddy--region-or-symbol)))
+    (unless selection
+      (user-error "Select a region or place point on a symbol"))
+    (when-let ((prompt (read-string "Enter prompt prefix on selection: " nil nil nil t)))
+      (when (string-empty-p prompt)
+        (user-error "Input string is empty"))
+      (let* ((prompt-with-selection (concat (when prompt (concat prompt "\n\n"))
+                                            (plist-get selection :text))))
+        (ollama-buddy--open-scratch-chat)
+        (with-current-buffer (get-buffer-create ollama-buddy--chat-buffer)
+          (insert (string-trim prompt-with-selection)))
+        (ollama-buddy--send-backend (string-trim prompt-with-selection))))))
 
 (defun ollama-buddy--menu-minibuffer-prompt ()
   "Show the custom minibuffer prompt."
@@ -4277,15 +4302,14 @@ buffer the user launched from."
   "Send request using configuration from COMMAND-NAME."
   (let* ((prompt-text (ollama-buddy--get-command-prop command-name :prompt))
          (system-text (ollama-buddy--get-command-prop command-name :system))
-         (selected-text (when (use-region-p)
-                          (buffer-substring-no-properties
-                           (region-beginning) (region-end))))
+         (selection (ollama-buddy--region-or-symbol))
+         (selected-text (plist-get selection :text))
          (model (ollama-buddy--get-command-prop command-name :model))
          (params-alist (ollama-buddy--get-command-prop command-name :parameters)))
 
     ;; Verify requirements
     (when (and prompt-text (not selected-text))
-      (user-error "This command requires selected text"))
+      (user-error "This command requires a selected region or a symbol at point"))
 
     ;; Role-menu queries launched outside a chat run in the disposable
     ;; scratch session so they never disturb a longer conversation.
@@ -4303,8 +4327,8 @@ buffer the user launched from."
                   (t (bound-and-true-p ollama-buddy-in-buffer-replace))))))
     (if use-in-buffer
         (let* ((source-buf      (current-buffer))
-               (r-start         (region-beginning))
-               (r-end           (region-end))
+               (r-start         (plist-get selection :start))
+               (r-end           (plist-get selection :end))
                (cmd-prompt      (ollama-buddy--get-command-prop command-name :prompt))
                (full-prompt     (if cmd-prompt
                                     (concat cmd-prompt "\n\n" selected-text)
@@ -4320,8 +4344,7 @@ buffer the user launched from."
                                        ib-tone-text)
                                    base-system))
                (effective-model  (or model
-                                     ollama-buddy--current-model
-                                     ollama-buddy-default-model)))
+                                     (ollama-buddy--default-or-first-model))))
           (when params-alist
             (ollama-buddy--apply-command-parameters params-alist))
           (ollama-buddy-rewrite-from-command
@@ -4336,10 +4359,6 @@ buffer the user launched from."
       ;; Apply command-specific parameters if provided
       (when params-alist
         (ollama-buddy--apply-command-parameters params-alist))
-
-      ;; Display which system prompt will be used
-      (when system-text
-        (ollama-buddy--display-system-prompt system-text 3))
 
       ;; Prepare and send the prompt
       (let ((full-prompt (ollama-buddy--prepare-command-prompt command-name selected-text)))

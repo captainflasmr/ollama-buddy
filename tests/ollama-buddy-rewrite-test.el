@@ -96,5 +96,42 @@
   (should (equal (ollama-buddy-rewrite--format-error "plain failure")
                  "plain failure")))
 
+(ert-deftest ollama-buddy-rewrite-test-diff-shown-on-complete ()
+  "The inline diff appears automatically when a rewrite completes."
+  (let ((ollama-buddy-rewrite-show-diff-on-complete t)
+        (ollama-buddy--rewrite-process nil)
+        (ollama-buddy--rewrite-state nil))
+    (with-temp-buffer
+      (insert "new text")
+      (setq ollama-buddy--rewrite-state
+            (list :source-buffer (current-buffer)
+                  :start-marker (copy-marker (point-min))
+                  :end-marker (copy-marker (point-max) t)
+                  :original-text "old text"
+                  :first-content nil
+                  :diff-end-marker nil))
+      (ollama-buddy--rewrite-complete)
+      (should (string-match-p "── Original" (buffer-string)))
+      (should (string-match-p "old text" (buffer-string)))
+      (should (markerp (plist-get ollama-buddy--rewrite-state :diff-end-marker))))))
+
+(ert-deftest ollama-buddy-rewrite-test-diff-disabled-on-complete ()
+  "No inline diff is shown when the option is disabled."
+  (let ((ollama-buddy-rewrite-show-diff-on-complete nil)
+        (ollama-buddy--rewrite-process nil)
+        (ollama-buddy--rewrite-state nil))
+    (with-temp-buffer
+      (insert "new text")
+      (setq ollama-buddy--rewrite-state
+            (list :source-buffer (current-buffer)
+                  :start-marker (copy-marker (point-min))
+                  :end-marker (copy-marker (point-max) t)
+                  :original-text "old text"
+                  :first-content nil
+                  :diff-end-marker nil))
+      (ollama-buddy--rewrite-complete)
+      (should-not (string-match-p "── Original" (buffer-string)))
+      (should-not (plist-get ollama-buddy--rewrite-state :diff-end-marker)))))
+
 (provide 'ollama-buddy-rewrite-test)
 ;;; ollama-buddy-rewrite-test.el ends here

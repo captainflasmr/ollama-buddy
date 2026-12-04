@@ -525,7 +525,7 @@ or use your configured keybinding (e.g., @code{C-c R}).
 
 @table @asis
 @item Sending text from a file
-Select text in any buffer, then press @code{C-c R} and choose "Send Region" (or press @code{l}).
+Select text in any buffer, or place point on a symbol, then press @code{C-c R} and choose "Send Region" (or press @code{l}).
 
 @item Refactoring code
 Select code, press @code{C-c R}, then choose "Refactor Code" (or press @code{r}).
@@ -683,7 +683,7 @@ Corrects grammar, style, and spelling
 
 @section Role Transient Menu
 
-The role menu (@code{ollama-buddy-role-transient-menu}) provides a dynamic transient popup built from the current role's @code{ollama-buddy-command-definitions}.  It is the transient menu's @kbd{O} entry (@kbd{? O} in the chat buffer, @kbd{C-c O O} globally); @kbd{C-c R} is an optional direct global shortcut. It rebuilds each time it opens, so switching roles immediately changes the menu.
+The role menu (@code{ollama-buddy-role-transient-menu}) provides a dynamic transient popup built from the current role's @code{ollama-buddy-command-definitions}.  It is the transient menu's @kbd{O} entry (@kbd{? O} in the chat buffer, @kbd{C-c O O} globally); @kbd{C-c R} is an optional direct global shortcut.  When no region is active, the role-menu header shows the symbol under point so you can see what a command will operate on. It rebuilds each time it opens, so switching roles immediately changes the menu.
 
 @itemize @bullet
 @item Full transient UX with persistent display, help, and discoverability
@@ -2422,6 +2422,7 @@ Roles in Ollama Buddy are collections of commands with specific configurations:
 @item Commands can use specific models
 @item Commands can have specialized system prompts
 @item Commands can have specialized parameters
+@item Commands that operate on text use the active region, or the symbol at point when no region is active
 @end itemize
 
 This allows you to create specialized assistants for different workflows.
@@ -3836,8 +3837,8 @@ Default: @file{.ollama-buddy-project.org}.
 In-buffer replace streams LLM output directly into the source buffer rather than the
 chat buffer.  When active, commands that operate on a selected region (Refactor, Proofread,
 Git Commit, Dictionary Lookup, Synonym, Describe Code, or any custom role command) replace
-the selection in-place with the model's response, shown with a green highlight pending
-your decision.
+the selection --- or the symbol at point when no region is active --- in-place with the
+model's response, shown with a green highlight pending your decision.
 
 The existing chat buffer workflow is completely unchanged when the toggle is off (the
 default).  All existing commands, prompts, system prompts, and model selection logic are
@@ -3873,7 +3874,7 @@ The custom role menu footer shows a live @samp{In-Buffer Replace [ON] / [OFF]} t
 
 @enumerate
 @item Toggle in-buffer replace on (@kbd{C-c T i}).
-@item In any source buffer, select a region of text (e.g.@: a function body, a paragraph).
+@item In any source buffer, select a region of text (e.g.@: a function body, a paragraph), or place point on a symbol to rewrite just that symbol.
 @item Invoke a role command (e.g.@: Refactor from the Developer role).
 @item A dimmed @samp{[Rewriting...]} placeholder replaces the selection while connecting.
 @item The model's response streams in with a green highlight.
@@ -3887,8 +3888,8 @@ original selection immediately.
 
 @section Inline Diff View
 
-After streaming completes, press @kbd{C-c d} to open an inline diff view inside the
-same buffer:
+After streaming completes, the inline diff is shown automatically by default inside
+the same buffer.  Press @kbd{C-c d} to hide it, or to show it again after hiding it:
 
 @example
 [new text — green background]
@@ -3904,9 +3905,9 @@ Word-level differences are highlighted by @code{smerge-refine-regions}: green ov
 mark added or changed words in the new text; red strikethrough overlays mark words present
 in the original but absent from the rewrite.
 
-Press @kbd{C-c d} again to hide the diff block without accepting or rejecting.
-Accepting (@kbd{C-c C-c}) or rejecting (@kbd{C-c C-k}) automatically removes the diff
-block.
+Press @kbd{C-c d} to hide the automatically shown diff block, or to toggle it back on,
+without accepting or rejecting.  Accepting (@kbd{C-c C-c}) or rejecting
+(@kbd{C-c C-k}) automatically removes the diff block.
 
 @section Key Bindings (while rewrite is pending)
 
@@ -3919,8 +3920,9 @@ Reject the rewrite --- stop streaming (if still in progress) and restore the ori
 selected text.
 
 @item C-c d
-Toggle the inline diff view.  Shows the original text below the new text with
-word-level smerge highlighting.  Press again to hide.
+Toggle the inline diff view.  The diff is shown automatically when the rewrite
+completes; use @kbd{C-c d} to hide or show it.  Shows the original text below
+the new text with word-level smerge highlighting.
 @end table
 
 @section Automatic Output Polishing

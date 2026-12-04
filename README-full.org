@@ -453,6 +453,11 @@ In ollama-buddy, a "command" is essentially a predefined action that appears as 
 - An action (what happens when you select it)
 - Optional settings like prompts, model selection, etc.
 
+Commands that operate on text use the active region; when no region is
+active they use the symbol at point, so commands such as Synonym and
+Proofread work on the word under point without marking it first.  The
+role-menu header shows the symbol preview when no region is active.
+
 *** Roles
 
 A "role" is a collection of commands. Think of it as a preset configuration or profile that defines which commands are available in your menu and how they behave.
@@ -548,15 +553,7 @@ The first will add a menu item to the existing menu, and the second will define 
     (send-region
      :key ?l
      :description "Send region"
-     :action (lambda ()
-               (let* ((selected-text (when (use-region-p)
-                                       (buffer-substring-no-properties
-                                        (region-beginning) (region-end)))))
-                 (when (not selected-text)
-                   (user-error "This command requires selected text"))
-                 
-                 (ollama-buddy--open-chat)
-                 (insert selected-text))))
+     :action ollama-buddy-send-region)
     ))
 #+end_src
 
@@ -578,7 +575,7 @@ Let's break down what's happening in the command definition:
  :action (lambda () (ollama-buddy--send-with-command 'turkish-letters)))  ; Function to execute
 #+end_src
 
-- =:prompt= is what gets added before your selected text. It tells the AI what to do with your text.
+- =:prompt= is what gets added before your selected text (or the symbol at point). It tells the AI what to do with your text.
 - =:system= gives the AI context about its role and specific behavioral guidelines. This helps ensure it gives exactly the type of response you want.
 
 The prompt is for the specific task, while the system message shapes the AI's overall approach. Together, they ensure consistent, specialized behavior.

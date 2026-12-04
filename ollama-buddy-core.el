@@ -512,15 +512,7 @@ These are the only parameters that will be sent to Ollama."
      :key ?l
      :description "Send region"
      :group "General"
-     :action (lambda ()
-               (let* ((selected-text (when (use-region-p)
-                                       (buffer-substring-no-properties
-                                        (region-beginning) (region-end)))))
-                 (when (not selected-text)
-                   (user-error "This command requires selected text"))
-
-                 (ollama-buddy--open-scratch-chat)
-                 (insert selected-text))))
+     :action ollama-buddy-send-region)
 
     (switch-role
      :key ?R
@@ -2071,8 +2063,7 @@ The URL response buffer is kept current while CALLBACK runs."
 (defun ollama-buddy--send-backend (prompt &optional specified-model tool-continuation-p)
   "Send prompt using the configured backend."
   (let* ((model (or specified-model
-                    (bound-and-true-p ollama-buddy--current-model)
-                    (bound-and-true-p ollama-buddy-default-model)))
+                    (ollama-buddy--default-or-first-model)))
          (backend (ollama-buddy--get-effective-backend)))
     (if (and ollama-buddy-airplane-mode
              (ollama-buddy--internet-model-p model))
@@ -2520,15 +2511,15 @@ skip adding a new user message and use history only.")
 ORIG-FUN is the original function being advised.
 PROMPT, SPECIFIED-MODEL and TOOL-CONTINUATION-P are passed through."
   (let* ((model (or specified-model
-                    ollama-buddy--current-model
-                    ollama-buddy-default-model))
+                    (ollama-buddy--default-or-first-model)))
          (handler nil))
     ;; Find a matching handler based on model prefix
-    (maphash (lambda (prefix func)
-               (when (and (not handler)
-                          (string-prefix-p prefix model))
-                 (setq handler func)))
-             ollama-buddy--model-handlers)
+    (when model
+      (maphash (lambda (prefix func)
+                 (when (and (not handler)
+                            (string-prefix-p prefix model))
+                   (setq handler func)))
+               ollama-buddy--model-handlers))
     ;; Call the handler or original function
     (if handler
         (let ((ollama-buddy-remote--tool-continuation-p tool-continuation-p))
@@ -3461,22 +3452,22 @@ When complete, CALLBACK is called with the status response and result."
                   ollama-buddy-cloud-models)))
 
 (defun ollama-buddy--get-models ()
-  "Get available Ollama models with caching."
-  (when (ollama-buddy--ollama-running)
-    (let ((current-time (float-time)))
-      (when (or (null ollama-buddy--models-cache-timestamp)
-                (> (- current-time ollama-buddy--models-cache-timestamp)
-                   ollama-buddy--models-cache-ttl))
-        ;; Use backend dispatcher
+  "Get available Ollama models with caching.
+Returns the cached list even when a transient status probe or refresh
+request fails, so callers do not lose known models during a hiccup."
+  (let ((current-time (float-time)))
+    (when (or (null ollama-buddy--models-cache-timestamp)
+              (> (- current-time ollama-buddy--models-cache-timestamp)
+                 ollama-buddy--models-cache-ttl))
+      ;; Refresh opportunistically; keep the previous cache on failure.
+      (when (ollama-buddy--ollama-running)
         (when-let ((response (ollama-buddy--make-request-backend "/api/tags" "GET")))
           (setq ollama-buddy--models-cache
                 (sort
                  (ollama-buddy--get-model-names-from-result response)
                  #'string<)
-                ollama-buddy--models-cache-timestamp current-time)
-          ;; (ollama-buddy--refresh-models-cache)
-          ))
-      ollama-buddy--models-cache)))
+                ollama-buddy--models-cache-timestamp current-time))))
+    ollama-buddy--models-cache))
 
 (defun ollama-buddy--refresh-models-cache ()
   "Refresh the models cache in the background."
@@ -3624,13 +3615,45 @@ back into the source buffer instead of the chat buffer."
   (message "In-buffer replace %s"
            (if ollama-buddy-in-buffer-replace "ON (✎)" "OFF")))
 
+(defun ollama-buddy--provider-registered-model-p (model)
+  "Return non-nil when MODEL's prefix has a registered handler.
+Provider prefixes are registered synchronously when their module
+loads, so this remains true while asynchronous model discovery is
+still in flight."
+  (when model
+    (let ((found nil))
+      (maphash (lambda (prefix _fn)
+                 (when (and (not found)
+                            (string-prefix-p prefix model))
+                   (setq found t)))
+               ollama-buddy--model-handlers)
+      found)))
+
 (defun ollama-buddy--validate-model (model)
   "Validate MODEL availability.
-Cloud models are always considered valid if Ollama is running."
-  (when (and model (ollama-buddy--ollama-running))
-    (when (or (member model (ollama-buddy--get-models-with-others))
-              (ollama-buddy--cloud-model-p model))
-      model)))
+Cached local, registered remote, and cloud models are accepted without
+a live server probe, so a transient probe failure does not trigger a
+spurious model prompt.  Models with a registered provider prefix are
+accepted while their async model discovery is still in flight.
+Unrecognised models are only checked against a freshly fetched list
+while the server is reachable."
+  (when model
+    (cond
+     ((member model ollama-buddy--models-cache) model)
+     ((member model ollama-buddy-remote-models) model)
+     ((ollama-buddy--cloud-model-p model) model)
+     ((ollama-buddy--provider-registered-model-p model) model)
+     ((and (ollama-buddy--ollama-running)
+           (member model (ollama-buddy--get-models-with-others)))
+      model))))
+
+(defun ollama-buddy--default-or-first-model ()
+  "Return the configured default, current, or first local model.
+Used when a command runs before any chat buffer has set a model, so
+behaviour matches opening a blank chat (which picks a best guess)."
+  (or ollama-buddy-default-model
+      ollama-buddy--current-model
+      (car (ollama-buddy--get-models))))
 
 (defun ollama-buddy--get-valid-model (specified-model)
   "Get valid model from SPECIFIED-MODEL with fallback handling."
@@ -3639,14 +3662,45 @@ Cloud models are always considered valid if Ollama is running."
     (if valid-model
         (cons valid-model specified-model)
       (let ((models (ollama-buddy--get-models-with-others)))
-        (if models
-            (let ((selected (completing-read
-                             (format "%s not available. Select model: "
-                                     (or specified-model ""))
-                             models nil t)))
-              (setq ollama-buddy--current-model selected)
-              (cons selected specified-model))
-          (error "No Ollama models available"))))))
+        ;; First-opening race: the local list may not have loaded yet.
+        ;; Retry the fetch once before deciding.
+        (when (null ollama-buddy--models-cache)
+          (setq ollama-buddy--models-cache-timestamp nil)
+          (setq models (ollama-buddy--get-models-with-others)))
+        (cond
+         ;; The list may have arrived after the earlier validation probe
+         ;; failed; trust it when it contains the requested model.
+         ((and specified-model (member specified-model models))
+          (cons specified-model specified-model))
+         ;; Local discovery has never succeeded, so the list is known to
+         ;; be incomplete: never prompt for a specified model from it.
+         ((and specified-model (null ollama-buddy--models-cache))
+          (cons specified-model specified-model))
+         ;; No model was requested and none is configured: pick the
+         ;; first available model instead of prompting, mirroring the
+         ;; best guess a blank chat open would make.
+         ((and (null specified-model)
+               (null ollama-buddy-default-model)
+               models)
+          (let ((selected (car models)))
+            (setq ollama-buddy--current-model selected)
+            (message "No default model - using best guess: %s" selected)
+            (cons selected specified-model)))
+         ;; There are models to choose from, but not the requested one.
+         (models
+          (let ((selected (completing-read
+                           (format "%s not available. Select model: "
+                                   (or specified-model ""))
+                           models nil t)))
+            (setq ollama-buddy--current-model selected)
+            (cons selected specified-model)))
+         ;; Model discovery is momentarily unavailable; use the requested
+         ;; model rather than prompting.  A genuinely missing model will be
+         ;; reported by the request itself.
+         (specified-model
+          (cons specified-model specified-model))
+         (t
+          (error "No Ollama models available")))))))
 
 ;; Parameter handling functions
 
@@ -4247,20 +4301,6 @@ Works with the list-based multishot sequence without using array operations."
               " "))))
 
 ;; Command handling functions
-(defun ollama-buddy--display-system-prompt (system-prompt &optional timeout)
-  "Display SYSTEM-PROMPT in the minibuffer for TIMEOUT seconds.
-If TIMEOUT is nil, use a default of 2 seconds."
-  (let ((timeout (or timeout 2))
-        (message-text (if (string-empty-p system-prompt)
-                          "No system prompt set"
-                        (format "Using system prompt: %s"
-                                (if (> (length system-prompt) 80)
-                                    (concat (substring system-prompt 0 77) "...")
-                                  system-prompt)))))
-    ;; Display the message
-    (message message-text)
-    ;; Set a timer to clear it after timeout
-    (run-with-timer timeout nil (lambda () (message nil)))))
 
 (provide 'ollama-buddy-core)
 ;;; ollama-buddy-core.el ends here

@@ -10,10 +10,11 @@
 ;; `n:' for OpenCode Go) are supported.  Remote providers stream over their
 ;; own API shape (OpenAI, Claude, or Gemini) using curl.
 ;;
-;; After streaming completes:
+;; After streaming completes the inline diff is shown automatically by
+;; default (`ollama-buddy-rewrite-show-diff-on-complete'):
 ;;   C-c C-c  accept  - keep the new text, clear highlight
 ;;   C-c C-k  reject  - restore original text
-;;   C-c d    diff    - toggle an inline diff view beneath the new text
+;;   C-c d    diff    - toggle the inline diff view beneath the new text
 ;;
 ;; The diff view inserts the original text immediately below the rewrite,
 ;; with word-level smerge highlighting: green on added words in the new
@@ -40,6 +41,17 @@
 (declare-function ollama-buddy-remote--openai-extract-content "ollama-buddy-remote")
 (declare-function ollama-buddy-remote--claude-extract-content "ollama-buddy-remote")
 (declare-function ollama-buddy-remote--gemini-extract-content "ollama-buddy-remote")
+
+;;; Customization
+
+(defcustom ollama-buddy-rewrite-show-diff-on-complete t
+  "Whether to show the inline diff automatically when a rewrite completes.
+When non-nil, the original text is inserted beneath the rewritten
+region as soon as streaming finishes, with word-level smerge
+highlighting.  `C-c d' still toggles the diff, and setting this to
+nil restores the manual-only behaviour."
+  :type 'boolean
+  :group 'ollama-buddy)
 
 ;;; Faces
 
@@ -260,12 +272,23 @@ and the matching closing fence, replacing the region with the inner content."
              (process-live-p ollama-buddy--rewrite-process))
     (delete-process ollama-buddy--rewrite-process))
   (setq ollama-buddy--rewrite-process nil)
-  (message "Rewrite complete.  C-c C-c accept  ·  C-c C-k reject  ·  C-c d diff"))
+  (if (and ollama-buddy-rewrite-show-diff-on-complete
+           ollama-buddy--rewrite-state
+           (buffer-live-p (plist-get ollama-buddy--rewrite-state :source-buffer))
+           (null (plist-get ollama-buddy--rewrite-state :diff-end-marker)))
+      (condition-case err
+          (ollama-buddy-rewrite-show-diff)
+        (error
+         (message "Rewrite complete.  Diff unavailable: %s"
+                  (error-message-string err))))
+    (message "Rewrite complete.  C-c C-c accept  ·  C-c C-k reject  ·  C-c d diff")))
 
 ;;; Inline diff view
 
 (defun ollama-buddy-rewrite-show-diff ()
   "Toggle an inline diff view beneath the rewritten text.
+The diff is shown automatically when a rewrite completes if
+`ollama-buddy-rewrite-show-diff-on-complete' is non-nil.
 The original text is inserted immediately below the new (green) region with a
 yellow background.  `smerge-refine-regions' then highlights word-level
 differences: green overlays on added/changed words in the new text, red

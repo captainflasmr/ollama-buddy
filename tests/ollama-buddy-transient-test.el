@@ -325,5 +325,29 @@
     (ollama-buddy-quit)
     (should-not (get-buffer ollama-buddy--chat-buffer))))
 
+(ert-deftest ollama-buddy-test-selection-status-shows-symbol ()
+  "The role-menu header shows the symbol under point when nothing is selected."
+  :tags '(ui)
+  (let ((ollama-buddy-in-buffer-replace nil))
+    (with-temp-buffer
+      (insert "hello world")
+      (goto-char (point-min))
+      (deactivate-mark)
+      (should (equal "Symbol: hello" (ollama-buddy--selection-status))))
+    (with-temp-buffer
+      (insert "hello world")
+      (goto-char (point-min))
+      (set-mark (point))
+      (goto-char (+ (point-min) 5))
+      (activate-mark)
+      (should (string-match-p "\\`Selection: 5 chars, 1 lines"
+                              (ollama-buddy--selection-status))))
+    (with-temp-buffer
+      (insert " ")
+      (goto-char (point-min))
+      (deactivate-mark)
+      (should (equal "No selection or symbol"
+                     (ollama-buddy--selection-status))))))
+
 (provide 'ollama-buddy-transient-test)
 ;;; ollama-buddy-transient-test.el ends here
