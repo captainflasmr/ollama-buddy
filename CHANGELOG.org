@@ -100,6 +100,8 @@ OpenCode Go requests now include the session header required by the API.
 
 - *In-buffer diff shown by default* -- When an in-buffer rewrite completes, the inline diff (the original text beneath the new text with word-level smerge highlighting) is now shown automatically.  Set =ollama-buddy-rewrite-show-diff-on-complete= to nil to keep it manual; =C-c d= still toggles it.
 
+- *Reject no longer marks the buffer modified* -- In-buffer rewrites record the source buffer's modified state when they start; rejecting a rewrite (or a transport failure) restores the original text and the recorded modified state, so a clean file no longer shows as modified after a rejected rewrite.
+
 - *Symbol at point fallback for role commands* -- Commands that operate on text (Synonym, Proofread, Refactor, custom prompts, and in-buffer rewrites) now use the symbol under point when no region is active, so they work on the word at point without marking it first.  An active region still takes precedence, and the error now asks for a region or a symbol at point.  Send region (in the roles menu and built-in command definitions) uses the same fallback, and the role-menu header now shows the symbol under point.
 
 - *No system-prompt notice* -- Role commands with a built-in system prompt (lexicographer, editor, etc.) no longer announce "Using system prompt: …" in the minibuffer; the prompt is applied silently.

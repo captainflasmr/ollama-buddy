@@ -3880,7 +3880,7 @@ The custom role menu footer shows a live @samp{In-Buffer Replace [ON] / [OFF]} t
 @item The model's response streams in with a green highlight.
 @item When streaming finishes, the mode line shows @samp{ [Rewrite?]}.
 @item Press @kbd{C-c C-c} to @strong{accept} (keep new text, remove highlight).
-@item Press @kbd{C-c C-k} to @strong{reject} (discard new text and restore the original).
+@item Press @kbd{C-c C-k} to @strong{reject} (discard new text and restore the original); rejecting also restores the buffer's pre-rewrite modified state.
 @end enumerate
 
 Cancelling mid-stream with @kbd{C-c C-k} stops the network process and restores the
@@ -3917,7 +3917,7 @@ Accept the rewrite --- keep the streamed text and remove the highlight.
 
 @item C-c C-k
 Reject the rewrite --- stop streaming (if still in progress) and restore the original
-selected text.
+selected text and the buffer's pre-rewrite modified state.
 
 @item C-c d
 Toggle the inline diff view.  The diff is shown automatically when the rewrite

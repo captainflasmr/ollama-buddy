@@ -5550,7 +5550,8 @@ is active. The custom role menu footer shows a live
 6. When streaming finishes, the mode line shows ‘= [Rewrite?]='.
 7. Press C-c C-c To *accept* (keep new text, remove highlight).
 8. Press C-c C-k to *reject* (discard new text and restore the
-   original).
+   original); rejecting also restores the buffer's pre-rewrite
+   modified state.
 
 Cancelling mid-stream with C-c C-k stops the network process and
 restores the original selection immediately.
@@ -5593,7 +5594,8 @@ rejecting (C-c C-k) automatically removes the diff block.
   the highlight.
 
 - C-c C-k :: Reject the rewrite --- stop streaming (if still in
-  progress) and restore the original selected text.
+  progress) and restore the original selected text and the buffer's
+  pre-rewrite modified state.
 
 - C-c d :: Toggle the inline diff view. The diff is shown automatically
   when the rewrite completes; use C-c d to hide or show it.  Shows the

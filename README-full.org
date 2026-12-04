@@ -1018,6 +1018,9 @@ Each menu item is defined using a property list with these key attributes:
 - The =:group= property controls how commands are organized into columns in the transient role menu.  Commands sharing the same =:group= string appear together in a named column.  Commands without =:group= are placed in a single "Commands" column.
 - The =:destination= property controls where the response goes: =chat= (always chat buffer), =in-buffer= (always replace selected region), or =nil= (honour the global in-buffer replace toggle).
 
+When an in-buffer rewrite is rejected (=C-c C-k=), the original text is
+restored along with the buffer's pre-rewrite modified state.
+
 ** Examples
 
 *** Adding New Commands

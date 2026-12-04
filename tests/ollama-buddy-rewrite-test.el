@@ -133,5 +133,59 @@
       (should-not (string-match-p "── Original" (buffer-string)))
       (should-not (plist-get ollama-buddy--rewrite-state :diff-end-marker)))))
 
+(ert-deftest ollama-buddy-rewrite-test-reject-clears-modified-flag ()
+  "Rejecting a rewrite restores the buffer's pre-rewrite modified state."
+  (let ((ollama-buddy--rewrite-process nil)
+        (ollama-buddy--rewrite-state nil))
+    (with-temp-buffer
+      (insert "new text")
+      (setq ollama-buddy--rewrite-state
+            (list :source-buffer (current-buffer)
+                  :start-marker (copy-marker (point-min))
+                  :end-marker (copy-marker (point-max) t)
+                  :original-text "old text"
+                  :first-content nil
+                  :diff-end-marker nil
+                  :was-modified nil))
+      (ollama-buddy-rewrite-reject)
+      (should (equal "old text" (buffer-string)))
+      (should-not (buffer-modified-p)))))
+
+(ert-deftest ollama-buddy-rewrite-test-reject-keeps-modified-flag ()
+  "Rejecting in an already-modified buffer keeps it flagged as modified."
+  (let ((ollama-buddy--rewrite-process nil)
+        (ollama-buddy--rewrite-state nil))
+    (with-temp-buffer
+      (insert "new text")
+      (setq ollama-buddy--rewrite-state
+            (list :source-buffer (current-buffer)
+                  :start-marker (copy-marker (point-min))
+                  :end-marker (copy-marker (point-max) t)
+                  :original-text "old text"
+                  :first-content nil
+                  :diff-end-marker nil
+                  :was-modified t))
+      (ollama-buddy-rewrite-reject)
+      (should (equal "old text" (buffer-string)))
+      (should (buffer-modified-p)))))
+
+(ert-deftest ollama-buddy-rewrite-test-fail-restores-modified-state ()
+  "A failed rewrite restores the buffer's pre-rewrite modified state."
+  (let ((ollama-buddy--rewrite-process nil)
+        (ollama-buddy--rewrite-state nil))
+    (with-temp-buffer
+      (insert "new text")
+      (setq ollama-buddy--rewrite-state
+            (list :source-buffer (current-buffer)
+                  :start-marker (copy-marker (point-min))
+                  :end-marker (copy-marker (point-max) t)
+                  :original-text "old text"
+                  :first-content nil
+                  :diff-end-marker nil
+                  :was-modified nil))
+      (ollama-buddy-rewrite--fail "test failure")
+      (should (equal "old text" (buffer-string)))
+      (should-not (buffer-modified-p)))))
+
 (provide 'ollama-buddy-rewrite-test)
 ;;; ollama-buddy-rewrite-test.el ends here

@@ -190,17 +190,21 @@ Keys:
   ;; Remove diff view if open before restoring
   (when (plist-get ollama-buddy--rewrite-state :diff-end-marker)
     (ollama-buddy--rewrite-hide-diff))
-  (let* ((source-buf (plist-get ollama-buddy--rewrite-state :source-buffer))
-         (start-m    (plist-get ollama-buddy--rewrite-state :start-marker))
-         (end-m      (plist-get ollama-buddy--rewrite-state :end-marker))
-         (original   (plist-get ollama-buddy--rewrite-state :original-text)))
-    (when (buffer-live-p source-buf)
-      (with-current-buffer source-buf
-        (let ((inhibit-read-only t))
-          (delete-region (marker-position start-m)
-                         (marker-position end-m))
-          (goto-char (marker-position start-m))
-          (insert original)))))
+    (let* ((source-buf (plist-get ollama-buddy--rewrite-state :source-buffer))
+           (start-m    (plist-get ollama-buddy--rewrite-state :start-marker))
+           (end-m      (plist-get ollama-buddy--rewrite-state :end-marker))
+           (original   (plist-get ollama-buddy--rewrite-state :original-text))
+           (was-modified (plist-get ollama-buddy--rewrite-state :was-modified)))
+      (when (buffer-live-p source-buf)
+        (with-current-buffer source-buf
+          (let ((inhibit-read-only t))
+            (delete-region (marker-position start-m)
+                           (marker-position end-m))
+            (goto-char (marker-position start-m))
+            (insert original))
+          ;; The restored text matches the pre-rewrite buffer, so the
+          ;; buffer's modified state is what it was before the rewrite.
+          (restore-buffer-modified-p was-modified))))
   (ollama-buddy--rewrite-cleanup)
   (message "Rewrite rejected - original restored."))
 
@@ -436,6 +440,7 @@ local Ollama model name to use."
                                (format "Content-Length: %d\r\n\r\n"
                                        (string-bytes payload))
                                payload))
+         (was-modified (buffer-modified-p source-buf))
          placeholder-end start-marker end-marker)
     ;; Insert placeholder in source buffer
     (with-current-buffer source-buf
@@ -454,7 +459,8 @@ local Ollama model name to use."
                 :start-marker  start-marker
                 :end-marker    end-marker
                 :original-text original-text
-                :first-content t))
+                :first-content t
+                :was-modified  was-modified))
     ;; Create network process
     (condition-case err
         (setq ollama-buddy--rewrite-process
@@ -589,13 +595,15 @@ REASON is a human-readable failure description."
     (let ((source-buf (plist-get ollama-buddy--rewrite-state :source-buffer))
           (start-m    (plist-get ollama-buddy--rewrite-state :start-marker))
           (end-m      (plist-get ollama-buddy--rewrite-state :end-marker))
-          (original   (plist-get ollama-buddy--rewrite-state :original-text)))
+          (original   (plist-get ollama-buddy--rewrite-state :original-text))
+          (was-modified (plist-get ollama-buddy--rewrite-state :was-modified)))
       (when (buffer-live-p source-buf)
         (with-current-buffer source-buf
           (let ((inhibit-read-only t))
             (delete-region (marker-position start-m) (marker-position end-m))
             (goto-char (marker-position start-m))
-            (insert original))))))
+            (insert original)
+            (restore-buffer-modified-p was-modified))))))
   (ollama-buddy--rewrite-cleanup)
   (message "Rewrite failed: %s" reason))
 
@@ -708,6 +716,7 @@ replace.  SYSTEM-PROMPT and FULL-PROMPT are the message contents."
                 provider model system-prompt full-prompt)))
     (let* ((temp-file (make-temp-file "ollama-buddy-rewrite-payload"))
            (process-buffer (generate-new-buffer " *ollama-buddy-rewrite*"))
+           (was-modified (buffer-modified-p source-buf))
            placeholder-end start-marker end-marker)
       (with-temp-file temp-file
         (insert json-str))
@@ -727,7 +736,8 @@ replace.  SYSTEM-PROMPT and FULL-PROMPT are the message contents."
                   :start-marker start-marker
                   :end-marker end-marker
                   :original-text original-text
-                  :first-content t))
+                  :first-content t
+                  :was-modified  was-modified))
       (condition-case err
           (let* ((header-args
                   (apply #'append
@@ -766,6 +776,8 @@ replace.  SYSTEM-PROMPT and FULL-PROMPT are the message contents."
                             (marker-position end-marker))
              (goto-char (marker-position start-marker))
              (insert original-text)))
+         (restore-buffer-modified-p
+          (plist-get ollama-buddy--rewrite-state :was-modified))
          (set-marker start-marker nil)
          (set-marker end-marker nil)
          (setq ollama-buddy--rewrite-state nil)
