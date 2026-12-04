@@ -459,14 +459,13 @@ Send and cancel are also available in the transient menu:
 | n              | New session                                               |
 | o              | Open or switch chat (prompts when several are live)       |
 | r              | Switch role                                               |
-| d              | Roles directory                                           |
 | R              | Roles (user-defined command menu)                          |
 | M / P / C / H  | Model / Prompts / Context / History menus                  |
 | S / T / G / +  | Sessions / Tools / Parameters / Settings menus             |
 | A              | Authentication menu                                        |
 | i / I          | Info manual / Install extras                               |
 
-The transient menu's =O= key opens the user-defined Roles menu; the primary global path is =C-c O O= (or =? O= in the chat buffer), with =C-c R= available as an optional direct global shortcut. Switch role is the Chat group's =r=, and the roles directory is =d=.
+The transient menu's =O= key opens the user-defined Roles menu; the primary global path is =C-c O O= (or =? O= in the chat buffer), with =C-c R= available as an optional direct global shortcut. Switch role is the Chat group's =r=, and the roles directory is on =D= inside the role menu.
 
 The previous, larger chat keymap is still available.  Set
 =ollama-buddy-legacy-keybindings= to =t= before opening the chat buffer

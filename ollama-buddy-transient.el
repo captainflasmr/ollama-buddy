@@ -275,7 +275,6 @@
    ["Chat"
     ("o" "Open or switch chat" ollama-buddy--open-chat)
     ("r" "Switch role" ollama-buddy-roles-switch-role)
-    ("d" "Roles directory" ollama-buddy-roles-open-directory)
     ("n" "New session" ollama-buddy-sessions-new)
     ("s" "Send prompt" ollama-buddy--send-prompt)
     ("x" "Cancel request" ollama-buddy--cancel-request)]
@@ -587,7 +586,8 @@ current role's `ollama-buddy-command-definitions'."
         [:description
          (lambda () ,selection-status)
          ,@group-vectors]
-        [("W" ,toggle-label ollama-buddy-toggle-in-buffer-replace)]))
+        [("W" ,toggle-label ollama-buddy-toggle-in-buffer-replace)
+         ("D" "Roles directory" ollama-buddy-roles-open-directory)]))
     (transient-setup 'ollama-buddy--role-transient-menu-impl)))
 
 (provide 'ollama-buddy-transient)

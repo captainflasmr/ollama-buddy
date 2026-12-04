@@ -1203,7 +1203,8 @@ switching roles immediately changes the menu.  It is the transient menu's
 =O= entry (=? O= in the chat buffer, =C-c O O= globally); =C-c R= is an
 optional direct global shortcut.  When no region is active, the role-menu
 header shows the symbol under point so you can see what a command will
-operate on.
+operate on.  The role menu's fixed bottom row provides =D= for the roles
+directory.
 
 - Full transient UX with persistent display, help, and discoverability
 - Commands grouped into named columns via the =:group= property
@@ -2576,8 +2577,7 @@ buffer).  Its header shows the Ollama Buddy
 and Ollama versions.  It is organized as a compact launcher rather than a
 list of every command.  From here you can access:
 
-- *Chat*: Open chat, send the prompt, cancel, switch roles (=r=), and
-  open the roles directory (=d=).
+- *Chat*: Open chat, send the prompt, cancel, and switch roles (=r=).
 - *Model*: Switch, manage, pull (=p=), inspect, and benchmark models;
   launch an external agent (=l=); choose thinking levels.
 - *Prompts*: System prompts, user prompts, prompt history, rewind (=b=),
@@ -4093,7 +4093,7 @@ A complete example of a writing-focused role:
    more powerful models for complex ones
 3. Customize system prompts: Craft specific system prompts to guide the
    model for each command
-4. Use the roles directory: Press =? d= in the chat buffer to quickly access and manage
+4. Use the roles directory: Press =? O D= in the chat buffer to quickly access and manage
    your role files
 5. Create specialized roles: Consider roles for programming, writing,
    translation, or domain-specific knowledge

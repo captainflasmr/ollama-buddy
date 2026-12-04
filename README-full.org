@@ -178,9 +178,9 @@ Ollama Buddy v7.8.0  ·  Ollama v0.40.19
 [Chat]                 [Menus]                [Help]
 o  Open chat           O  Roles               i  Info manual
 r  Switch role         M  Model               I  Install extras
-d  Roles directory     P  Prompts
-s  Send prompt         C  Context
-x  Cancel request      H  History
+s  Send prompt         P  Prompts
+x  Cancel request      C  Context
+                       H  History
                        S  Sessions
                        T  Tools
                        G  Parameters
@@ -189,7 +189,6 @@ x  Cancel request      H  History
 #+end_src
 
 - *Switch role (r)*: Choose a role preset.
-- *Roles directory (d)*: Open the roles directory.
 
 ** Accessing Sub-menus
 
@@ -423,7 +422,7 @@ OR
 | /               | Inline slash-command completion         |
 
 Transient keys: =s= Send, =x= Cancel;
-=r= Switch role, =d= Roles directory, =O= Roles, =M= Model, =P= Prompts, =C= Context, =H= History, =T= Tools,
+=r= Switch role, =O= Roles, =M= Model, =P= Prompts, =C= Context, =H= History, =T= Tools,
 =G= Parameters, =S= Sessions, =+= Settings, =A= Authentication, =i= Info manual,
 =I= Install extras.
 
@@ -435,6 +434,8 @@ The user-defined Roles menu is the transient menu's =O= entry (=C-c O O= globall
 every remaining command under its sub-menu.  Set
 =ollama-buddy-legacy-keybindings= to =t= to restore the previous, larger
 keymap.
+
+- *Roles directory (D)*: Open the roles directory from the role menu.
 
 * Tutorial: Quickly Setting Up a Specialized Menu
 
@@ -830,7 +831,7 @@ Save this as =ollama-buddy--preset__writer.el= in your =ollama-buddy-roles-direc
 1. *Group related commands*: Create roles around specific workflows or tasks
 2. *Match models to tasks*: Use lightweight models for simple tasks and more powerful models for complex ones
 3. *Customize system prompts*: Craft specific system prompts to guide the model for each command
-4. *Use the roles directory*: Press =? d= in the chat buffer to quickly access and manage your role files
+4. *Use the roles directory*: Press =? O D= in the chat buffer to quickly access and manage your role files
 5. *Create specialized roles*: Consider roles for programming, writing, translation, or domain-specific knowledge
 
 * Core Features in Detail

@@ -208,8 +208,7 @@
               #'ollama-buddy-transient-settings-menu))
   (should (eq (ollama-buddy-test--transient-command "r")
               #'ollama-buddy-roles-switch-role))
-  (should (eq (ollama-buddy-test--transient-command "d")
-              #'ollama-buddy-roles-open-directory))
+  (should-not (ollama-buddy-test--transient-command "d"))
   (should (eq (ollama-buddy-test--transient-command "G")
               #'ollama-buddy-transient-parameter-menu))
   (should (eq (ollama-buddy-test--transient-command "P")
@@ -348,6 +347,17 @@
       (deactivate-mark)
       (should (equal "No selection or symbol"
                      (ollama-buddy--selection-status))))))
+
+(ert-deftest ollama-buddy-test-role-menu-has-roles-directory ()
+  "The role menu provides Roles directory on D."
+  :tags '(ui)
+  (with-temp-buffer
+    (cl-letf (((symbol-function 'transient-setup)
+               (lambda (&rest _) nil)))
+      (ollama-buddy-role-transient-menu))
+    (should (eq (ollama-buddy-test--suffix-command
+                 'ollama-buddy--role-transient-menu-impl "D")
+                #'ollama-buddy-roles-open-directory))))
 
 (provide 'ollama-buddy-transient-test)
 ;;; ollama-buddy-transient-test.el ends here

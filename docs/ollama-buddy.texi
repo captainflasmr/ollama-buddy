@@ -683,7 +683,7 @@ Corrects grammar, style, and spelling
 
 @section Role Transient Menu
 
-The role menu (@code{ollama-buddy-role-transient-menu}) provides a dynamic transient popup built from the current role's @code{ollama-buddy-command-definitions}.  It is the transient menu's @kbd{O} entry (@kbd{? O} in the chat buffer, @kbd{C-c O O} globally); @kbd{C-c R} is an optional direct global shortcut.  When no region is active, the role-menu header shows the symbol under point so you can see what a command will operate on. It rebuilds each time it opens, so switching roles immediately changes the menu.
+The role menu (@code{ollama-buddy-role-transient-menu}) provides a dynamic transient popup built from the current role's @code{ollama-buddy-command-definitions}.  It is the transient menu's @kbd{O} entry (@kbd{? O} in the chat buffer, @kbd{C-c O O} globally); @kbd{C-c R} is an optional direct global shortcut.  When no region is active, the role-menu header shows the symbol under point so you can see what a command will operate on.  The role menu's fixed bottom row provides @kbd{D} for the roles directory. It rebuilds each time it opens, so switching roles immediately changes the menu.
 
 @itemize @bullet
 @item Full transient UX with persistent display, help, and discoverability
@@ -1733,7 +1733,7 @@ Ollama Buddy and Ollama versions.  It is organized as a compact launcher
 rather than a list of every command.  From here you can access:
 
 @itemize @bullet
-@item @strong{Chat}: Open chat, send the prompt, cancel, switch roles (@code{r}), and open the roles directory (@code{d}).
+@item @strong{Chat}: Open chat, send the prompt, cancel, and switch roles (@code{r}).
 @item @strong{Model}: Switch, manage, pull (@code{p}), inspect, and benchmark models; launch an external agent (@code{l}); choose thinking levels.
 @item @strong{Prompts}: System prompts, user prompts, prompt history, rewind (@code{b}), and response tone.
 @item @strong{Roles}: User-defined role commands (transient menu's @kbd{O}).
@@ -2833,7 +2833,7 @@ A complete example of a writing-focused role:
 @item Group related commands: Create roles around specific workflows or tasks
 @item Match models to tasks: Use lightweight models for simple tasks and more powerful models for complex ones
 @item Customize system prompts: Craft specific system prompts to guide the model for each command
-@item Use the roles directory: Press @code{? d} in the chat buffer to quickly access and manage your role files
+@item Use the roles directory: Press @code{? O D} in the chat buffer to quickly access and manage your role files
 @item Create specialized roles: Consider roles for programming, writing, translation, or domain-specific knowledge
 @end enumerate
 
