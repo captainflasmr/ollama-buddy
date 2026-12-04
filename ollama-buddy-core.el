@@ -2375,7 +2375,14 @@ Called after async model fetches complete so counts are accurate."
           (concat
            (when (= (buffer-size) 0)
              (concat "#+TITLE: Ollama Buddy\n"
+                     "#+OPTIONS: toc:nil author:t title:t\n"
                      "#+STARTUP: content\n\n"))
+           "#+BEGIN_SRC\n"
+           " ___ _ _      n _ n      ___       _   _ _ _\n"
+           "|   | | |__._|o(Y)o|__._| . |_ _ _| |_| | | |\n"
+           "| | | | | .  |     | .  | . | | | . | . |__ |\n"
+           "|___|_|_|__/_|_|_|_|__/_|___|___|___|___|___|\n"
+           "#+END_SRC\n\n"
            info-lines
            (when (not (string-empty-p info-lines)) "\n")
            "* Providers\n"
