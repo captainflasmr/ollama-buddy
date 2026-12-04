@@ -2294,24 +2294,25 @@ count is still zero during discovery."
       (mapconcat #'identity (nreverse parts) "\n"))))
 
 (defun ollama-buddy--refresh-intro-provider-summary ()
-  "Rebuild the Providers section in the chat buffer intro.
-Called after async model fetches complete so counts are accurate."
-  (when-let ((buf (get-buffer ollama-buddy--chat-buffer)))
+  "Rebuild the body of the Providers section in the chat buffer intro.
+Called after async model fetches complete so counts are accurate.
+Only the section body is replaced, leaving the heading and the
+following intro sections untouched."
+  (when-let* ((buf (get-buffer ollama-buddy--chat-buffer)))
     (with-current-buffer buf
       (save-excursion
         (goto-char (point-min))
         (when (re-search-forward "^\\* Providers\\s-*$" nil t)
           (let* ((inhibit-read-only t)
-                 (start (line-beginning-position))
-                 (end (save-excursion
-                        (goto-char (line-end-position))
-                        (if (re-search-forward "^\\* " nil t)
-                            (line-beginning-position)
-                          (point-max)))))
-            (delete-region start end)
-            (goto-char start)
-            (insert "* Providers\n"
-                    (or (ollama-buddy--format-provider-summary)
+                 (body-start (line-beginning-position 2))
+                 (body-end (save-excursion
+                             (goto-char body-start)
+                             (if (re-search-forward "^\\* " nil t)
+                                 (line-beginning-position)
+                               (point-max)))))
+            (delete-region body-start body-end)
+            (goto-char body-start)
+            (insert (or (ollama-buddy--format-provider-summary)
                         "No providers available")
                     "\n\n")))))))
 
@@ -2377,12 +2378,6 @@ Called after async model fetches complete so counts are accurate."
              (concat "#+TITLE: Ollama Buddy\n"
                      "#+OPTIONS: toc:nil author:t title:t\n"
                      "#+STARTUP: content\n\n"))
-           "#+BEGIN_SRC\n"
-           " ___ _ _      n _ n      ___       _   _ _ _\n"
-           "|   | | |__._|o(Y)o|__._| . |_ _ _| |_| | | |\n"
-           "| | | | | .  |     | .  | . | | | . | . |__ |\n"
-           "|___|_|_|__/_|_|_|_|__/_|___|___|___|___|___|\n"
-           "#+END_SRC\n\n"
            info-lines
            (when (not (string-empty-p info-lines)) "\n")
            "* Providers\n"

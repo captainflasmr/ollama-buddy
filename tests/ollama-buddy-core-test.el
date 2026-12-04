@@ -396,6 +396,39 @@ are loaded, so the real model name is returned without the prefix."
                              "*** o: Local [3]")
                      (ollama-buddy--format-provider-summary))))))
 
+(ert-deftest ollama-buddy-test-provider-refresh-preserves-intro ()
+  "Refreshing provider counts leaves later intro sections intact."
+  :tags '(core)
+  (let ((ollama-buddy--chat-buffer "*OB-provider-refresh*")
+        (ollama-buddy--models-cache '("local-1"))
+        (ollama-buddy-cloud-models nil))
+    (cl-letf (((symbol-function 'ollama-buddy--check-status) (lambda () t))
+              ((symbol-function 'ollama-buddy--ensure-cloud-models)
+               (lambda () nil))
+              ((symbol-function 'ollama-buddy--get-enabled-external-providers)
+               (lambda () nil))
+              ((symbol-function 'featurep) (lambda (&rest _) nil)))
+      (unwind-protect
+          (progn
+            (with-current-buffer (get-buffer-create ollama-buddy--chat-buffer)
+              (org-mode)
+              (insert (ollama-buddy--create-intro-message)))
+            (cl-letf (((symbol-function 'ollama-buddy--format-provider-summary)
+                       (lambda ()
+                         (concat "** Ollama\n"
+                                 "*** o: Local [2]\n"
+                                 "*** u: Cloud [1]"))))
+              (ollama-buddy--refresh-intro-provider-summary))
+            (with-current-buffer ollama-buddy--chat-buffer
+              (should (string-match-p
+                       "\\*\\* Ollama\n\\*\\*\\* o: Local \\[2\\]\n\\*\\*\\* u: Cloud \\[1\\]\n\n\\* Press \\*\\?\\* for the transient"
+                       (buffer-string)))
+              (should (string-match-p
+                       "^\\* Press \\*\\?\\* for the transient$"
+                       (buffer-string)))))
+        (when (get-buffer ollama-buddy--chat-buffer)
+          (kill-buffer ollama-buddy--chat-buffer))))))
+
 (ert-deftest ollama-buddy-test-version-summary ()
   "The transient header shows the package and Ollama versions."
   :tags '(core)
@@ -445,8 +478,8 @@ are loaded, so the real model name is returned without the prefix."
       (should-not (string-match-p "\\* Info" intro))
       (should-not (string-match-p "Ollama Buddy v7\\.8\\.0" intro))
       (should-not (string-match-p "Ollama v0\\.0\\.0" intro))
-      (should (string-match-p "#\\+BEGIN_SRC" intro))
-      (should (string-match-p (regexp-quote "|o(Y)o|") intro))
+      (should-not (string-match-p "#\\+BEGIN_SRC" intro))
+      (should-not (string-match-p (regexp-quote "|o(Y)o|") intro))
       (should (string-match-p "\\* Providers" intro))
       (should (string-match-p "\\*\\* Ollama\n\\*\\*\\* Local \\[1\\]" intro))
       (should (string-match-p "\\* Press \\*\\?\\* for the transient\n\\*\\* bindings" intro))
