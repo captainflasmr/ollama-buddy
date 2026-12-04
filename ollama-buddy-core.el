@@ -2687,13 +2687,14 @@ Each element is a plist with :name, :authenticated, and :enabled."
    "| C-c m / C-c M     | Model menu         |\n"
    "| C-c P             | Prompts menu       |\n"
    "| C-c C             | Context menu       |\n"
-   "| C-c H             | History & sessions |\n"
+   "| C-c H             | History menu       |\n"
+   "| C-c S             | Sessions menu      |\n"
    "| C-c N             | New session        |\n"
    "| C-c T             | Tools menu         |\n"
    "| C-c G             | Parameters menu    |\n"
-   "| C-c S             | Settings menu      |\n"
+   "| C-c +             | Settings menu      |\n"
    "| C-c A             | Authentication     |\n"
-   "| C-c R             | Roles menu         |\n"
+   "| ? O               | Roles menu         |\n"
    "| M-p / M-n         | Prompt history     |\n"
    "| M-r               | Search prompts     |\n"
    "| @ OR /            | Inline completion  |")
@@ -2823,7 +2824,7 @@ following intro sections untouched."
                      (and (boundp 'ollama-buddy-user-prompts-directory)
                           (not (file-directory-p
                                 (symbol-value 'ollama-buddy-user-prompts-directory)))))
-             "Presets/prompts not installed. Use *C-c O* → *I* to install extras for the full experience.\n")))
+             "Presets/prompts not installed. Use *?* → *I* to install extras for the full experience.\n")))
          (message-text
           (concat
            (when (= (buffer-size) 0)

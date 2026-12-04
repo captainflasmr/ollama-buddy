@@ -30,8 +30,7 @@
               #'ollama-buddy--cancel-request))
   (should (eq (lookup-key ollama-buddy--modern-mode-map (kbd "?"))
               #'ollama-buddy-transient-menu))
-  (should (eq (lookup-key ollama-buddy--modern-mode-map (kbd "C-c O"))
-              #'ollama-buddy-transient-menu))
+  (should-not (lookup-key ollama-buddy--modern-mode-map (kbd "C-c O")))
   (should (eq (lookup-key ollama-buddy--modern-mode-map (kbd "M-p"))
               #'ollama-buddy-previous-history))
   (should (eq (lookup-key ollama-buddy--modern-mode-map (kbd "M-n"))
@@ -59,6 +58,8 @@
   (should (eq (lookup-key ollama-buddy--modern-mode-map (kbd "C-c G"))
               #'ollama-buddy-transient-parameter-menu))
   (should (eq (lookup-key ollama-buddy--modern-mode-map (kbd "C-c S"))
+              #'ollama-buddy-transient-sessions-menu))
+  (should (eq (lookup-key ollama-buddy--modern-mode-map (kbd "C-c +"))
               #'ollama-buddy-transient-settings-menu))
   (should (eq (lookup-key ollama-buddy--modern-mode-map (kbd "C-c A"))
               #'ollama-buddy-transient-auth-menu)))
@@ -66,6 +67,8 @@
 (ert-deftest ollama-buddy-test-modern-keymap-org-safe ()
   "The modern chat keymap does not shadow Org mode bindings."
   :tags '(ui)
+  ;; C-c + is deliberately omitted: Org binds it to `org-table-sum', and the
+  ;; Settings menu follows the legacy keymap in using that key.
   (dolist (key '("C-c O" "C-c M" "C-c m" "C-c P" "C-c C" "C-c H" "C-c T"
                  "C-c G" "C-c S" "C-c A" "M-p" "M-n"))
     (should-not (lookup-key org-mode-map (kbd key)))))
@@ -91,6 +94,7 @@
               #'ollama-buddy--cancel-request))
   (should (eq (lookup-key ollama-buddy--legacy-mode-map (kbd "?"))
               #'ollama-buddy-transient-menu))
+  (should-not (lookup-key ollama-buddy--legacy-mode-map (kbd "C-c O")))
   (should (eq (lookup-key ollama-buddy--legacy-mode-map (kbd "C-c C-a"))
               #'ollama-buddy-attach-file))
   (should (eq (lookup-key ollama-buddy--legacy-mode-map (kbd "M-r"))
@@ -138,12 +142,47 @@
                      ollama-buddy-transient-prompts-menu
                      ollama-buddy-transient-context-menu
                      ollama-buddy-transient-history-menu
+                     ollama-buddy-transient-sessions-menu
                      ollama-buddy-transient-tools-menu
                      ollama-buddy-transient-parameter-menu
                      ollama-buddy-transient-settings-menu
                      ollama-buddy-transient-auth-menu))
     (should (fboundp command))
     (should (get command 'transient--layout))))
+
+(ert-deftest ollama-buddy-test-transient-menu-keys-unique ()
+  "No transient menu defines the same key twice."
+  :tags '(ui)
+  (dolist (menu '(ollama-buddy-transient-menu
+                  ollama-buddy-transient-model-menu
+                  ollama-buddy-transient-prompts-menu
+                  ollama-buddy-transient-context-menu
+                  ollama-buddy-transient-history-menu
+                  ollama-buddy-transient-sessions-menu
+                  ollama-buddy-transient-tools-menu
+                  ollama-buddy-transient-parameter-menu
+                  ollama-buddy-transient-settings-menu
+                  ollama-buddy-transient-auth-menu))
+    ;; Layouts are nested vectors and lists.  Suffix entries are plists
+    ;; beginning with a transient child class and carrying a :key property;
+    ;; groups are plists carrying :description instead.
+    (let ((keys nil)
+          (stack (list (get menu 'transient--layout))))
+      (while stack
+        (let ((item (pop stack)))
+          (cond
+           ((vectorp item)
+            (dotimes (i (length item))
+              (push (aref item i) stack)))
+           ((consp item)
+            (if (plist-member (cdr item) :key)
+                (let ((key (plist-get (cdr item) :key)))
+                  (when (member key keys)
+                    (ert-fail (format "%s defines key %S twice" menu key)))
+                  (push key keys))
+              (dolist (child item)
+                (when (or (vectorp child) (consp child))
+                  (push child stack)))))))))))
 
 (defun ollama-buddy-test--suffix-command (menu key)
   "Return the command bound to KEY in transient MENU."
@@ -164,7 +203,13 @@
   (should (eq (ollama-buddy-test--transient-command "x")
               #'ollama-buddy--cancel-request))
   (should (eq (ollama-buddy-test--transient-command "S")
+              #'ollama-buddy-transient-sessions-menu))
+  (should (eq (ollama-buddy-test--transient-command "+")
               #'ollama-buddy-transient-settings-menu))
+  (should (eq (ollama-buddy-test--transient-command "r")
+              #'ollama-buddy-roles-switch-role))
+  (should (eq (ollama-buddy-test--transient-command "d")
+              #'ollama-buddy-roles-open-directory))
   (should (eq (ollama-buddy-test--transient-command "G")
               #'ollama-buddy-transient-parameter-menu))
   (should (eq (ollama-buddy-test--transient-command "P")
@@ -179,11 +224,14 @@
               #'ollama-buddy-transient-tools-menu))
   (should (eq (ollama-buddy-test--transient-command "A")
               #'ollama-buddy-transient-auth-menu))
-  (should (eq (ollama-buddy-test--transient-command "R")
+  (should (eq (ollama-buddy-test--transient-command "O")
               #'ollama-buddy-role-transient-menu))
+  (should-not (ollama-buddy-test--transient-command "R"))
   ;; Lowercase sub-menu keys should be gone from the transient.
   (dolist (key '("m" "p" "c" "h" "t" "g"))
     (should-not (ollama-buddy-test--transient-command key)))
+  (should-not (ollama-buddy-test--transient-command "u"))
+  (should-not (ollama-buddy-test--transient-command "l"))
   ;; Removed entries must stay removed.
   (should-not (ollama-buddy-test--transient-command "j"))
   (should-not (ollama-buddy-test--transient-command "K")))
@@ -205,16 +253,41 @@
               #'ollama-buddy-set-thinking-level))
   (should (eq (ollama-buddy-test--suffix-command 'ollama-buddy-transient-model-menu "b")
               #'ollama-buddy-benchmark-models))
+  (should (eq (ollama-buddy-test--suffix-command 'ollama-buddy-transient-model-menu "p")
+              #'ollama-buddy-pull-model))
+  (should (eq (ollama-buddy-test--suffix-command 'ollama-buddy-transient-model-menu "l")
+              #'ollama-buddy-launch-external))
   ;; Duplicated settings entries moved to their dedicated menus.
   (should-not (ollama-buddy-test--suffix-command 'ollama-buddy-transient-settings-menu "f"))
   (should-not (ollama-buddy-test--suffix-command 'ollama-buddy-transient-settings-menu "p"))
   (should-not (ollama-buddy-test--suffix-command 'ollama-buddy-transient-settings-menu "v"))
-  (should (eq (ollama-buddy-test--suffix-command 'ollama-buddy-transient-prompts-menu "o")
-              #'ollama-buddy-transient-roles-management-menu))
-  (should (eq (ollama-buddy-test--suffix-command 'ollama-buddy-transient-history-menu "c")
+  (should-not (ollama-buddy-test--suffix-command 'ollama-buddy-transient-prompts-menu "o"))
+  (should (eq (ollama-buddy-test--suffix-command 'ollama-buddy-transient-sessions-menu "c")
               #'ollama-buddy-sessions-new))
-  (should (eq (ollama-buddy-test--suffix-command 'ollama-buddy-transient-history-menu "w")
+  (should (eq (ollama-buddy-test--suffix-command 'ollama-buddy-transient-sessions-menu "f")
+              #'ollama-buddy-sessions-load))
+  (should (eq (ollama-buddy-test--suffix-command 'ollama-buddy-transient-sessions-menu "w")
               #'ollama-buddy-sessions-save))
+  (should (eq (ollama-buddy-test--suffix-command 'ollama-buddy-transient-sessions-menu "r")
+              #'ollama-buddy-sessions-rename))
+  (should (eq (ollama-buddy-test--suffix-command 'ollama-buddy-transient-sessions-menu "d")
+              #'ollama-buddy-sessions-directory))
+  ;; Prompt browsing moved from History to the Prompts menu.
+  (should (eq (ollama-buddy-test--suffix-command 'ollama-buddy-transient-prompts-menu "p")
+              #'ollama-buddy-previous-history))
+  (should (eq (ollama-buddy-test--suffix-command 'ollama-buddy-transient-prompts-menu "n")
+              #'ollama-buddy-next-history))
+  (should (eq (ollama-buddy-test--suffix-command 'ollama-buddy-transient-prompts-menu "r")
+              #'ollama-buddy-history-search))
+  (should (eq (ollama-buddy-test--suffix-command 'ollama-buddy-transient-prompts-menu "u")
+              #'ollama-buddy-transient-user-prompts-menu))
+  (should (functionp (ollama-buddy-test--suffix-command 'ollama-buddy-transient-prompts-menu "b")))
+  (dolist (key '("p" "n" "s"))
+    (should-not (ollama-buddy-test--suffix-command 'ollama-buddy-transient-history-menu key)))
+  (should (eq (ollama-buddy-test--suffix-command 'ollama-buddy-transient-history-menu "t")
+              #'ollama-buddy-toggle-history))
+  (should-not (ollama-buddy-test--suffix-command 'ollama-buddy-transient-history-menu "c"))
+  (should-not (ollama-buddy-test--suffix-command 'ollama-buddy-transient-history-menu "w"))
   (should (eq (ollama-buddy-test--suffix-command 'ollama-buddy-transient-roles-management-menu "r")
               #'ollama-buddy-roles-switch-role))
   (should (eq (ollama-buddy-test--suffix-command 'ollama-buddy-transient-roles-management-menu "d")
@@ -229,11 +302,9 @@
   :tags '(ui)
   ;; System prompt show/reset live in the dedicated System Prompts menu.
   (should-not (ollama-buddy-test--suffix-command 'ollama-buddy-transient-prompts-menu "i"))
-  (should-not (ollama-buddy-test--suffix-command 'ollama-buddy-transient-prompts-menu "r"))
   (should-not (ollama-buddy-test--suffix-command 'ollama-buddy-transient-system-prompts-menu "u"))
   ;; Dynamic role menu lives only on the top-level transient R key.
   (should-not (ollama-buddy-test--suffix-command 'ollama-buddy-transient-roles-management-menu "b"))
-  (should-not (ollama-buddy-test--suffix-command 'ollama-buddy-transient-prompts-menu "b"))
   ;; Attachment show/clear live in Context.
   (should-not (ollama-buddy-test--suffix-command 'ollama-buddy-transient-attachment-menu "l"))
   (should-not (ollama-buddy-test--suffix-command 'ollama-buddy-transient-attachment-menu "0"))

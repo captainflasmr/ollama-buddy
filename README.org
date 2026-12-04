@@ -424,24 +424,26 @@ Configure targets:
 * Key Bindings (Chat Buffer)
 
 The chat buffer keeps the familiar send, cancel, and transient-menu keys even
-though they overlap Org mode.  Everything else uses Org-free bindings:
-direct sub-menu keys use uppercase =C-c= sequences, which Org leaves free.
+though they overlap Org mode.  Everything else mostly uses Org-free bindings
+(Settings keeps the legacy =C-c += key); direct sub-menu keys mostly use
+uppercase =C-c= sequences.
 
 | Key            | Action                                                     |
 |----------------+------------------------------------------------------------|
 | C-c C-c        | Send prompt                                                |
 | C-c RET        | Send prompt (alternative)                                  |
 | C-c C-k        | Cancel request                                             |
-| ? / C-c O      | Open the transient menu                                    |
-| C-c R          | User-defined role menu (recommended global binding)        |
+| ?              | Open the transient menu                                    |
+| C-c R          | Role menu (transient O; C-c O O; optional C-c R)           |
 | C-c m / C-c M  | Model menu (switch, manage, pull, info, thinking)          |
-| C-c P          | Prompts menu (system prompts, user prompts, roles, tone)   |
+| C-c P          | Prompts menu (system prompts, user prompts, prompt history, tone) |
 | C-c C          | Context menu (attachments, RAG, web search, project)       |
-| C-c H          | History and sessions menu                                  |
+| C-c H          | History menu                                               |
+| C-c S          | Sessions menu                                              |
 | C-c N          | New chat session                                           |
 | C-c T          | Tools menu (tool calling, in-buffer replace, completion)   |
 | C-c G          | Parameters menu                                            |
-| C-c S          | Settings menu                                              |
+| C-c +          | Settings menu                                              |
 | C-c A          | Authentication menu (Ollama Cloud, Copilot)                |
 | M-p / M-n      | Previous/next prompt history                               |
 | M-r            | Search prompt history                                      |
@@ -456,12 +458,15 @@ Send and cancel are also available in the transient menu:
 | x              | Cancel request                                             |
 | n              | New session                                               |
 | o              | Open or switch chat (prompts when several are live)       |
+| r              | Switch role                                               |
+| d              | Roles directory                                           |
 | R              | Roles (user-defined command menu)                          |
 | M / P / C / H  | Model / Prompts / Context / History menus                  |
-| T / G / S / A  | Tools / Parameters / Settings / Authentication menus       |
+| S / T / G / +  | Sessions / Tools / Parameters / Settings menus             |
+| A              | Authentication menu                                        |
 | i / I          | Info manual / Install extras                               |
 
-The transient menu's =R= key opens the user-defined Roles menu; =C-c R= is the recommended global binding.
+The transient menu's =O= key opens the user-defined Roles menu; the primary global path is =C-c O O= (or =? O= in the chat buffer), with =C-c R= available as an optional direct global shortcut. Switch role is the Chat group's =r=, and the roles directory is =d=.
 
 The previous, larger chat keymap is still available.  Set
 =ollama-buddy-legacy-keybindings= to =t= before opening the chat buffer
@@ -491,7 +496,7 @@ The previous, larger chat keymap is still available.  Set
 | =/api/version=            | GET    | Get Ollama version                 | Yes       | Displayed on the chat welcome screen            |
 | =HEAD /api/blobs/:digest= | HEAD   | Check if blob exists               | No        | Not needed for current functionality           |
 | =POST /api/blobs/:digest= | POST   | Push a blob                        | No        | Not needed for current functionality           |
-| Cancel requests           | Custom | Terminate ongoing request          | Yes       | =C-c O x= in chat buffer                       |
+| Cancel requests           | Custom | Terminate ongoing request          | Yes       | =? x= in chat buffer                           |
 
 ** Chat API Parameters (=/api/chat=)
 

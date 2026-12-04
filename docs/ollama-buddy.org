@@ -631,7 +631,7 @@ To switch backends:
 M-x ollama-buddy-switch-communication-backend
 #+end_src
 
-or press =C-c S e= in the chat buffer.  Also available via the =/backend= slash command.
+or press =C-c + e= in the chat buffer.  Also available via the =/backend= slash command.
 
 When the curl backend is active, the header line shows a =⇄= indicator.
 
@@ -1022,7 +1022,7 @@ Next: [[#Core-Features][Core Features]], Previous:
 
 3. To open the chat interface, press =o= or select "Open Chat".
 
-4. In the chat buffer, type your prompt and press =C-c C-c= (or =C-c O s=) to send it.
+4. In the chat buffer, type your prompt and press =C-c C-c= (or =? s=) to send it.
 
 5. The AI will respond in the chat buffer.
 
@@ -1042,9 +1042,9 @@ Next: [[#Core-Features][Core Features]], Previous:
   then choose "Git Commit Message" (or press =g=).
 
 - Model menu :: Press =C-c M= to open the Model menu, then =m= to switch
-  between available models.  Press =l= in the same menu to pull new
-  models from Ollama Hub.  Cloud models appear in the list marked with
-  =☁=.
+  between available models.  Press =p= in the same menu to pull new
+  models from Ollama Hub, or =l= to launch a model in an external agent
+  terminal.  Cloud models appear in the list marked with =☁=.
 
 - Using the transient menu :: Press =C-c O= for the transient menu.  Each key opens a focused sub-menu for models, prompts,
   context, history, tools, parameters, settings, or authentication.
@@ -1059,13 +1059,13 @@ Next: [[#Core-Features][Core Features]], Previous:
   =*** Thinking= heading is folded. Press =TAB= on the heading to peek
   at accumulated content; press =TAB= again to re-fold.
 
-- Toggling Org/Markdown conversion :: Press =C-c S m= to switch between
+- Toggling Org/Markdown conversion :: Press =C-c + m= to switch between
   Org-mode and Markdown output from the Settings sub-menu.
 
 - Toggling Global System Prompt :: Press =C-c P <= to toggle the global
   system prompt on or off. The header line shows =<= when disabled.
 
-- Getting help :: In the chat buffer, press =C-c O= then =i= to open
+- Getting help :: In the chat buffer, press =?= then =i= to open
   the Info manual.
 
 --------------
@@ -1114,24 +1114,27 @@ The chat interface is the main way to interact with Ollama Buddy:
 *Chat key bindings*
 
 The chat buffer keeps the familiar send, cancel, and transient-menu keys even
-though they overlap Org mode.  Everything else uses Org-free bindings.
+though they overlap Org mode.  Everything else mostly uses Org-free bindings;
+Settings keeps the legacy =C-c += key.
 
 - =C-c C-c= / =C-c RET= :: Send the prompt.
 - =C-c C-k= :: Cancel the current request.
-- =?= / =C-c O= :: Open the transient menu.  The transient menu's =R= opens the
+- =?= :: Open the transient menu.  The transient menu's =O= opens the
   user-defined Roles menu.
-- =C-c R= :: Open the user-defined Roles menu (recommended global binding).
+- =? O= / =C-c O O= :: Open the user-defined Roles menu in the chat
+  buffer or globally.  =C-c R= remains an optional direct global shortcut.
 - =C-c m= / =C-c M= :: Open the Model sub-menu.  =C-c m= is the everyday
   shortcut and =C-c M= is an alias.
 - =C-c P= :: Open the Prompts sub-menu.
 - =C-c C= :: Open the Context sub-menu.  Attachments are under =a=.
-- =C-c H= :: Open the History and Sessions sub-menu.
+- =C-c H= :: Open the History sub-menu.
+- =C-c S= :: Open the Sessions sub-menu.
 - =C-c T= :: Open the Tools sub-menu.
 - =C-c G= :: Open the Parameters sub-menu.
-- =C-c S= :: Open the Settings sub-menu.
+- =C-c += :: Open the Settings sub-menu.
 - =C-c A= :: Open the Authentication sub-menu.
 - =M-p= / =M-n= :: Move through prompt history.
-- =M-r= :: Search prompt history.  Also available under =C-c H= then =s=.
+- =M-r= :: Search prompt history.  Also available under =C-c P= then =r=.
 - =@= / =/= :: Inline @-command and slash-command completion in the prompt
   area.  Outside the prompt these insert the literal character.
 
@@ -1195,8 +1198,9 @@ Ollama Buddy comes with several pre-built commands:
 The role menu (=ollama-buddy-role-transient-menu=) provides a dynamic
 transient popup built from the current role's
 =ollama-buddy-command-definitions=. It rebuilds each time it opens, so
-switching roles immediately changes the menu.  It is available from the
-transient menu with =R=; the recommended global binding is =C-c R=.
+switching roles immediately changes the menu.  It is the transient menu's
+=O= entry (=? O= in the chat buffer, =C-c O O= globally); =C-c R= is an
+optional direct global shortcut.
 
 - Full transient UX with persistent display, help, and discoverability
 - Commands grouped into named columns via the =:group= property
@@ -1332,7 +1336,7 @@ The chat interface consists of:
 To send a prompt to the AI:
 
 1. Type your message in the prompt area (after ">> PROMPT:")
-2. Press =C-c O s= to send
+2. Press =? s= to send
 3. Wait for the AI to generate a response
 
 You can also:
@@ -1340,9 +1344,9 @@ You can also:
 - Use =M-x ollama-buddy-send-continue= to send “continue” without typing
   anything --- useful when a model stops mid-response or after tool
   results
-- Use =C-c O u= (or =/rewind=) to rewind the conversation to a previous prompt
+- Use =C-c P b= (or =/rewind=) to rewind the conversation to a previous prompt
 - Use =M-p= and =M-n= to navigate through prompt history
-- Press =C-c O x= to cancel a request if it's taking too long
+- Press =? x= to cancel a request if it's taking too long
 - Press =C-a= for smart beginning-of-line: first press jumps to the
   start of the prompt text (after “>> PROMPT:”), second press goes to
   column 0
@@ -1590,7 +1594,7 @@ To toggle this feature:
 M-x ollama-buddy-toggle-markdown-conversion
 #+end_src
 
-or press =C-c S m= in the chat buffer.
+or press =C-c + m= in the chat buffer.
 
 <<Reasoning-Visibility-Control>>
 *** 6.8 Reasoning Visibility Control [[#Reasoning-Visibility-Control][¶]]
@@ -2291,8 +2295,8 @@ When files are attached:
 :END:
 File attachments are preserved across sessions:
 
-- Saving a session (=C-c H w=) includes all attached files
-- Loading a session (=C-c H f=) restores attachments
+- Saving a session (=C-c S w=) includes all attached files
+- Loading a session (=C-c S f=) restores attachments
 - Session files store both file paths and content
 - Attachment metadata is preserved (size, type, attachment time)
 
@@ -2564,21 +2568,22 @@ When you send the prompt, Ollama Buddy will:
 :CUSTOM_ID: transient-menu
 :CLASS: subsection
 :END:
-Access the transient menu via =C-c O=.  Its header shows the Ollama Buddy
+Access the transient menu globally via =C-c O= (or with =?= in the chat
+buffer).  Its header shows the Ollama Buddy
 and Ollama versions.  It is organized as a compact launcher rather than a
 list of every command.  From here you can access:
 
-- *Chat*: Open chat, send the prompt, cancel, rewind, and launch an
-  external agent.
-- *Model*: Switch, manage, pull, inspect, and benchmark models; choose
-  thinking levels.
-- *Prompts*: System prompts, user prompts, role management, and response
-  tone.
-- *Roles*: User-defined role commands (transient menu's =R=).
+- *Chat*: Open chat, send the prompt, cancel, switch roles (=r=), and
+  open the roles directory (=d=).
+- *Model*: Switch, manage, pull (=p=), inspect, and benchmark models;
+  launch an external agent (=l=); choose thinking levels.
+- *Prompts*: System prompts, user prompts, prompt history, rewind (=b=),
+  and response tone.
+- *Roles*: User-defined role commands (transient menu's =O=).
 - *Context*: Attachments, RAG, web search, project context, and context
   display settings.
-- *History & sessions*: History controls, prompt browsing, and session
-  management.
+- *History*: History controls.
+- *Sessions*: New, load, save, rename, and browse sessions.
 - *Tools*: Tool calling, in-buffer replacement, and completion mode.
 - *Parameters*: Generation, resource, memory, and profile settings.
 - *Settings*: Debug, streaming, backend, and display toggles.
@@ -2589,16 +2594,17 @@ Each sub-menu can also be opened directly from the chat buffer:
 - =C-c m= (or =C-c M=) --- Model
 - =C-c P= --- Prompts
 - =C-c C= --- Context
-- =C-c H= --- History & sessions
+- =C-c H= --- History
+- =C-c S= --- Sessions
 - =C-c N= --- New session
 - =C-c T= --- Tools
 - =C-c G= --- Parameters
-- =C-c S= --- Settings
+- =C-c += --- Settings
 - =C-c A= --- Authentication
 
 Parameters can be opened directly with =C-c G=, or from the transient
-with =G=.  The user-defined Roles menu is on transient menu's =R=; =C-c R= is
-the recommended global binding.
+with =G=.  The user-defined Roles menu is the transient's =O= entry (=C-c O O=
+globally, =? O= in chat); =C-c R= is an optional direct global shortcut.
 
 The previous, larger chat keymap remains available by setting
 =ollama-buddy-legacy-keybindings= to a non-nil value.
@@ -2884,7 +2890,7 @@ To start a fresh session:
 M-x ollama-buddy-sessions-new
 #+end_src
 
-or press =C-c H c= (or =C-c N=) in the chat buffer.
+or press =C-c S c= (or =C-c N=) in the chat buffer.
 
 This opens a new chat buffer and leaves the current session running.  The
 new session inherits the current model, tone, and tool settings but starts
@@ -2921,7 +2927,7 @@ To save the current session:
 M-x ollama-buddy-sessions-save
 #+end_src
 
-or press =C-c H w= in the chat buffer.
+or press =C-c S w= in the chat buffer.
 
 You'll be prompted to enter a name for the session.
 
@@ -2937,7 +2943,7 @@ To load a previously saved session:
 M-x ollama-buddy-sessions-load
 #+end_src
 
-or press =C-c H f= in the chat buffer.
+or press =C-c S f= in the chat buffer.
 
 You'll be presented with a list of saved sessions to choose from. When
 the session is loaded, any =*** Think= headings are automatically folded
@@ -2968,7 +2974,7 @@ To open the sessions directory in Dired for direct file management:
 M-x ollama-buddy-sessions-directory
 #+end_src
 
-or press =C-c H d= in the chat buffer.
+or press =C-c S d= in the chat buffer.
 
 From Dired, you can browse, rename, delete, or otherwise manage your
 session files using standard Emacs file operations.
@@ -3031,7 +3037,7 @@ This provides crash protection --- if Emacs exits unexpectedly, you can
 recover the conversation from the autosave file.
 
 The autosave file is automatically deleted when you perform a proper
-session save with =C-c H w=.
+session save with =C-c S w=.
 
 <<Conversation-History>>
 *** 12.12 Conversation History [[#Conversation-History][¶]]
@@ -3073,13 +3079,13 @@ or press =C-c H t= in the chat buffer.
 :END:
 You can rewind a conversation to a previous prompt in several ways:
 
-- =C-c O u= (or =/rewind=) --- when point is on a prompt heading, rewinds
+- =C-c P b= (or =/rewind=) --- when point is on a prompt heading, rewinds
   directly to that prompt. Otherwise falls back to =completing-read=.
 - =/rewind= --- slash command that always presents =completing-read=.
-- =C-c O= ⇒ =u= --- transient menu “Rewind”, always presents
+- =C-c P= ⇒ =b= --- Prompts menu “Rewind”, always presents
   =completing-read=.
 
-When using =C-c O u= on a heading, you can navigate there with:
+When using =C-c P b= on a heading, you can navigate there with:
 
 - Fold the buffer to show only prompt headings (=S-TAB= to cycle global
   visibility).
@@ -3845,7 +3851,7 @@ To switch between roles:
 M-x ollama-buddy-roles-switch-role
 #+end_src
 
-or use the Prompts menu (C-c P o).
+or use the transient menu's Chat group (C-c O r globally, or ? r in the chat buffer).
 
 You'll be presented with a list of available roles to choose from.
 
@@ -3877,7 +3883,7 @@ To open this directory:
 M-x ollama-buddy-roles-open-directory
 #+end_src
 
-or press =C-c P o d= in the chat buffer.
+or press =? d= in the chat buffer.
 
 <<Advanced-Role-Customization>>
 *** 14.9 Advanced Role Customization [[#Advanced-Role-Customization][¶]]
@@ -4082,7 +4088,7 @@ A complete example of a writing-focused role:
    more powerful models for complex ones
 3. Customize system prompts: Craft specific system prompts to guide the
    model for each command
-4. Use the roles directory: Press =C-c P o d= to quickly access and manage
+4. Use the roles directory: Press =? d= in the chat buffer to quickly access and manage
    your role files
 5. Create specialized roles: Consider roles for programming, writing,
    translation, or domain-specific knowledge
@@ -6038,7 +6044,7 @@ automatically.
 :CLASS: section
 :END:
 1. Type =/plan= in the prompt area to activate plan mode.
-2. Describe your task and send (=C-c O s=). The LLM generates a plan:
+2. Describe your task and send (=? s=). The LLM generates a plan:
 
    #+begin_src example-preformatted
    ,** TODO Step 1: Create user model
@@ -6544,7 +6550,7 @@ To view aggregate token usage statistics:
 M-x ollama-buddy-display-token-stats
 #+end_src
 
-or press =C-c S #= in the chat buffer.
+or press =C-c + #= in the chat buffer.
 
 This displays a combined view with token usage graphs by model, average
 token rates, exact prompt/cached token totals, and recent interactions.
@@ -6591,7 +6597,7 @@ For advanced troubleshooting, you can enable debug mode:
 M-x ollama-buddy-toggle-debug-mode
 #+end_src
 
-or press =C-c S d= in the chat buffer.
+or press =C-c + d= in the chat buffer.
 
 This shows raw JSON messages in a debug buffer.
 
@@ -6978,7 +6984,7 @@ Quantized models (e.g., Q4_K_M variants) require less RAM.
 :CUSTOM_ID: how-do-i-cancel-a-request-thats-taking-too-long
 :CLASS: subsection
 :END:
-Press =C-c O x= or select "Kill Request" from the menu.
+Press =? x= or select "Kill Request" from the menu.
 
 <<How-can-I-save-my-conversations_003f>>
 **** 29.2.2 How can I save my conversations? [[#How-can-I-save-my-conversations_003f][¶]]
@@ -6986,8 +6992,8 @@ Press =C-c O x= or select "Kill Request" from the menu.
 :CUSTOM_ID: how-can-i-save-my-conversations
 :CLASS: subsection
 :END:
-Use =C-c H w= to save the current session, giving it a name. You can
-restore it later with =C-c H f=.
+Use =C-c S w= to save the current session, giving it a name. You can
+restore it later with =C-c S f=.
 
 <<Can-I-use-multiple-models-in-the-same-conversation_003f>>
 **** 29.2.3 Can I use multiple models in the same conversation? [[#Can-I-use-multiple-models-in-the-same-conversation_003f][¶]]
@@ -7004,7 +7010,7 @@ maintains its own conversation history.
 :CUSTOM_ID: how-do-i-clear-the-conversation-history
 :CLASS: subsection
 :END:
-Press =C-c H x= to clear history, or =C-c H c= to start a completely new
+Press =C-c H x= to clear history, or =C-c S c= to start a completely new
 session.
 
 <<How-can-I-create-a-custom-command_003f>>
@@ -7251,12 +7257,12 @@ Asked Questions]], Up: [[#Top][Ollama Buddy]]  
 :CLASS: subsection
 :END:
 - Symptom: Chat buffer becomes unresponsive :: - Cancel any running
-    requests with =C-c O x=
+    requests with =? x=
   - Check if Emacs is using high CPU
   - Try disabling token statistics display
   - Close and reopen the chat buffer
 - Symptom: Markdown conversion issues :: - Toggle markdown conversion
-    off with =C-c S m=
+    off with =C-c + m=
   - Check if the response contains complex formatting
   - Try editing the history to fix formatting issues
 

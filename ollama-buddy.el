@@ -46,15 +46,16 @@
 ;;
 ;;   C-c C-c / C-c RET  Send prompt
 ;;   C-c C-k            Cancel request
-;;   ?  / C-c O         Open the transient menu
+;;   ?                  Open the transient menu
 ;;   C-c M              Model menu
 ;;   C-c m              Model menu (favourite alias)
 ;;   C-c P              Prompts menu
 ;;   C-c C              Context menu
-;;   C-c H              History and sessions menu
+;;   C-c H              History menu
+;;   C-c S              Sessions menu
 ;;   C-c T              Tools menu
 ;;   C-c G              Parameters menu
-;;   C-c S              Settings menu
+;;   C-c +              Settings menu
 ;;   C-c A              Authentication menu
 ;;   M-p / M-n          Previous/next prompt history
 ;;   M-r                Search prompt history
@@ -158,6 +159,7 @@
 (declare-function ollama-buddy-transient-prompts-menu "ollama-buddy-transient")
 (declare-function ollama-buddy-transient-context-menu "ollama-buddy-transient")
 (declare-function ollama-buddy-transient-history-menu "ollama-buddy-transient")
+(declare-function ollama-buddy-transient-sessions-menu "ollama-buddy-transient")
 (declare-function ollama-buddy-transient-tools-menu "ollama-buddy-transient")
 (declare-function ollama-buddy-transient-settings-menu "ollama-buddy-transient")
 
@@ -957,7 +959,7 @@ Everything from the selected prompt onward is removed, the
 conversation history is truncated, and the prompt text is
 pre-filled so you can edit and resend.
 
-Typically invoked via the transient menu (=C-c O u=) or =/rewind=."
+Typically invoked via the Prompts menu (=C-c P b=) or =/rewind=."
   (interactive "P")
   (with-current-buffer (get-buffer-create ollama-buddy--chat-buffer)
     (let ((prompt-text nil)
@@ -2563,7 +2565,7 @@ Captures the elapsed wait duration before clearing."
   (interactive)
   (let ((roles (ollama-buddy-roles--get-available-roles)))
     (if (null roles)
-        (message "No role presets available. Use C-c O → I to install extras, or create files in %s"
+        (message "No role presets available. Use ? → I to install extras, or create files in %s"
                  ollama-buddy-roles-directory)
       (let ((role (completing-read
                    (format "Select role (current: %s): " ollama-buddy-roles--current-role)
@@ -2793,7 +2795,7 @@ are present, otherwise downloads from GitHub."
                 ;; The intro already warns when Ollama is unreachable; only add
                 ;; a hint when the server is up but no models are installed.
                 (when (ollama-buddy--check-status)
-                  (insert "\n\n*No models installed* - pull one with =C-c M l=."))))))
+                  (insert "\n\n*No models installed* - pull one with =C-c M p=."))))))
         ;; Auto-load project summary if available (before prompt area setup)
         (when (featurep 'ollama-buddy-project)
           (ollama-buddy-project-auto-load-summary))
@@ -6386,7 +6388,6 @@ chat buffer immediately."
     ("C-c RET" . ollama-buddy--send-prompt)
     ("C-c C-k" . ollama-buddy--cancel-request)
     ("?" . ollama-buddy-transient-menu)
-    ("C-c O" . ollama-buddy-transient-menu)
     ("M-p" . ollama-buddy-previous-history)
     ("M-n" . ollama-buddy-next-history)
     ("M-r" . ollama-buddy-history-search))
@@ -6398,9 +6399,10 @@ chat buffer immediately."
     ("C-c P" . ollama-buddy-transient-prompts-menu)
     ("C-c C" . ollama-buddy-transient-context-menu)
     ("C-c H" . ollama-buddy-transient-history-menu)
+    ("C-c S" . ollama-buddy-transient-sessions-menu)
     ("C-c T" . ollama-buddy-transient-tools-menu)
     ("C-c G" . ollama-buddy-transient-parameter-menu)
-    ("C-c S" . ollama-buddy-transient-settings-menu)
+    ("C-c +" . ollama-buddy-transient-settings-menu)
     ("C-c A" . ollama-buddy-transient-auth-menu))
   "Direct submenu bindings in the modern chat keymap.")
 

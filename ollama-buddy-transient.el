@@ -153,7 +153,9 @@
     ("m" "Switch model" ollama-buddy--swap-model)
     ("g" "Manage models" ollama-buddy-manage-models)
     ("r" "Recommended models" ollama-buddy-recommended-models)
-    ("l" "Pull or update model" ollama-buddy-pull-model)]
+    ("p" "Pull or update model" ollama-buddy-pull-model)
+    ("l" "Launch agent" ollama-buddy-launch-external
+     :if (lambda () (ollama-buddy--detect-available-agents)))]
 
    ["Inspect"
     ("i" "Model information" ollama-buddy-show-raw-model-info)
@@ -167,7 +169,7 @@
     ("s" "Thinking level" ollama-buddy-set-thinking-level)]])
 
 (transient-define-prefix ollama-buddy-transient-prompts-menu ()
-  "System prompts, user prompts, roles, and tone controls."
+  "System prompts, prompt library, prompt browsing, and tone controls."
   [["System Prompt"
     ("s" "System prompt menu" ollama-buddy-transient-system-prompts-menu)
     ("<" "Toggle global prompt" ollama-buddy-toggle-global-system-prompt)]
@@ -176,8 +178,11 @@
     ("u" "User prompts" ollama-buddy-transient-user-prompts-menu)
     ("~" "Set tone" ollama-buddy-set-tone)]
 
-   ["Roles"
-    ("o" "Roles menu" ollama-buddy-transient-roles-management-menu)]])
+   ["Browse Prompts"
+    ("p" "Previous prompt" ollama-buddy-previous-history)
+    ("n" "Next prompt" ollama-buddy-next-history)
+    ("r" "Search prompts" ollama-buddy-history-search)
+    ("b" "Rewind" (lambda () (interactive) (ollama-buddy-rewind t)))]])
 
 (transient-define-prefix ollama-buddy-transient-context-menu ()
   "Attachments, RAG, web search, project, and context display."
@@ -204,24 +209,21 @@
     ("&" "Toggle display type" ollama-buddy-toggle-context-display-type)]])
 
 (transient-define-prefix ollama-buddy-transient-history-menu ()
-  "Conversation history and session management."
-  [["History"
-    ("t" "Toggle history" ollama-buddy-toggle-history)
-    ("x" "Clear history" ollama-buddy-clear-history)
-    ("e" "Edit history" ollama-buddy-history-edit-model)
-    ("m" "Max history length" ollama-buddy-set-max-history-length)]
+  "Conversation history controls."
+  ["History"
+   ("t" "Toggle history" ollama-buddy-toggle-history)
+   ("x" "Clear history" ollama-buddy-clear-history)
+   ("e" "Edit history" ollama-buddy-history-edit-model)
+   ("m" "Max history length" ollama-buddy-set-max-history-length)])
 
-   ["Browse Prompts"
-    ("p" "Previous prompt" ollama-buddy-previous-history)
-    ("n" "Next prompt" ollama-buddy-next-history)
-    ("s" "Search prompts" ollama-buddy-history-search)]
-
-   ["Sessions"
-    ("c" "New session" ollama-buddy-sessions-new)
-    ("f" "Load session" ollama-buddy-sessions-load)
-    ("w" "Save session" ollama-buddy-sessions-save)
-    ("r" "Rename session" ollama-buddy-sessions-rename)
-    ("d" "Sessions directory" ollama-buddy-sessions-directory)]])
+(transient-define-prefix ollama-buddy-transient-sessions-menu ()
+  "Chat session management."
+  ["Sessions"
+   ("c" "New session" ollama-buddy-sessions-new)
+   ("f" "Load session" ollama-buddy-sessions-load)
+   ("w" "Save session" ollama-buddy-sessions-save)
+   ("r" "Rename session" ollama-buddy-sessions-rename)
+   ("d" "Sessions directory" ollama-buddy-sessions-directory)])
 
 (transient-define-prefix ollama-buddy-transient-tools-menu ()
   "Tool calling, in-buffer replacement, and completion settings."
@@ -271,22 +273,22 @@
    (lambda () (ollama-buddy--version-summary))
    ["Chat"
     ("o" "Open or switch chat" ollama-buddy--open-chat)
+    ("r" "Switch role" ollama-buddy-roles-switch-role)
+    ("d" "Roles directory" ollama-buddy-roles-open-directory)
     ("n" "New session" ollama-buddy-sessions-new)
     ("s" "Send prompt" ollama-buddy--send-prompt)
-    ("x" "Cancel request" ollama-buddy--cancel-request)
-    ("u" "Rewind" (lambda () (interactive) (ollama-buddy-rewind t)))
-    ("l" "Launch agent" ollama-buddy-launch-external
-     :if (lambda () (ollama-buddy--detect-available-agents)))]
+    ("x" "Cancel request" ollama-buddy--cancel-request)]
 
    ["Menus"
-    ("R" "Roles" ollama-buddy-role-transient-menu)
+    ("O" "Roles" ollama-buddy-role-transient-menu)
     ("M" "Model" ollama-buddy-transient-model-menu)
     ("P" "Prompts" ollama-buddy-transient-prompts-menu)
     ("C" "Context" ollama-buddy-transient-context-menu)
-    ("H" "History & sessions" ollama-buddy-transient-history-menu)
+    ("H" "History" ollama-buddy-transient-history-menu)
+    ("S" "Sessions" ollama-buddy-transient-sessions-menu)
     ("T" "Tools" ollama-buddy-transient-tools-menu)
     ("G" "Parameters" ollama-buddy-transient-parameter-menu)
-    ("S" "Settings" ollama-buddy-transient-settings-menu)
+    ("+" "Settings" ollama-buddy-transient-settings-menu)
     ("A" "Authentication" ollama-buddy-transient-auth-menu)]
 
    ["Help"

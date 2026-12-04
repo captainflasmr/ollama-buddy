@@ -102,7 +102,7 @@ If desired, the following will get you going! (of course, have =ollama= running 
 
 - *Airplane Mode*
 
-  - Toggle with =C-c S != (Settings sub-menu) to completely isolate from the internet
+  - Toggle with =C-c + != (Settings sub-menu) to completely isolate from the internet
   - Blocks all external providers (OpenAI, Claude, Gemini, Grok, Copilot, Codestral, DeepSeek, OpenRouter)
   - Blocks Ollama cloud models and hides them from the Model Management buffer
   - Disables web search (=C-c C w s= and =C-c C w j=)
@@ -144,7 +144,7 @@ If desired, the following will get you going! (of course, have =ollama= running 
 - *Lightweight*
 
   - A minified version =ollama-buddy-mini= (200 lines) is available
-  - Curl backend available as fallback (=C-c S e= to switch)
+  - Curl backend available as fallback (=C-c + e= to switch)
 
 * Transient Menu
 
@@ -162,8 +162,8 @@ The transient menu leverages Emacs’ =transient.el= package (the same technolog
 
 ** Accessing the Menu
 
-- =C-c O= in the chat buffer opens the transient menu
-- =C-c R= opens the dynamic role menu
+- =?= in the chat buffer opens the transient menu
+- =C-c O O= opens the user-defined role menu globally, or =? O= in the chat buffer; =C-c R= is an optional direct global shortcut
 - =M-x ollama-buddy-transient-menu= works from anywhere in Emacs
 
 ** Main Menu Layout
@@ -176,16 +176,20 @@ and Ollama software versions at the top.
 Ollama Buddy v7.8.0  ·  Ollama v0.40.19
 
 [Chat]                 [Menus]                [Help]
-o  Open chat           R  Roles               i  Info manual
-s  Send prompt         M  Model               I  Install extras
-x  Cancel request      P  Prompts
-u  Rewind              C  Context
-l  Launch agent        H  History & sessions
+o  Open chat           O  Roles               i  Info manual
+r  Switch role         M  Model               I  Install extras
+d  Roles directory     P  Prompts
+s  Send prompt         C  Context
+x  Cancel request      H  History
+                       S  Sessions
                        T  Tools
                        G  Parameters
-                       S  Settings
+                       +  Settings
                        A  Authentication
 #+end_src
+
+- *Switch role (r)*: Choose a role preset.
+- *Roles directory (d)*: Open the roles directory.
 
 ** Accessing Sub-menus
 
@@ -195,27 +199,29 @@ its key in the transient menu.
 | Key     | Sub-menu                 | Contents                                              |
 |---------+--------------------------+-------------------------------------------------------|
 | C-c m   | Model                    | Switch/manage/pull models, info, multishot, thinking  |
-| C-c P   | Prompts                  | System prompts, user prompts, roles, tone             |
+| C-c P   | Prompts                  | System prompts, prompt library, prompt history, tone |
 | C-c C   | Context                  | Attachments, RAG, web search, project, context display|
-| C-c H   | History & sessions       | History controls, prompt browsing, session management |
+| C-c H   | History                  | History controls                                      |
+| C-c S   | Sessions                 | New, load, save, rename, browse sessions              |
 | C-c T   | Tools                    | Tool calling, in-buffer replace, completion mode      |
 | C-c G   | Parameters               | All generation, resource, and memory parameters       |
-| C-c S   | Settings                 | Debug, streaming, backend, and display toggles        |
+| C-c +   | Settings                 | Debug, streaming, backend, and display toggles        |
 | C-c A   | Authentication           | Ollama Cloud and GitHub Copilot                       |
 
 =C-c m= is kept as the everyday Model menu shortcut; =C-c M= is an alias.
-The other direct sub-menu keys use uppercase =C-c= sequences because Org
-mode leaves them free.  The user-defined Roles menu is available at the
-top of the transient menu with =R=; =C-c R= is the recommended global binding.
+The other direct sub-menu keys mostly use uppercase =C-c= sequences;
+Settings keeps the legacy =C-c += binding.  The user-defined Roles menu
+is available at the top of the transient menu with =O= (=C-c O O= globally
+or =? O= in chat); =C-c R= is an optional direct global shortcut.
 Parameters are available from the transient menu with =G=.  Prompt history browsing remains
 on =M-p= / =M-n=; =M-r= searches prompt history directly (and is also
-available under the History sub-menu, =C-c H s=).  Prompt turns are indexed
+available under the Prompts sub-menu, =C-c P r=).  Prompt turns are indexed
 for imenu, so =M-x imenu= (or your imenu front-end) gives a quick jump list.
 
-The familiar =C-c C-c= / =C-c RET= send, =C-c C-k= cancel, and =?= /
-=C-c O= transient-menu keys are intentionally kept even though they overlap
-Org mode.  Rewind is in the transient menu (=C-c O=, then =u=), along with
-duplicate Send (=s=) and Cancel (=x=) actions.  Attachments live in the
+The familiar =C-c C-c= / =C-c RET= send, =C-c C-k= cancel, and =?=
+transient-menu keys are intentionally kept even though they overlap
+Org mode (=C-c O= remains the global binding).  Rewind is in the Prompts menu (=C-c P=, then =b=), along with
+the prompt-history commands.  Attachments live in the
 Context sub-menu (=C-c C a=).
 
 *** Model Sub-menu
@@ -223,7 +229,8 @@ Context sub-menu (=C-c C a=).
 - *Switch model (m)*: Changes the active LLM.
 - *Manage (g)*: Full model management buffer with Select/Info/Pull/Delete actions.
 - *Recommended (r)*: Browse recommended models by category.
-- *Pull (l)*: Pull or update a model from Ollama Hub.
+- *Pull (p)*: Pull or update a model from Ollama Hub.
+- *Launch agent (l)*: Launch a model in an external agent terminal.
 - *Info (i)*: Show detailed information about the current model.
 - *Multishot (u)*: Send the same prompt to multiple models.
 - *Unload all (x)*: Unload every loaded model.
@@ -237,7 +244,8 @@ Context sub-menu (=C-c C a=).
 - *Global prompt (<)*: Toggle the global system prompt on or off.
 - *User prompts (u)*: Manage the user prompt library.
 - *Tone (~)*: Choose a response tone.
-- *Roles (o)*: Switch roles or open the roles directory.
+- *Prompt history (p/n/r)*: Move to the previous/next prompt or search prompts.
+- *Rewind (b)*: Rewind the conversation to an earlier prompt.
 
 *** Context Sub-menu
 
@@ -251,14 +259,20 @@ Context sub-menu (=C-c C a=).
 - *Context display (i/$/%/&)*: Show context information, set the context size,
   and toggle the display style.
 
-*** History & Sessions Sub-menu
+*** History Sub-menu
 
 - *Toggle history (t)*: Enable or disable conversation history.
 - *Clear history (x)*: Clear the current history.
 - *Edit history (e)*: Edit the conversation history in a buffer.
 - *Max history length (m)*: Set the maximum number of message pairs.
-- *Prompt history (p/n/s)*: Move to the previous/next prompt or search prompts.
-- *Sessions (c/f/w/r/d)*: Create a new session buffer, load, save, rename, or browse sessions.
+
+*** Sessions Sub-menu
+
+- *New session (c)*: Create a new session buffer without discarding the current one.
+- *Load session (f)*: Load a saved session into a new buffer.
+- *Save session (w)*: Save the current session.
+- *Rename session (r)*: Rename the current session.
+- *Sessions directory (d)*: Browse the sessions directory.
 
 *** Tools Sub-menu
 
@@ -393,27 +407,31 @@ OR
 | C-c C-c         | Send prompt                             |
 | C-c RET         | Send prompt (alternative)               |
 | C-c C-k         | Cancel request                          |
-| ? / C-c O       | Open the transient menu                 |
+| ?               | Open the transient menu                 |
 | C-c m / C-c M   | Model sub-menu                          |
 | C-c P           | Prompts sub-menu                        |
 | C-c C           | Context sub-menu                        |
-| C-c H           | History and sessions sub-menu           |
+| C-c H           | History sub-menu                        |
+| C-c S           | Sessions sub-menu                       |
 | C-c N           | New chat session                        |
 | C-c T           | Tools sub-menu                          |
-| C-c S           | Settings sub-menu                       |
+| C-c +           | Settings sub-menu                       |
 | C-c A           | Authentication sub-menu                 |
 | M-p / M-n       | Browse prompt history                   |
 | M-r             | Search prompt history                   |
 | @               | Inline @ command completion             |
 | /               | Inline slash-command completion         |
 
-Transient keys: =s= Send, =x= Cancel, =u= Rewind, =l= Launch;
-=R= Roles, =M= Model, =P= Prompts, =C= Context, =H= History, =T= Tools,
-=G= Parameters, =S= Settings, =A= Authentication, =i= Info manual,
+Transient keys: =s= Send, =x= Cancel;
+=r= Switch role, =d= Roles directory, =O= Roles, =M= Model, =P= Prompts, =C= Context, =H= History, =T= Tools,
+=G= Parameters, =S= Sessions, =+= Settings, =A= Authentication, =i= Info manual,
 =I= Install extras.
 
-The user-defined Roles menu is on the transient menu's =R=; =C-c R= is the recommended
-global binding.  The transient lists
+Rewind lives in the Prompts sub-menu (=b=), and Launch agent lives in the
+Model sub-menu (=l=).
+
+The user-defined Roles menu is the transient menu's =O= entry (=C-c O O= globally,
+=? O= in chat); =C-c R= is an optional direct global shortcut.  The transient lists
 every remaining command under its sub-menu.  Set
 =ollama-buddy-legacy-keybindings= to =t= to restore the previous, larger
 keymap.
@@ -815,7 +833,7 @@ Save this as =ollama-buddy--preset__writer.el= in your =ollama-buddy-roles-direc
 1. *Group related commands*: Create roles around specific workflows or tasks
 2. *Match models to tasks*: Use lightweight models for simple tasks and more powerful models for complex ones
 3. *Customize system prompts*: Craft specific system prompts to guide the model for each command
-4. *Use the roles directory*: Press =C-c P o d= to quickly access and manage your role files
+4. *Use the roles directory*: Press =? d= in the chat buffer to quickly access and manage your role files
 5. *Create specialized roles*: Consider roles for programming, writing, translation, or domain-specific knowledge
 
 * Core Features in Detail
@@ -829,7 +847,7 @@ Benefits include:
 - Org export capabilities
 - Source code fontification
 
-Toggle Markdown to Org conversion with =C-c S m=.
+Toggle Markdown to Org conversion with =C-c + m=.
 
 ** Model Management
 
@@ -918,7 +936,7 @@ You can also define system prompts per command:
 Real-time token tracking helps you monitor usage and performance:
 
 - Track token counts, rates, and usage history
-- Display token usage statistics (=C-c S #= or menu option)
+- Display token usage statistics (=C-c + #= or menu option)
 - Response metadata captured in org property drawers (=:TOKENS:=, =:RATE:=, =:ELAPSED:=, =:WAIT:=)
 - Real-time updates via timer
 
@@ -960,11 +978,11 @@ Preconfigured presets available:
 
 Session management allows you to run several conversations at the same time and to save conversations for later:
 
-- *New session* with =ollama-buddy-sessions-new= or =C-c H c= (also =C-c N=) opens a fresh chat buffer and leaves the current session running
+- *New session* with =ollama-buddy-sessions-new= or =C-c S c= (also =C-c N=) opens a fresh chat buffer and leaves the current session running
 - *Open or switch chat* with the transient's =o= or =M-x ollama-buddy--open-chat=: with a single live session it opens directly, with several you pick (the current or most recent is the default)
-- *Save session* with =ollama-buddy-sessions-save= or =C-c H w=
-- *Load session* with =ollama-buddy-sessions-load= or =C-c H f= (loads into a new buffer)
-- *Open sessions directory* with =ollama-buddy-sessions-directory= or =C-c H d=
+- *Save session* with =ollama-buddy-sessions-save= or =C-c S w=
+- *Load session* with =ollama-buddy-sessions-load= or =C-c S f= (loads into a new buffer)
+- *Open sessions directory* with =ollama-buddy-sessions-directory= or =C-c S d=
 
 Role-menu queries --- region commands and custom prompts --- run in a
 disposable scratch session (=*Ollama Buddy Scratch*=) so they never disturb
