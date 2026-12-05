@@ -534,7 +534,7 @@ Uses a cached result when command definitions have not changed."
                    (in-buf (eq (plist-get plist :destination) 'in-buffer))
                    (full-desc (concat desc
                                       (if model (format " [%s]" model) "")
-                                      (if in-buf " ✎" "")))
+                                      (if in-buf " [in-buffer]" "")))
                    (sym (ollama-buddy--role-menu-ensure-command cmd-def))
                    (spec (list key-str full-desc sym)))
               (unless (gethash group-name groups)

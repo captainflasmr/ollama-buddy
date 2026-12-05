@@ -376,6 +376,33 @@
         (should (string-suffix-p " ⇢ Chat"
                                  (ollama-buddy--selection-status))))))
 
+(ert-deftest ollama-buddy-test-role-menu-labels-in-buffer-commands ()
+  "Role-menu in-buffer commands are labelled [in-buffer]."
+  :tags '(ui)
+  (let ((ollama-buddy-command-definitions
+         '((test-in-buffer
+            :key ?x
+            :description "Rewrite"
+            :destination in-buffer
+            :action ignore)
+           (test-chat
+            :key ?y
+            :description "Explain"
+            :destination chat
+            :action ignore)))
+        (ollama-buddy--role-menu-cache nil)
+        (ollama-buddy--role-menu-cache-key nil))
+    (let* ((groups (ollama-buddy--role-menu-build-groups))
+           (group (car groups))
+           (specs (cl-loop for i from 1 below (length group)
+                           collect (aref group i))))
+      (let ((in-buffer-spec (assoc "x" specs))
+            (chat-spec (assoc "y" specs)))
+        (should in-buffer-spec)
+        (should chat-spec)
+        (should (string-suffix-p " [in-buffer]" (nth 1 in-buffer-spec)))
+        (should-not (string-match-p "in-buffer" (nth 1 chat-spec)))))))
+
 (ert-deftest ollama-buddy-test-role-menu-has-roles-directory ()
   "The role menu provides Roles directory on D."
   :tags '(ui)

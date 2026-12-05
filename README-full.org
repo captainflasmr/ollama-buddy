@@ -459,6 +459,8 @@ active they use the symbol at point, so commands such as Synonym and
 Proofread work on the word under point without marking it first.  The
 role-menu header shows the symbol preview when no region is active, along
 with the default model that commands without a =:model= override will use.
+Commands annotated =:destination in-buffer= are labelled =[in-buffer]= in
+the role menu, so in-place rewrites are identifiable before running them.
 The minibuffer prompt (=i=) uses the active region or symbol at point when
 one is available: it rewrites the selection in place when in-buffer is
 forced, and otherwise appends it to the prompt sent to the chat buffer.

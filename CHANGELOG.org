@@ -38,6 +38,8 @@ Chat keybinding rationalisation and transient sub-menus.
 
 - *Stateless scratch requests* -- Role-menu queries that use the scratch chat now send only the current prompt by default: prior conversation history, attachments, RAG and web-search results, and one-off session system prompts are cleared before each request.  The visible scratch transcript is preserved for widening.  Set =ollama-buddy-scratch-share-context= to t to reuse context between queries.
 
+- *Clear in-buffer command labels* -- Role-menu commands annotated =:destination in-buffer= now show an explicit =[in-buffer]= label instead of the =✎= glyph, so in-place rewrites are identifiable before running them.
+
 - *Imenu replaces jump-to-prompt* -- The redundant =j= "Jump to prompt" transient entry and the =ollama-buddy-jump-to-prompt= command have been removed.  The chat buffer's existing imenu index already lists prompt turns, so use =M-x imenu= or your imenu front-end of choice.
 
 *** Breaking Changes

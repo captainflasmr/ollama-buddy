@@ -1204,7 +1204,9 @@ switching roles immediately changes the menu.  It is the transient menu's
 optional direct global shortcut.  When no region is active, the role-menu
 header shows the symbol under point so you can see what a command will
 operate on.  The header also names the default model that commands without
-a =:model= override will use.  The minibuffer prompt (=i=) uses the active
+a =:model= override will use.  Commands annotated =:destination in-buffer=
+are labelled =[in-buffer]= in the role menu, so in-place rewrites are
+identifiable before running them.  The minibuffer prompt (=i=) uses the active
 region or symbol at point when one is available: it rewrites the selection
 in place when in-buffer is forced, and otherwise appends it to the prompt
 sent to the chat buffer.  With no selection it sends the prompt alone.
