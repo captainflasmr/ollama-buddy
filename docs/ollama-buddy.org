@@ -2306,8 +2306,8 @@ When files are attached:
 :END:
 File attachments are preserved across sessions:
 
-- Saving a session (=C-c S w=) includes all attached files
-- Loading a session (=C-c S f=) restores attachments
+- Saving a session (=C-c S s=) includes all attached files
+- Loading a session (=C-c S l=) restores attachments
 - Session files store both file paths and content
 - Attachment metadata is preserved (size, type, attachment time)
 
@@ -2900,7 +2900,7 @@ To start a fresh session:
 M-x ollama-buddy-sessions-new
 #+end_src
 
-or press =C-c S c= (or =C-c N=) in the chat buffer.
+or press =C-c S n= (or =C-c N=) in the chat buffer.
 
 This opens a new chat buffer and leaves the current session running.  The
 new session inherits the current model, tone, and tool settings but starts
@@ -2937,7 +2937,7 @@ To save the current session:
 M-x ollama-buddy-sessions-save
 #+end_src
 
-or press =C-c S w= in the chat buffer.
+or press =C-c S s= in the chat buffer.
 
 You'll be prompted to enter a name for the session.
 
@@ -2953,7 +2953,7 @@ To load a previously saved session:
 M-x ollama-buddy-sessions-load
 #+end_src
 
-or press =C-c S f= in the chat buffer.
+or press =C-c S l= in the chat buffer.
 
 You'll be presented with a list of saved sessions to choose from. When
 the session is loaded, any =*** Think= headings are automatically folded
@@ -3047,7 +3047,7 @@ This provides crash protection --- if Emacs exits unexpectedly, you can
 recover the conversation from the autosave file.
 
 The autosave file is automatically deleted when you perform a proper
-session save with =C-c S w=.
+session save with =C-c S s=.
 
 <<Conversation-History>>
 *** 12.12 Conversation History [[#Conversation-History][¶]]
@@ -7015,8 +7015,8 @@ Press =C-c C-k= in the chat buffer.
 :CUSTOM_ID: how-can-i-save-my-conversations
 :CLASS: subsection
 :END:
-Use =C-c S w= to save the current session, giving it a name. You can
-restore it later with =C-c S f=.
+Use =C-c S s= to save the current session, giving it a name. You can
+restore it later with =C-c S l=.
 
 <<Can-I-use-multiple-models-in-the-same-conversation_003f>>
 **** 29.2.3 Can I use multiple models in the same conversation? [[#Can-I-use-multiple-models-in-the-same-conversation_003f][¶]]
@@ -7033,7 +7033,7 @@ maintains its own conversation history.
 :CUSTOM_ID: how-do-i-clear-the-conversation-history
 :CLASS: subsection
 :END:
-Press =C-c H x= to clear history, or =C-c S c= to start a completely new
+Press =C-c H x= to clear history, or =C-c S n= to start a completely new
 session.
 
 <<How-can-I-create-a-custom-command_003f>>

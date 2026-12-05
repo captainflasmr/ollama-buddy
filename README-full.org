@@ -268,9 +268,9 @@ Context sub-menu (=C-c C a=).
 
 *** Sessions Sub-menu
 
-- *New session (c)*: Create a new session buffer without discarding the current one.
-- *Load session (f)*: Load a saved session into a new buffer.
-- *Save session (w)*: Save the current session.
+- *New session (n)*: Create a new session buffer without discarding the current one.
+- *Load session (l)*: Load a saved session into a new buffer.
+- *Save session (s)*: Save the current session.
 - *Rename session (r)*: Rename the current session.
 - *Sessions directory (d)*: Browse the sessions directory.
 
@@ -977,10 +977,10 @@ Preconfigured presets available:
 
 Session management allows you to run several conversations at the same time and to save conversations for later:
 
-- *New session* with =ollama-buddy-sessions-new= or =C-c S c= (also =C-c N=) opens a fresh chat buffer and leaves the current session running
+- *New session* with =ollama-buddy-sessions-new= or =C-c S n= (also =C-c N=) opens a fresh chat buffer and leaves the current session running
 - *Open or switch chat* with the transient's =o= or =M-x ollama-buddy--open-chat=: with a single live session it opens directly, with several you pick (the current or most recent is the default)
-- *Save session* with =ollama-buddy-sessions-save= or =C-c S w=
-- *Load session* with =ollama-buddy-sessions-load= or =C-c S f= (loads into a new buffer)
+- *Save session* with =ollama-buddy-sessions-save= or =C-c S s=
+- *Load session* with =ollama-buddy-sessions-load= or =C-c S l= (loads into a new buffer)
 - *Open sessions directory* with =ollama-buddy-sessions-directory= or =C-c S d=
 
 Role-menu queries --- region commands and free-form prompts --- run in a

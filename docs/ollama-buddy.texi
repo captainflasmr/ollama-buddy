@@ -1530,8 +1530,8 @@ When files are attached:
 File attachments are preserved across sessions:
 
 @itemize @bullet
-@item Saving a session (@code{C-c S w}) includes all attached files
-@item Loading a session (@code{C-c S f}) restores attachments
+@item Saving a session (@code{C-c S s}) includes all attached files
+@item Loading a session (@code{C-c S l}) restores attachments
 @item Session files store both file paths and content
 @item Attachment metadata is preserved (size, type, attachment time)
 @end itemize
@@ -1965,7 +1965,7 @@ To start a fresh session:
 @example
 M-x ollama-buddy-sessions-new
 @end example
-or press @code{C-c S c} (or @code{C-c N}) in the chat buffer.
+or press @code{C-c S n} (or @code{C-c N}) in the chat buffer.
 
 This opens a new chat buffer and leaves the current session running.  The new
 session inherits the current model, tone, and tool settings but starts with
@@ -1992,7 +1992,7 @@ To save the current session:
 @example
 M-x ollama-buddy-sessions-save
 @end example
-or press @code{C-c S w} in the chat buffer.
+or press @code{C-c S s} in the chat buffer.
 
 You'll be prompted to enter a name for the session.
 
@@ -2002,7 +2002,7 @@ To load a previously saved session:
 @example
 M-x ollama-buddy-sessions-load
 @end example
-or press @code{C-c S f} in the chat buffer.
+or press @code{C-c S l} in the chat buffer.
 
 You'll be presented with a list of saved sessions to choose from.  When the
 session is loaded, any @code{*** Think} headings are automatically folded and
@@ -2063,7 +2063,7 @@ Ollama Buddy automatically saves the chat buffer to a recovery file after each c
 
 This provides crash protection --- if Emacs exits unexpectedly, you can recover the conversation from the autosave file.
 
-The autosave file is automatically deleted when you perform a proper session save with @code{C-c S w}.
+The autosave file is automatically deleted when you perform a proper session save with @code{C-c S s}.
 
 @section Conversation History
 
@@ -5029,13 +5029,13 @@ Quantized models (e.g., Q4_K_M variants) require less RAM.
 Press @code{C-c C-k} in the chat buffer.
 
 @subsection How can I save my conversations?
-Use @code{C-c S w} to save the current session, giving it a name. You can restore it later with @code{C-c S f}.
+Use @code{C-c S s} to save the current session, giving it a name. You can restore it later with @code{C-c S l}.
 
 @subsection Can I use multiple models in the same conversation?
 Yes, you can switch models at any time with @code{C-c M m}. Each model maintains its own conversation history.
 
 @subsection How do I clear the conversation history?
-Press @code{C-c H x} to clear history, or @code{C-c S c} to start a completely new session.
+Press @code{C-c H x} to clear history, or @code{C-c S n} to start a completely new session.
 
 @subsection How can I create a custom command?
 The easiest way is through the role creator: run @code{M-x ollama-buddy-role-creator-create-new-role} and follow the prompts to create commands with specific prompts, models, and parameters.

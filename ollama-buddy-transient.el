@@ -220,9 +220,9 @@
 (transient-define-prefix ollama-buddy-transient-sessions-menu ()
   "Chat session management."
   ["Sessions"
-   ("c" "New session" ollama-buddy-sessions-new)
-   ("f" "Load session" ollama-buddy-sessions-load)
-   ("w" "Save session" ollama-buddy-sessions-save)
+   ("n" "New session" ollama-buddy-sessions-new)
+   ("l" "Load session" ollama-buddy-sessions-load)
+   ("s" "Save session" ollama-buddy-sessions-save)
    ("r" "Rename session" ollama-buddy-sessions-rename)
    ("d" "Sessions directory" ollama-buddy-sessions-directory)])
 
