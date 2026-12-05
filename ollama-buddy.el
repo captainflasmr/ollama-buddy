@@ -5672,10 +5672,14 @@ Modifies the variable in place."
          'action (lambda (_) (call-interactively #'ollama-buddy-pull-model))
          'help-echo "Pull a model from Ollama Hub")
         
-        ;; List of models with status and actions
-        (insert "\n\n* Available Models\n\n")
-
-        (insert "** Ollama Local Models\n\n")
+        ;; Provider-grouped model list, mirroring the intro's * Providers
+        ;; hierarchy.  External providers expose only selection and info;
+        ;; Pull/Copy/Delete/Unload/Launch remain Ollama-specific.
+        (insert "\n\n* Providers\n\n")
+        (insert "** Ollama\n\n")
+        (insert (format "*** %s Local [%d]\n\n"
+                        ollama-buddy-marker-prefix
+                        (length available-models)))
 
         (dolist (model available-models)
           (let* ((is-running (member model running-models))
@@ -5765,8 +5769,9 @@ Modifies the variable in place."
         ;; Cloud models section (hidden in airplane mode)
         (when (and ollama-buddy-cloud-models
                    (not ollama-buddy-airplane-mode))
-          (insert (format "\n** ☁ Ollama Cloud Models %s\n\n"
-                          (ollama-buddy--cloud-auth-status-indicator)))
+          (insert (format "\n*** %s Cloud [%d]\n\n"
+                          ollama-buddy-cloud-marker-prefix
+                          (length ollama-buddy-cloud-models)))
 
           (dolist (model ollama-buddy-cloud-models)
             (let* ((display-model (ollama-buddy--get-full-cloud-model-name model))
@@ -5802,6 +5807,43 @@ Modifies the variable in place."
                             (ollama-buddy--launch-model ,model))
                  'help-echo (format "Launch %s in external terminal" model)))
               (insert "\n"))))
+
+        ;; External provider models.  These are remote-only: expose Select
+        ;; and Info, but no Ollama-specific Pull/Copy/Delete/Unload/Launch.
+        (unless ollama-buddy-airplane-mode
+          (dolist (entry (ollama-buddy--get-enabled-external-providers))
+            (let ((parsed (ollama-buddy--provider-summary-entry entry)))
+              (when parsed
+                (let* ((prefix (nth 0 parsed))
+                       (name (nth 1 parsed))
+                       (count (nth 2 parsed))
+                       (models (seq-filter
+                                (lambda (candidate)
+                                  (string-prefix-p prefix candidate))
+                                (and (boundp 'ollama-buddy-remote-models)
+                                     ollama-buddy-remote-models))))
+                  (insert (format "\n** %s %s [%d]\n\n"
+                                  prefix name count))
+                  (dolist (model models)
+                    (insert "- ")
+                    (insert-text-button
+                     model
+                     'action `(lambda (_)
+                                (ollama-buddy-select-model ,model))
+                     'help-echo "Select this model")
+                    (when (ollama-buddy--model-supports-tools model)
+                      (insert " ⚒"))
+                    (when (ollama-buddy--model-supports-vision model)
+                      (insert " ⊙"))
+                    (when (ollama-buddy--model-supports-thinking model)
+                      (insert " ✦"))
+                    (insert "  ")
+                    (insert-text-button
+                     "Info"
+                     'action `(lambda (_)
+                                (ollama-buddy-show-raw-model-info ,model))
+                     'help-echo "Show model information")
+                    (insert "\n")))))))
 
         )
       (goto-char (point-min))

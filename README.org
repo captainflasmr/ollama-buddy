@@ -84,7 +84,7 @@ Submit queries, swap models, view token usage and statistics:
 - *Sessions & History* -- Run several chat sessions concurrently, each with its own model, history, attachments, and in-flight request; save/load conversations and navigate prompt history; role-menu queries go to a disposable scratch session narrowed to the response while it streams (=ollama-buddy-narrow-scratch-response=) and requests are stateless unless =ollama-buddy-scratch-share-context= is set
 - *Thinking Block Folding* -- Reasoning model output (=<think>= tags, DeepSeek API) rendered as collapsible org headings; =TAB= on the heading to peek mid-stream
 - *File Attachments* -- Attach files and images (vision models) to conversations
-- *Model Management* -- Pull, delete, copy models; categorized recommendations; cloud model support
+- *Model Management* -- Provider-grouped Ollama local/cloud and external model lists; local/cloud pull, copy, delete, unload, and launch actions; external models select/info only; categorized recommendations; cloud model support
 - *Multishot & Benchmark* -- Send the same prompt to multiple models simultaneously; benchmark all models in one command with per-model timeout
 - *Parameters* -- Full control over temperature, top_k, top_p, and all Ollama API options
 - *Token Tracking* -- Real-time token usage statistics with graphs

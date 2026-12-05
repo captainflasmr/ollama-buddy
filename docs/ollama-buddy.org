@@ -1172,11 +1172,11 @@ Ollama Buddy comes with several pre-built commands:
 :CUSTOM_ID: model-management
 :CLASS: section
 :END:
-- Switch between any model available in Ollama
-- Use ChatGPT and Claude models with API keys
-- Pull new models directly from the interface
+- Switch between any model available in Ollama or a configured external provider
+- Provider-grouped list: =* Providers=, then =** Ollama= with =*** o: Local= and =*** u: Cloud=, followed by one section per external provider
+- Local and cloud models keep Pull, Copy, Delete, Unload, and Launch where available
+- External models expose Select and Info only
 - View model information and statistics
-- Delete models you no longer need
 - Import GGUF files to create new models
 
 <<Parameter-Control-1>>
@@ -4524,12 +4524,10 @@ Cloud models have a =-cloud= suffix in their names.
 To select a cloud model:
 
 - Use =C-c M m= and search for the cloud model name (marked with =☁=)
-- Select from the =☁ Ollama Cloud Models= section in Model Management (=C-c M g=)
+- Select from the =*** u: Cloud= section in Model Management (=C-c M g=)
 
 Cloud models are displayed with a =u:= prefix (e.g.
-=u:deepseek-v3.1:671b-cloud=) to distinguish them from local models. The
-Model Management page also shows the current cloud authentication status
-next to the section heading.
+=u:deepseek-v3.1:671b-cloud=) to distinguish them from local models.
 
 <<Cloud-Authentication>>
 *** 16.4 Cloud Authentication [[#Cloud-Authentication][¶]]

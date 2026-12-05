@@ -1309,11 +1309,11 @@ front-end) gives a quick jump list.
 <h3 class="section"><span>5.3 Model Management<a class="copiable-link" href="#Model-Management"> &para;</a></span></h3>
 
 <ul class="itemize mark-bullet">
-<li>Switch between any model available in Ollama
-</li><li>Use ChatGPT and Claude models with API keys
-</li><li>Pull new models directly from the interface
+<li>Switch between any model available in Ollama or a configured external provider
+</li><li>Provider-grouped list: <code class="code">* Providers</code>, then <code class="code">** Ollama</code> with <code class="code">*** o: Local</code> and <code class="code">*** u: Cloud</code>, followed by one section per external provider
+</li><li>Local and cloud models keep Pull, Copy, Delete, Unload, and Launch where available
+</li><li>External models expose Select and Info only
 </li><li>View model information and statistics
-</li><li>Delete models you no longer need
 </li><li>Import GGUF files to create new models
 </li></ul>
 
@@ -4489,12 +4489,11 @@ session-cached; use <code class="code">M-x ollama-buddy-cloud-sync-models</code>
 <p>To select a cloud model:
 </p><ul class="itemize mark-bullet">
 <li>Use <code class="code">C-c M m</code> and search for the cloud model name (marked with <code class="code">☁</code>)
-</li><li>Select from the <code class="code">☁ Ollama Cloud Models</code> section in Model Management (<code class="code">C-c M g</code>)
+</li><li>Select from the <code class="code">*** u: Cloud</code> section in Model Management (<code class="code">C-c M g</code>)
 </li></ul>
 
 <p>Cloud models are displayed with a <code class="code">u:</code> prefix (e.g. <code class="code">u:deepseek-v3.1:671b-cloud</code>)
-to distinguish them from local models.  The Model Management page also shows the
-current cloud authentication status next to the section heading.
+to distinguish them from local models.
 </p>
 </div>
 <div class="section-level-extent" id="Cloud-Authentication">

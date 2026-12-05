@@ -46,6 +46,8 @@ Chat keybinding rationalisation and transient sub-menus.
 
 - *Tool-aware history view* -- The conversation history display now shows assistant tool calls with their function names and pretty-printed JSON arguments, labels tool results with the originating function, shows =(empty result)= for empty tool output, and reports message/user-prompt counts instead of a misleading "message pairs" figure.
 
+- *Provider-grouped model management* -- The =*Ollama Models Management*= buffer now mirrors the intro's =* Providers= hierarchy: =** Ollama= with =*** o: Local= and =*** u: Cloud= sections, followed by one section per external provider such as =** p: Copilot= and =** n: OpenCode Go=.  Local and cloud rows keep Pull/Copy/Delete/Unload and Launch where available; external rows expose Select and Info only, since Ollama-specific actions do not apply to remote providers.
+
 *** Breaking Changes
 
 - *Direct chat keybindings moved into sub-menus* -- The previous ~50 =C-c= chat bindings have been reorganised.  Send, cancel, and the transient menu keep their familiar keys; the remaining direct sub-menu keys use Org-free sequences, with =C-c m= kept as the Model shortcut and =C-c M= as its alias: =C-c M= Model, =C-c P= Prompts, =C-c C= Context, =C-c H= History, =C-c S= Sessions, =C-c T= Tools, =C-c G= Parameters, =C-c += Settings, and =C-c A= Authentication.  Rewind and attachment commands live in the transient and sub-menus; =M-r= retains its familiar prompt-search binding.  The legacy map restores all old bindings.

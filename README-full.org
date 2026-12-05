@@ -41,9 +41,10 @@ The model counts show how many models are available in each category. If you hav
 a: OpenAI | c: Claude | g: Gemini
 
 Press =C-c M g= to open the =*Ollama Models Management*= buffer which shows:
-- All installed local models with Select/Info/Pull/Copy/Delete/Unload actions
-- Cloud models (=u:= prefix) with Select and Pull Manifest actions, plus auth status
-- Recommended models organized by category (General Chat, Reasoning, Coding, etc.)
+- =* Providers= grouped like the intro: =** Ollama= with =*** o: Local= and =*** u: Cloud= sections
+- One section per external provider, e.g. =** p: Copilot= and =** n: OpenCode Go=
+- Local and cloud models keep Select/Info/Pull/Copy/Delete/Unload actions (plus Launch where available)
+- External models expose Select and Info only; Ollama-specific Pull/Copy/Delete/Unload/Launch actions are omitted
 - Quick actions for importing GGUF files and pulling from Ollama Hub
 
 You will, of course, need to have =ollama serve= running, but technically, that is all you need! Emacs and =ollama-buddy= will handle the rest!
@@ -849,7 +850,7 @@ Toggle Markdown to Org conversion with =C-c + m=.
 
 ** Model Management
 
-Use =C-c M g= to access the model management interface with all available actions including Select, Info, Pull, Copy, Delete, and Unload for each model.  Cloud models and recommended models are also shown.
+Use =C-c M g= to open the provider-grouped model management buffer.  Models are grouped like the intro: =* Providers=, then =** Ollama= with =*** o: Local= and =*** u: Cloud=, followed by one section per external provider such as =** p: Copilot= or =** n: OpenCode Go=.  Local and cloud models provide Select, Info, Pull, Copy, Delete, and Unload (plus Launch where available); external models provide Select and Info only.  Import GGUF and custom-pull actions remain at the top.
 
 ** Conversation History
 

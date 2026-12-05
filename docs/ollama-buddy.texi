@@ -664,11 +664,11 @@ Corrects grammar, style, and spelling
 @section Model Management
 
 @itemize @bullet
-@item Switch between any model available in Ollama
-@item Use ChatGPT and Claude models with API keys
-@item Pull new models directly from the interface
+@item Switch between any model available in Ollama or a configured external provider
+@item Provider-grouped list: @code{* Providers}, then @code{** Ollama} with @code{*** o: Local} and @code{*** u: Cloud}, followed by one section per external provider
+@item Local and cloud models keep Pull, Copy, Delete, Unload, and Launch where available
+@item External models expose Select and Info only
 @item View model information and statistics
-@item Delete models you no longer need
 @item Import GGUF files to create new models
 @end itemize
 
@@ -3150,12 +3150,11 @@ Cloud models have a @code{-cloud} suffix in their names.
 To select a cloud model:
 @itemize @bullet
 @item Use @code{C-c M m} and search for the cloud model name (marked with @code{☁})
-@item Select from the @code{☁ Ollama Cloud Models} section in Model Management (@code{C-c M g})
+@item Select from the @code{*** u: Cloud} section in Model Management (@code{C-c M g})
 @end itemize
 
 Cloud models are displayed with a @code{u:} prefix (e.g.@: @code{u:deepseek-v3.1:671b-cloud})
-to distinguish them from local models.  The Model Management page also shows the
-current cloud authentication status next to the section heading.
+to distinguish them from local models.
 
 @section Cloud Authentication
 
