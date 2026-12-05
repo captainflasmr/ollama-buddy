@@ -1903,6 +1903,14 @@ cached metadata (provider, context window, capabilities) plus a note."
         (ollama-buddy--show-remote-model-info model)
       (ollama-buddy--show-local-model-info model))))
 
+(defun ollama-buddy--trim-trailing-newlines ()
+  "Delete trailing newline characters at the end of the current buffer."
+  (goto-char (point-max))
+  (delete-region (save-excursion
+                   (skip-chars-backward "\n")
+                   (point))
+                 (point-max)))
+
 (defun ollama-buddy--show-remote-model-info (model)
   "Render cached metadata for a remote MODEL into the chat buffer."
   (let* ((meta (gethash model ollama-buddy--models-metadata-cache))
@@ -1927,7 +1935,9 @@ cached metadata (provider, context window, capabilities) plus a note."
                                            (string-join caps ", "))))
       (unless (or provider-label display-name ctx caps)
         (insert "(No cached metadata for this model.)\n"))
-      (insert "\n")
+      ;; `ollama-buddy--prepare-prompt-area' inserts its own "\n\n" before
+      ;; the prompt heading, so trim the block's trailing newlines first.
+      (ollama-buddy--trim-trailing-newlines)
       (ollama-buddy--prepare-prompt-area)
       (ollama-buddy--update-status "Remote model info displayed"))))
 
@@ -1949,6 +1959,7 @@ cached metadata (provider, context window, capabilities) plus a note."
                (goto-char (point-max))
                (insert (format "\n\n** [ERROR] Failed to retrieve info for model: %s\n\n" model))
                (insert (format "Error: %s\n\n" (cdr (plist-get status :error))))
+               (ollama-buddy--trim-trailing-newlines)
                (ollama-buddy--prepare-prompt-area)
                (ollama-buddy--update-status "Error retrieving model info")))
          ;; Success path

@@ -438,5 +438,41 @@ Exposes `rewrite-args', `send-args', and `scratch-called' to BODY."
     (should (equal (concat tone "\n\nbase prompt")
                    (ollama-buddy--compose-in-buffer-system "base prompt")))))
 
+(ert-deftest ollama-buddy-test-remote-model-info-spacing ()
+  "Remote model info leaves one blank line before the next prompt."
+  (let ((ollama-buddy--chat-buffer (generate-new-buffer " *ob-model-info*"))
+        (ollama-buddy--current-model "n:test-model"))
+    (unwind-protect
+        (with-current-buffer ollama-buddy--chat-buffer
+          (org-mode)
+          (insert "* *n:test-model* ⚒✦ >> PROMPT: \n")
+          (cl-letf (((symbol-function 'pop-to-buffer)
+                     (lambda (buffer &rest _) buffer))
+                    ((symbol-function 'ollama-buddy--update-status)
+                     (lambda (&rest _) nil))
+                    ((symbol-function 'ollama-buddy--get-provider-label)
+                     (lambda (_) "OpenCode Go"))
+                    ((symbol-function 'ollama-buddy--get-context-window)
+                     (lambda (_) nil))
+                    ((symbol-function 'ollama-buddy--model-supports-tools)
+                     (lambda (_) t))
+                    ((symbol-function 'ollama-buddy--model-supports-vision)
+                     (lambda (_) nil))
+                    ((symbol-function 'ollama-buddy--model-supports-thinking)
+                     (lambda (_) t))
+                    ((symbol-function 'ollama-buddy--prepare-prompt-area)
+                     (lambda (&rest _)
+                       (goto-char (point-max))
+                       (insert "\n\n* *n:test-model* >> PROMPT: "))))
+            (ollama-buddy--show-remote-model-info "n:test-model"))
+          (let ((text (buffer-string)))
+            (should (string-match-p
+                     "Capabilities: tools, thinking\n\n\\* \\*n:test-model\\* >> PROMPT:"
+                     text))
+            (should-not (string-match-p
+                         "Capabilities: tools, thinking\n\n\n"
+                         text))))
+      (kill-buffer ollama-buddy--chat-buffer))))
+
 (provide 'ollama-buddy-command-test)
 ;;; ollama-buddy-command-test.el ends here

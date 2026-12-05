@@ -60,6 +60,8 @@ Chat keybinding rationalisation and transient sub-menus.
 
 - *Duplicate parameter-menu key* -- "Use MMAP" no longer shares the =m= key with "Min P"; it is now bound to =U=.
 
+- *Model info spacing* -- Remote model-info output no longer leaves excess blank lines before the next prompt; the information block is trimmed to a single separating blank line.
+
 *** Documentation
 
 - Updated the README key-binding table and the transient menu guide with the new transient menu, sub-menu, and legacy-keymap documentation.
