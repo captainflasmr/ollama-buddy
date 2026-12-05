@@ -1202,7 +1202,6 @@ is ever needed."
         (erase-buffer)
 
         (insert "#+title: Ollama Token Stats\n\n")
-        (insert "Press =g= to refresh\n\n")
         (insert-text-button
          "[Reset Stats]"
          'action (lambda (_)
@@ -1839,7 +1838,7 @@ PROPS should be a sequence of property-value pairs."
         (erase-buffer)
 
         (insert "#+title: Ollama API Parameters\n\n")
-        (insert "Press =g= to refresh, =0= to reset all, =TAB= to expand for details\n\n")
+        (insert "Press =0= to reset all, =TAB= to expand for details\n\n")
 
         (let ((generation-params '(temperature top_k top_p min_p typical_p
                                                repeat_last_n repeat_penalty presence_penalty
@@ -4623,7 +4622,6 @@ prompt and selection go to the chat buffer."
         (erase-buffer)
 
         (insert "#+title: Ollama Model Context Sizes\n\n")
-        (insert "Press =g= to refresh\n\n")
 
         ;; Show current context info if available
         (if (not ollama-buddy--current-context-percentage)
@@ -5629,7 +5627,6 @@ Modifies the variable in place."
 
         (insert "#+title: Model Management")
         (insert "\n\n")
-        (insert "Press =g= to refresh\n\n")
 
         ;; Show running models with individual unload buttons
         (when running-models
@@ -5859,7 +5856,6 @@ Shows categorized models that are not yet installed locally."
         (setq truncate-lines t)
         (erase-buffer)
         (insert "#+title: Recommended Models\n\n")
-        (insert "Press =g= to refresh\n\n")
         (if (not models-to-pull)
             (insert "All recommended models are already installed.\n")
           ;; New models section
