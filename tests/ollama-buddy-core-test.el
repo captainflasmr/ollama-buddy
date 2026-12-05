@@ -748,5 +748,18 @@ list has never loaded, after one retry of the fetch."
                      (ollama-buddy--get-valid-model nil)))
       (should prompted))))
 
+(ert-deftest ollama-buddy-test-attachment-context-block ()
+  "Attachment blocks use correctly ordered Org source markers."
+  (let ((attachment '(:file "/tmp/example.el"
+                     :content "(message \"hi\")"
+                     :type "elisp")))
+    (let ((block (ollama-buddy--attachment-context-block attachment)))
+      (should (string-match-p
+               "\\`### File: example\\.el\n\n#\\+begin_src elisp\n" block))
+      (should (string-match-p "\n#\\+end_src\n\n\\'" block))
+      (should-not (string-match-p "#\\+end_src elisp" block)))
+    (let ((block (ollama-buddy--attachment-context-block attachment t)))
+      (should (string-match-p "### Path: /tmp/example\\.el" block)))))
+
 (provide 'ollama-buddy-core-test)
 ;;; ollama-buddy-core-test.el ends here

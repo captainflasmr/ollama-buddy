@@ -38,5 +38,20 @@
         (should (equal "n:alpha"
                        (ollama-buddy--validate-model "n:alpha")))))))
 
+(ert-deftest ollama-buddy-test-provider-model-name-keeps-tags ()
+  "Provider prefixes are stripped without losing Ollama tags."
+  (require 'ollama-buddy-provider)
+  (let ((fake (ollama-buddy-provider--make
+               :name "Test" :prefix "t:" :api-type 'openai
+               :endpoint "https://example.com" :api-key "k"
+               :temperature 0.7 :max-tokens nil)))
+    (cl-letf (((symbol-function 'ollama-buddy-provider--get-for-model)
+               (lambda (model)
+                 (when (string-prefix-p "t:" model) fake))))
+      (should (equal "model:tag"
+                     (ollama-buddy--get-provider-model-name "t:model:tag")))
+      (should (equal "gemma3:4b"
+                     (ollama-buddy--get-provider-model-name "gemma3:4b"))))))
+
 (provide 'ollama-buddy-provider-test)
 ;;; ollama-buddy-provider-test.el ends here

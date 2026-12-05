@@ -93,18 +93,9 @@ Returns nil if there is no context to include."
   (let* ((attachment-context
           (when ollama-buddy--current-attachments
             (concat "\n\n## Attached Files Context:\n\n"
-                    (mapconcat
-                     (lambda (attachment)
-                       (let ((file (plist-get attachment :file))
-                             (content (plist-get attachment :content)))
-                         (format "### File: %s\n\n#+begin_src%s\n%s\n#+end_src \n\n"
-                                 (file-name-nondirectory file)
-                                 (if-let ((code-type (plist-get attachment :type)))
-                                     (format " %s" code-type)
-                                   "")
-                                 content)))
-                     ollama-buddy--current-attachments
-                     ""))))
+                    (mapconcat #'ollama-buddy--attachment-context-block
+                               ollama-buddy--current-attachments
+                               ""))))
          (web-search-context
           (when (and (featurep 'ollama-buddy-web-search)
                      (fboundp 'ollama-buddy-web-search-get-context))

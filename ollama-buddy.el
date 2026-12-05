@@ -432,9 +432,14 @@ Used to avoid retrying on every header-line update.")
     (base64-encode-region (point-min) (point-max) t)
     (buffer-string)))
 
-(defun ollama-buddy--get-provider-model-name (base-model)
-  "Filter out provider prefix from BASE-MODEL"
-  (cadr (split-string base-model ":")))
+(defun ollama-buddy--get-provider-model-name (model)
+  "Return MODEL without its registered provider prefix, if any."
+  (let ((provider (and (featurep 'ollama-buddy-provider)
+                       (fboundp 'ollama-buddy-provider--get-for-model)
+                       (ollama-buddy-provider--get-for-model model))))
+    (if provider
+        (substring model (length (ollama-buddy-provider-prefix provider)))
+      model)))
 
 ;; Function to check if the current model supports vision
 (defun ollama-buddy--model-supports-vision (model)
@@ -447,7 +452,9 @@ capabilities are not yet available."
            ;; Strip cloud suffixes for matching
            (base-model (replace-regexp-in-string "[-:]cloud$" "" real-model))
            ;; Also get name without tag (e.g. "gemma3:4b" -> "gemma3")
-           (name-only (ollama-buddy--get-provider-model-name base-model))
+           (name-only (car (split-string
+                            (ollama-buddy--get-provider-model-name base-model)
+                            ":")))
            (meta (gethash model ollama-buddy--models-metadata-cache)))
       (if (and meta (alist-get 'capabilities-fetched meta))
           ;; Capabilities fetched from /api/show - trust that data
@@ -468,7 +475,9 @@ considered tool-capable."
            ;; Strip cloud suffixes for matching
            (base-model (replace-regexp-in-string "[-:]cloud$" "" real-model))
            ;; Also get name without tag (e.g. "qwen3:32b" -> "qwen3")
-           (name-only (ollama-buddy--get-provider-model-name base-model))
+           (name-only (car (split-string
+                            (ollama-buddy--get-provider-model-name base-model)
+                            ":")))
            (meta (gethash model ollama-buddy--models-metadata-cache)))
       (cond
        ;; Generic provider models - always tool-capable
@@ -494,7 +503,9 @@ are not yet available."
            ;; Strip cloud suffixes for matching
            (base-model (replace-regexp-in-string "[-:]cloud$" "" real-model))
            ;; Also get name without tag (e.g. "deepseek-r1:7b" -> "deepseek-r1")
-           (name-only (ollama-buddy--get-provider-model-name base-model))
+           (name-only (car (split-string
+                            (ollama-buddy--get-provider-model-name base-model)
+                            ":")))
            (base-lower (downcase base-model))
            (meta (gethash model ollama-buddy--models-metadata-cache)))
       (if (and meta (alist-get 'capabilities-fetched meta))
@@ -4803,13 +4814,7 @@ Returns a plist with keys:
             (concat "\n\n## Attached Files Context:\n\n"
                     (mapconcat
                      (lambda (attachment)
-                       (let ((file (plist-get attachment :file))
-                             (content (plist-get attachment :content)))
-                         (format "### File: %s\n### Path: %s\n\n#+end_src%s\n%s\n#+begin_src \n\n"
-                                 (file-name-nondirectory file)
-                                 file
-                                 (or (plist-get attachment :type) "")
-                                 content)))
+                       (ollama-buddy--attachment-context-block attachment t))
                      ollama-buddy--current-attachments
                      ""))))
          ;; Context: web search

@@ -42,6 +42,8 @@ Chat keybinding rationalisation and transient sub-menus.
 
 - *Imenu replaces jump-to-prompt* -- The redundant =j= "Jump to prompt" transient entry and the =ollama-buddy-jump-to-prompt= command have been removed.  The chat buffer's existing imenu index already lists prompt turns, so use =M-x imenu= or your imenu front-end of choice.
 
+- *Copilot provider normalization* -- GitHub Copilot now runs through the generic provider pipeline, enabling streaming responses and tool/function calling.  Access tokens are fetched synchronously on demand, provider-prefixed model names are resolved without losing Ollama tags, and attachment Org source blocks are correctly ordered in both remote and local context paths.
+
 *** Breaking Changes
 
 - *Direct chat keybindings moved into sub-menus* -- The previous ~50 =C-c= chat bindings have been reorganised.  Send, cancel, and the transient menu keep their familiar keys; the remaining direct sub-menu keys use Org-free sequences, with =C-c m= kept as the Model shortcut and =C-c M= as its alias: =C-c M= Model, =C-c P= Prompts, =C-c C= Context, =C-c H= History, =C-c S= Sessions, =C-c T= Tools, =C-c G= Parameters, =C-c += Settings, and =C-c A= Authentication.  Rewind and attachment commands live in the transient and sub-menus; =M-r= retains its familiar prompt-search binding.  The legacy map restores all old bindings.

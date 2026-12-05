@@ -3386,6 +3386,21 @@ scratch buffer's visible transcript is preserved."
         (when (boundp var)
           (set-default var nil))))))
 
+(defun ollama-buddy--attachment-context-block (attachment &optional include-path)
+  "Return an Org source block for ATTACHMENT.
+When INCLUDE-PATH is non-nil, include the file path.  The source type
+is separated from the `#+begin_src' marker by a space."
+  (let ((file (plist-get attachment :file))
+        (content (plist-get attachment :content))
+        (type (plist-get attachment :type)))
+    (format "### File: %s\n%s\n#+begin_src%s\n%s\n#+end_src\n\n"
+            (file-name-nondirectory file)
+            (if include-path (format "### Path: %s\n" file) "")
+            (if (and type (not (string-empty-p type)))
+                (format " %s" type)
+              "")
+            content)))
+
 (defun ollama-buddy--prepare-prompt-area (&optional new-prompt keep-content system-prompt)
   "Prepare the prompt area in the buffer.
 When NEW-PROMPT is non-nil, replace the existing prompt area.
