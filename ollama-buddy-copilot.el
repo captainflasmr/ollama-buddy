@@ -377,7 +377,7 @@ STATUS is the URL retrieval status."
     (let ((inhibit-read-only t))
       (goto-char (point-max))
       (insert (format "\n\n*Authentication Error:* %s\n\n" message))
-      (insert "Please login using =C-c a= or =M-x ollama-buddy-copilot-login=\n")
+      (insert "Please login using =C-c A= (Authentication → Copilot → Login) or =M-x ollama-buddy-copilot-login=\n")
       (insert "\n*** FAILED")
       (ollama-buddy--prepare-prompt-area)
       (ollama-buddy--update-status "Auth Required"))))
