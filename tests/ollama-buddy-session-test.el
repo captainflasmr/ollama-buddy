@@ -335,6 +335,7 @@ matching the local Ollama response layout."
   (ollama-buddy-test--with-clean-sessions
     (let ((ollama-buddy--current-model "n:test-model")
           (ollama-buddy-history-enabled nil)
+          (ollama-buddy-narrow-scratch-response nil)
           (ollama-buddy-remote--streaming-buffer "")
           (ollama-buddy-remote--streaming-headers-done t)
           (ollama-buddy-remote--streaming-token-count 0)
@@ -401,6 +402,113 @@ matching the local Ollama response layout."
               (should (string-match-p "\\*\\*\\*\\* Key details" text))
               (should (string-match-p "#\\+begin_src elisp" text)))))))))
 
+(ert-deftest ollama-buddy-test-remote-response-narrows-scratch ()
+  "A completed remote scratch-chat response is narrowed to its body."
+  :tags '(core)
+  (ollama-buddy-test--with-clean-sessions
+    (let ((ollama-buddy--current-model "n:test-model")
+          (ollama-buddy-history-enabled nil)
+          (ollama-buddy-narrow-scratch-response t)
+          (ollama-buddy-remote--streaming-buffer "")
+          (ollama-buddy-remote--streaming-headers-done t)
+          (ollama-buddy-remote--streaming-token-count 0)
+          (ollama-buddy-remote--streaming-response "")
+          (ollama-buddy-remote--streaming-prompt
+           ollama-buddy-test--remote-sample-prompt)
+          (ollama-buddy-remote--streaming-start-point nil)
+          (ollama-buddy-remote--streaming-tool-call-acc nil)
+          (ollama-buddy-remote--streaming-tool-continuation-p nil)
+          (ollama-buddy-remote--streaming-http-error nil)
+          (scratch nil))
+      (cl-letf (((symbol-function 'ollama-buddy--check-status)
+                 (lambda (&rest _) t))
+                ((symbol-function 'ollama-buddy--ollama-running)
+                 (lambda (&rest _) nil))
+                ((symbol-function 'ollama-buddy--format-provider-summary)
+                 (lambda (&rest _) nil))
+                ((symbol-function 'ollama-buddy--update-status)
+                 (lambda (&rest _) nil))
+                ((symbol-function 'ollama-buddy--autosave-transcript)
+                 (lambda (&rest _) nil))
+                ((symbol-function 'featurep) (lambda (&rest _) nil)))
+        (ollama-buddy--session-activate
+         (setq scratch (ollama-buddy--scratch-session)))
+        (with-temp-buffer (ollama-buddy--open-chat))
+        (ollama-buddy--prepare-prompt-area t nil)
+        (with-current-buffer ollama-buddy--chat-buffer
+          (let ((inhibit-read-only t))
+            (goto-char (point-max))
+            (insert ollama-buddy-test--remote-sample-prompt)))
+        (let ((chat (ollama-buddy-test--simulate-remote-turn scratch)))
+          (with-current-buffer chat
+            (should (buffer-narrowed-p))
+            (should (string-match-p "This expression" (buffer-string)))
+            (should-not (string-match-p ":PROPERTIES:" (buffer-string)))
+            (should-not (string-match-p ">> PROMPT:" (buffer-string)))))))))
+
+(ert-deftest ollama-buddy-test-remote-streaming-narrows-live ()
+  "The scratch chat is narrowed while a remote response streams in."
+  :tags '(core)
+  (ollama-buddy-test--with-clean-sessions
+    (let ((ollama-buddy--current-model "n:test-model")
+          (ollama-buddy-history-enabled nil)
+          (ollama-buddy-narrow-scratch-response t)
+          (ollama-buddy-remote--streaming-buffer "")
+          (ollama-buddy-remote--streaming-headers-done t)
+          (ollama-buddy-remote--streaming-token-count 0)
+          (ollama-buddy-remote--streaming-response "")
+          (ollama-buddy-remote--streaming-prompt
+           ollama-buddy-test--remote-sample-prompt)
+          (ollama-buddy-remote--streaming-start-point nil)
+          (ollama-buddy-remote--streaming-tool-call-acc nil)
+          (ollama-buddy-remote--streaming-tool-continuation-p nil)
+          (ollama-buddy-remote--streaming-http-error nil)
+          (scratch nil))
+      (cl-letf (((symbol-function 'ollama-buddy--check-status)
+                 (lambda (&rest _) t))
+                ((symbol-function 'ollama-buddy--ollama-running)
+                 (lambda (&rest _) nil))
+                ((symbol-function 'ollama-buddy--format-provider-summary)
+                 (lambda (&rest _) nil))
+                ((symbol-function 'ollama-buddy--update-status)
+                 (lambda (&rest _) nil))
+                ((symbol-function 'ollama-buddy--autosave-transcript)
+                 (lambda (&rest _) nil))
+                ((symbol-function 'featurep) (lambda (&rest _) nil)))
+        (ollama-buddy--session-activate
+         (setq scratch (ollama-buddy--scratch-session)))
+        (with-temp-buffer (ollama-buddy--open-chat))
+        (ollama-buddy--prepare-prompt-area t nil)
+        (with-current-buffer ollama-buddy--chat-buffer
+          (let ((inhibit-read-only t))
+            (goto-char (point-max))
+            (insert ollama-buddy-test--remote-sample-prompt)))
+        (let* ((chat ollama-buddy--chat-buffer)
+               (start (ollama-buddy-remote--prepare-chat-buffer
+                       "OpenCode Go")))
+          (setq ollama-buddy-remote--streaming-start-point start)
+          ;; The placeholder phase is already narrowed.
+          (with-current-buffer chat
+            (should (buffer-narrowed-p))
+            (should (string-match-p "Loading response" (buffer-string))))
+          ;; Placeholder removal, exactly like the real streaming start.
+          (with-current-buffer chat
+            (let ((inhibit-read-only t))
+              (save-excursion
+                (goto-char start)
+                (when (looking-at "Loading response\\.\\.\\.")
+                  (delete-region start
+                                 (+ start
+                                    (length "Loading response...")))))))
+          (ollama-buddy-remote--streaming-insert-content "partial answer")
+          (with-current-buffer chat
+            (should (buffer-narrowed-p))
+            (should (equal "partial answer"
+                           (buffer-substring-no-properties
+                            (point-min) (point-max))))
+            (should-not (string-match-p ">> PROMPT:"
+                                        (buffer-string)))))))))
+
 (ert-deftest ollama-buddy-test-remote-response-late-refresh-guarded ()
   "A late model-capability callback must not clobber a streaming turn.
 `ollama-buddy--initialize-chat-buffer' schedules an async context-size
@@ -411,6 +519,7 @@ deleting and re-inserting the response heading."
   (ollama-buddy-test--with-clean-sessions
     (let ((ollama-buddy--current-model "n:test-model")
           (ollama-buddy-history-enabled nil)
+          (ollama-buddy-narrow-scratch-response nil)
           (ollama-buddy-remote--streaming-buffer "")
           (ollama-buddy-remote--streaming-headers-done t)
           (ollama-buddy-remote--streaming-token-count 0)

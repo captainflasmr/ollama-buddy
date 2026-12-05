@@ -644,6 +644,15 @@ Each command is defined with:
   :type 'boolean
   :group 'ollama-buddy)
 
+(defcustom ollama-buddy-narrow-scratch-response t
+  "Whether to narrow the scratch chat to the latest role-menu response.
+When non-nil, a role-menu query that uses the disposable scratch
+chat buffer narrows that buffer to the current response body when
+the response completes, hiding earlier turns until the buffer is
+widened with `C-x n w'.  Normal chat sessions are unaffected."
+  :type 'boolean
+  :group 'ollama-buddy)
+
 (defcustom ollama-buddy-response-post-process-functions
   '(ollama-buddy--normalize-numbered-lists)
   "Functions to run on a streamed response before markdown-to-org conversion.
@@ -3290,6 +3299,58 @@ tokens onto the heading line and dragging
            (process-live-p ollama-buddy--active-process))
       (and (bound-and-true-p ollama-buddy--response-heading-marker)
            (marker-buffer ollama-buddy--response-heading-marker))))
+
+(defun ollama-buddy--narrow-scratch-response ()
+  "Narrow the active scratch chat buffer to its latest response body.
+Does nothing unless the current buffer belongs to the disposable
+scratch session and `ollama-buddy-narrow-scratch-response' is
+non-nil.  Earlier turns remain available after `widen'."
+  (when (and (bound-and-true-p ollama-buddy-narrow-scratch-response)
+             (derived-mode-p 'org-mode)
+             (ollama-buddy--scratch-chat-buffer-p))
+    (condition-case err
+        (progn
+          (widen)
+          (save-excursion
+            (goto-char (point-max))
+            (when (re-search-backward "^\\*\\* \\[.*: RESPONSE\\]" nil t)
+              (let ((heading (point)))
+                (goto-char heading)
+                (org-end-of-meta-data t)
+                (let ((start (point))
+                      (end (save-excursion
+                             (goto-char heading)
+                             (org-end-of-subtree t t))))
+                  (when (and (< start end)
+                             (< (point-min) start))
+                    (narrow-to-region start end)
+                    (goto-char (point-min))))))))
+      (error
+       (message "Could not narrow scratch response: %s"
+                (error-message-string err))))))
+
+(defun ollama-buddy--scratch-chat-buffer-p ()
+  "Return non-nil when the current buffer is the scratch chat session buffer."
+  (let ((session (ollama-buddy--session-for-buffer (current-buffer))))
+    (and session (ollama-buddy-session-scratch session))))
+
+(defun ollama-buddy--narrow-scratch-response-live (start)
+  "Narrow the scratch chat around a streaming response beginning at START.
+START may be a marker or a buffer position.  Does nothing unless the
+current buffer belongs to the disposable scratch session and
+`ollama-buddy-narrow-scratch-response' is non-nil.  Called for each
+streamed token so the visible region grows with the response;
+`ollama-buddy--narrow-scratch-response' re-narrows to the final
+response body on completion."
+  (when (and start
+             (bound-and-true-p ollama-buddy-narrow-scratch-response)
+             (derived-mode-p 'org-mode)
+             (ollama-buddy--scratch-chat-buffer-p))
+    (condition-case err
+        (narrow-to-region start (point-max))
+      (error
+       (message "Could not narrow scratch response: %s"
+                (error-message-string err))))))
 
 (defun ollama-buddy--prepare-prompt-area (&optional new-prompt keep-content system-prompt)
   "Prepare the prompt area in the buffer.

@@ -5418,6 +5418,14 @@ always rewrites in-buffer; one with <code class="code">:destination chat</code> 
 Commands without a <code class="code">:destination</code> property continue to honour the global toggle.
 See <a class="xref" href="#Roles-and-Commands">Per-Command Response Destination</a>, for details.
 </p>
+<p><strong class="strong">Scratch chat:</strong> in-buffer replacements stay entirely in the source buffer
+and never open the scratch chat.  Role-menu commands that use the chat path append
+their turn to the scratch chat buffer (<code class="code">*Ollama Buddy Scratch*</code>), which is
+narrowed to the response while it streams in and stays narrowed to the
+current response body.  Widen with
+<kbd class="kbd">C-x n w</kbd> to reveal earlier turns, or set
+<code class="code">ollama-buddy-narrow-scratch-response</code> to <code class="code">nil</code> to disable the narrowing.
+</p>
 <p>In-buffer replace works with local Ollama models and with any registered
 remote provider.  When the selected model (or a command&rsquo;s <code class="code">:model</code>
 property) carries a provider prefix such as <code class="code">n:</code>, the rewrite streams

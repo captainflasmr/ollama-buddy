@@ -5515,6 +5515,14 @@ honours command annotations, =chat= forces every region command to the
 chat buffer, and =in-buffer= forces every region command in-buffer.
 See [[#Roles-and-Commands][Per-Command Response Destination]], for details.
 
+*Scratch chat:* in-buffer replacements stay entirely in the source buffer and
+never open the scratch chat.  Role-menu commands that use the chat path append
+their turn to the scratch chat buffer (=*Ollama Buddy Scratch*=), which is
+narrowed to the response while it streams in and stays narrowed to the
+current response body.  Widen with
+=C-x n w= to reveal earlier turns, or set
+=ollama-buddy-narrow-scratch-response= to =nil= to disable the narrowing.
+
 <<Enabling-In_002dBuffer-Replace>>
 *** 23.2 Enabling In-Buffer Replace [[#Enabling-In_002dBuffer-Replace][¶]]
 :PROPERTIES:

@@ -3168,6 +3168,11 @@ TCP packets split a JSON object across multiple filter calls."
               (unless (boundp 'ollama-buddy--current-response)
                 (setq ollama-buddy--current-response text))
 
+              ;; Keep the scratch chat narrowed to the streaming response;
+              ;; the region end follows point-max so each token grows it.
+              (ollama-buddy--narrow-scratch-response-live
+               ollama-buddy--response-start-position)
+
               ;; Accumulate tool calls from streaming chunks
               (when tool-calls
                 (let* ((func (alist-get 'function (car tool-calls)))
@@ -3504,7 +3509,9 @@ TCP packets split a JSON object across multiple filter calls."
                                       (ollama-buddy-project--maybe-save-summary)))))))))
                         ;; Fire post-response hook (annotate-directory, etc.)
                         (run-hook-with-args 'ollama-buddy-post-response-hook
-                                            ollama-buddy--current-model)))))
+                                            ollama-buddy--current-model)
+                        ;; Hide earlier turns in the scratch role-menu chat.
+                        (ollama-buddy--narrow-scratch-response)))))
                 (setq completed t))) ; closes when-done AND save-excursion
             ;; Window state management (must be outside save-excursion)
             (when window
@@ -3575,6 +3582,13 @@ TCP packets split a JSON object across multiple filter calls."
     
     (with-current-buffer ollama-buddy--chat-buffer
       (let* ((inhibit-read-only t)
+             (session (ollama-buddy--session-for-buffer (current-buffer)))
+             (narrowed-scratch
+              (and (string= status "Completed")
+                   (bound-and-true-p ollama-buddy-narrow-scratch-response)
+                   (buffer-narrowed-p)
+                   session
+                   (ollama-buddy-session-scratch session)))
              (window (get-buffer-window ollama-buddy--chat-buffer t))
              (old-point (and window (window-point window)))
              (old-window-start (and window (window-start window))))
@@ -3585,10 +3599,14 @@ TCP packets split a JSON object across multiple filter calls."
         (let ((response-start (if (markerp ollama-buddy--response-start-position)
                                   (marker-position ollama-buddy--response-start-position)
                                 ollama-buddy--response-start-position)))
-          (save-excursion
-            (goto-char (point-max))
-            (insert msg)
-            (ollama-buddy--prepare-prompt-area))
+          ;; The done handler already added the prompt area before narrowing
+          ;; the scratch chat; adding another completion notice and prompt
+          ;; here would leak into the response-only view.
+          (unless narrowed-scratch
+            (save-excursion
+              (goto-char (point-max))
+              (insert msg)
+              (ollama-buddy--prepare-prompt-area)))
           ;; Window state management - same logic as stream filter
           (when window
             (unless (ollama-buddy--maybe-goto-prompt window response-start)
@@ -4194,6 +4212,8 @@ the scratch session when not already visiting a chat buffer."
     (pop-to-buffer (ollama-buddy-session-buffer session))
     (setq default-directory caller-dir)
     (ollama-buddy--initialize-chat-buffer)
+    (when (ollama-buddy-session-scratch session)
+      (widen))
     (goto-char (point-max))))
 
 (defun ollama-buddy--session-select (sessions)
@@ -4880,6 +4900,9 @@ TOOL-CONTINUATION-P non-nil means this follows tool execution."
     (with-current-buffer (get-buffer-create ollama-buddy--chat-buffer)
       (unless tool-continuation-p
         (pop-to-buffer (current-buffer)))
+      ;; A manual send from a narrowed scratch chat must widen first.
+      (when (ollama-buddy--scratch-chat-buffer-p)
+        (widen))
       (goto-char (point-max))
 
       (unless (> (buffer-size) 0)
@@ -4906,7 +4929,9 @@ TOOL-CONTINUATION-P non-nil means this follows tool execution."
         (let ((inhibit-read-only t))
           (goto-char (point-max))
           (setq ollama-buddy--start-point (point))
-          (insert "Loading response..."))))
+          (insert "Loading response...")
+          (ollama-buddy--narrow-scratch-response-live
+           ollama-buddy--response-start-position))))
 
     ;; Status + response wait timer
     (ollama-buddy--update-status (if has-images

@@ -289,6 +289,96 @@ Exposes `rewrite-args', `send-args', and `scratch-called' to BODY."
       (should scratch-called)
       (should (equal '("do it\n\nhello") send-args)))))
 
+(defun ollama-buddy-command-test--scratch-chat-buffer ()
+  "Create an org scratch chat buffer containing two response turns."
+  (let ((buffer (generate-new-buffer " *ob-scratch-response*")))
+    (with-current-buffer buffer
+      (org-mode)
+      (insert "* *model* >> PROMPT:\n\nfirst prompt\n"
+              "** [model: RESPONSE]\n"
+              ":PROPERTIES:\n:TOKENS: 1\n:END:\n\n"
+              "first answer\n"
+              "* *model* >> PROMPT:\n\nsecond prompt\n"
+              "** [model: RESPONSE]\n\nsecond answer\n"
+              "* *model* >> PROMPT:\n"))
+    buffer))
+
+(ert-deftest ollama-buddy-test-narrow-scratch-response ()
+  "The scratch chat narrows to the latest response body."
+  (let ((buffer (ollama-buddy-command-test--scratch-chat-buffer))
+        (ollama-buddy-narrow-scratch-response t))
+    (unwind-protect
+        (with-current-buffer buffer
+          (let ((session (ollama-buddy--make-session
+                          :buffer buffer :name "Scratch" :scratch t)))
+            (cl-letf (((symbol-function 'ollama-buddy--session-for-buffer)
+                       (lambda (_) session)))
+              (ollama-buddy--narrow-scratch-response)
+              (should (buffer-narrowed-p))
+              (should (equal "second answer\n"
+                             (buffer-substring-no-properties
+                              (point-min) (point-max))))
+              (widen)
+              (should (string-match-p "first answer" (buffer-string))))))
+      (kill-buffer buffer))))
+
+(ert-deftest ollama-buddy-test-narrow-scratch-response-disabled ()
+  "The scratch response is not narrowed when the option is nil."
+  (let ((buffer (ollama-buddy-command-test--scratch-chat-buffer))
+        (ollama-buddy-narrow-scratch-response nil))
+    (unwind-protect
+        (with-current-buffer buffer
+          (let ((session (ollama-buddy--make-session
+                          :buffer buffer :name "Scratch" :scratch t)))
+            (cl-letf (((symbol-function 'ollama-buddy--session-for-buffer)
+                       (lambda (_) session)))
+              (ollama-buddy--narrow-scratch-response)
+              (should-not (buffer-narrowed-p)))))
+      (kill-buffer buffer))))
+
+(ert-deftest ollama-buddy-test-narrow-scratch-response-ignores-normal-chat ()
+  "Normal chat responses are not narrowed."
+  (let ((buffer (ollama-buddy-command-test--scratch-chat-buffer))
+        (ollama-buddy-narrow-scratch-response t))
+    (unwind-protect
+        (with-current-buffer buffer
+          (let ((session (ollama-buddy--make-session
+                          :buffer buffer :name "Chat" :scratch nil)))
+            (cl-letf (((symbol-function 'ollama-buddy--session-for-buffer)
+                       (lambda (_) session)))
+              (ollama-buddy--narrow-scratch-response)
+              (should-not (buffer-narrowed-p)))))
+      (kill-buffer buffer))))
+
+(ert-deftest ollama-buddy-test-narrow-scratch-response-live-grows ()
+  "Live narrowing follows the streaming response as it grows."
+  (let ((buffer (generate-new-buffer " *ob-scratch-live*"))
+        (ollama-buddy-narrow-scratch-response t))
+    (unwind-protect
+        (with-current-buffer buffer
+          (org-mode)
+          (insert "* *model* >> PROMPT:\n\nprompt text\n"
+                  "** [model: RESPONSE]\n\n")
+          (let ((start (copy-marker (point)))
+                (session (ollama-buddy--make-session
+                          :buffer buffer :name "Scratch" :scratch t)))
+            (cl-letf (((symbol-function 'ollama-buddy--session-for-buffer)
+                       (lambda (_) session)))
+              (insert "part one")
+              (ollama-buddy--narrow-scratch-response-live start)
+              (should (buffer-narrowed-p))
+              (should (equal "part one"
+                             (buffer-substring-no-properties
+                              (point-min) (point-max))))
+              (should-not (string-match-p ">> PROMPT:" (buffer-string)))
+              (goto-char (point-max))
+              (insert "\npart two")
+              (ollama-buddy--narrow-scratch-response-live start)
+              (should (equal "part one\npart two"
+                             (buffer-substring-no-properties
+                              (point-min) (point-max)))))))
+      (kill-buffer buffer))))
+
 (ert-deftest ollama-buddy-test-minibuffer-prompt-no-selection-falls-back()
   "Forced in-buffer without a selection falls back to chat."
   :tags '(ui)

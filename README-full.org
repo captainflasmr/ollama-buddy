@@ -1020,6 +1020,14 @@ Each menu item is defined using a property list with these key attributes:
 When an in-buffer rewrite is rejected (=C-c C-k=), the original text is
 restored along with the buffer's pre-rewrite modified state.
 
+In-buffer replacements stay entirely in the source buffer and never open the
+scratch chat.  Role-menu commands that use the chat path append their turn to
+the scratch chat (=*Ollama Buddy Scratch*=), which is narrowed to the
+response while it streams in and stays narrowed to just that response body,
+so only the current response is visible.  Widen with =C-x n w=
+to see earlier turns, or set =ollama-buddy-narrow-scratch-response= to =nil=
+to disable the narrowing.
+
 ** Examples
 
 *** Adding New Commands

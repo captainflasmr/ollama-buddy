@@ -3846,6 +3846,14 @@ honours command annotations, @code{chat} forces every region command to the chat
 and @code{in-buffer} forces every region command in-buffer.
 @xref{Roles and Commands, Per-Command Response Destination}, for details.
 
+@strong{Scratch chat:} in-buffer replacements stay entirely in the source buffer
+and never open the scratch chat.  Role-menu commands that use the chat path append
+their turn to the scratch chat buffer (@file{*Ollama Buddy Scratch*}), which is
+narrowed to the response while it streams in and stays narrowed to the
+current response body.  Widen with
+@kbd{C-x n w} to reveal earlier turns, or set
+@code{ollama-buddy-narrow-scratch-response} to @code{nil} to disable the narrowing.
+
 In-buffer replace works with local Ollama models and with any registered
 remote provider.  When the selected model (or a command's @code{:model}
 property) carries a provider prefix such as @code{n:}, the rewrite streams

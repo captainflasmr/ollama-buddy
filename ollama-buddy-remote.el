@@ -185,6 +185,9 @@ This must be called within a `let' that binds `inhibit-read-only' to t."
   (with-current-buffer (get-buffer-create ollama-buddy--chat-buffer)
     (pop-to-buffer (current-buffer))
     (goto-char (point-max))
+    (when (ollama-buddy--scratch-chat-buffer-p)
+      (widen)
+      (goto-char (point-max)))
 
     (unless (> (buffer-size) 0)
       (insert (ollama-buddy--create-intro-message)))
@@ -214,6 +217,7 @@ This must be called within a `let' that binds `inhibit-read-only' to t."
       (insert "\n\n")
       (setq start-point (point))
       (insert "Loading response...")
+      (ollama-buddy--narrow-scratch-response-live start-point)
       (setq ollama-buddy-remote--request-start-time (float-time))
       (ollama-buddy--update-status (format "Sending request to %s..." provider-name))
       (set-register ollama-buddy-default-register "")
@@ -281,7 +285,8 @@ TOKEN-COUNT-SYMBOL is the symbol to set with the token count."
          token-count elapsed-time token-rate
          ollama-buddy--response-wait-duration)
 
-        (ollama-buddy--prepare-prompt-area))
+        (ollama-buddy--prepare-prompt-area)
+        (ollama-buddy--narrow-scratch-response))
 
       ;; Reset start time
       (setq ollama-buddy-remote--request-start-time nil)
@@ -530,6 +535,8 @@ Contains the error body string for display.")
           (save-excursion
             (goto-char (point-max))
             (insert content))
+          (ollama-buddy--narrow-scratch-response-live
+           ollama-buddy-remote--streaming-start-point)
           (when window
             (cond
              (ollama-buddy-auto-scroll
@@ -633,6 +640,7 @@ sends a continuation request through the same provider."
                ;; :PROMPT:/:CACHED:/:LOAD: when available.
                (bound-and-true-p ollama-buddy--last-response-metrics))
               (ollama-buddy--prepare-prompt-area)
+              (ollama-buddy--narrow-scratch-response)
               (setq ollama-buddy-remote--request-start-time nil)
               (ollama-buddy--maybe-goto-prompt window start-point)
               (ollama-buddy--update-status
