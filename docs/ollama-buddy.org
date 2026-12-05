@@ -5522,6 +5522,11 @@ narrowed to the response while it streams in and stays narrowed to the
 current response body.  Widen with
 =C-x n w= to reveal earlier turns, or set
 =ollama-buddy-narrow-scratch-response= to =nil= to disable the narrowing.
+Role-menu requests are stateless by default: each request sends only its own
+prompt, without earlier conversation history, attachments, RAG or web-search
+results, or a one-off session system prompt.  The visible transcript is kept
+for reference.  Set =ollama-buddy-scratch-share-context= to =t= to reuse
+context between scratch queries.
 
 <<Enabling-In_002dBuffer-Replace>>
 *** 23.2 Enabling In-Buffer Replace [[#Enabling-In_002dBuffer-Replace][¶]]

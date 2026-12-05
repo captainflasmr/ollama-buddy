@@ -379,6 +379,42 @@ Exposes `rewrite-args', `send-args', and `scratch-called' to BODY."
                               (point-min) (point-max)))))))
       (kill-buffer buffer))))
 
+(ert-deftest ollama-buddy-test-reset-scratch-context ()
+  "Scratch role-menu context is cleared unless sharing is enabled."
+  (let* ((scratch (ollama-buddy--make-session :name "Scratch" :scratch t))
+         (normal (ollama-buddy--make-session :name "Chat" :scratch nil))
+         (history (make-hash-table :test 'equal)))
+    (puthash "m" '(((role . "user") (content . "old"))) history)
+    (let ((ollama-buddy--active-session scratch)
+          (ollama-buddy--conversation-history-by-model history)
+          (ollama-buddy--current-attachments '((:file "x" :content "y")))
+          (ollama-buddy--attachment-history '("x"))
+          (ollama-buddy--current-system-prompt "old system")
+          (ollama-buddy--current-system-prompt-title "Old")
+          (ollama-buddy--current-system-prompt-source "test")
+          (ollama-buddy-scratch-share-context nil))
+      (ollama-buddy--reset-scratch-context)
+      (should (= 0 (hash-table-count
+                    ollama-buddy--conversation-history-by-model)))
+      (should-not ollama-buddy--current-attachments)
+      (should-not ollama-buddy--attachment-history)
+      (should-not ollama-buddy--current-system-prompt)
+      ;; A normal session is left alone.
+      (setq ollama-buddy--active-session normal
+            ollama-buddy--current-system-prompt "keep me")
+      (ollama-buddy--reset-scratch-context)
+      (should (equal "keep me" ollama-buddy--current-system-prompt)))
+    ;; Sharing preserves the accumulated history.
+    (let ((ollama-buddy--active-session scratch)
+          (ollama-buddy--conversation-history-by-model
+           (let ((h (make-hash-table :test 'equal)))
+             (puthash "m" '(((role . "user") (content . "old"))) h)
+             h))
+          (ollama-buddy-scratch-share-context t))
+      (ollama-buddy--reset-scratch-context)
+      (should (= 1 (hash-table-count
+                    ollama-buddy--conversation-history-by-model))))))
+
 (ert-deftest ollama-buddy-test-minibuffer-prompt-no-selection-falls-back()
   "Forced in-buffer without a selection falls back to chat."
   :tags '(ui)

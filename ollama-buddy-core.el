@@ -653,6 +653,17 @@ widened with `C-x n w'.  Normal chat sessions are unaffected."
   :type 'boolean
   :group 'ollama-buddy)
 
+(defcustom ollama-buddy-scratch-share-context nil
+  "Whether role-menu scratch-chat queries reuse previous context.
+When nil (the default), each role-menu query that uses the disposable
+scratch chat is independent: prior conversation history, attachments,
+RAG and web-search results, and a one-off session system prompt are
+cleared before the request.  The visible scratch transcript is kept,
+so widening with `C-x n w' still shows earlier turns.  Set this to
+non-nil to reuse scratch context between queries."
+  :type 'boolean
+  :group 'ollama-buddy)
+
 (defcustom ollama-buddy-response-post-process-functions
   '(ollama-buddy--normalize-numbered-lists)
   "Functions to run on a streamed response before markdown-to-org conversion.
@@ -3351,6 +3362,29 @@ response body on completion."
       (error
        (message "Could not narrow scratch response: %s"
                 (error-message-string err))))))
+
+(defun ollama-buddy--reset-scratch-context ()
+  "Clear per-request context in the active scratch chat session.
+Does nothing when `ollama-buddy-scratch-share-context' is non-nil or
+the active session is not the disposable scratch session.  The
+scratch buffer's visible transcript is preserved."
+  (unless ollama-buddy-scratch-share-context
+    (when (and ollama-buddy--active-session
+               (ollama-buddy-session-scratch ollama-buddy--active-session))
+      (setq ollama-buddy--conversation-history-by-model
+            (make-hash-table :test 'equal)
+            ollama-buddy--current-attachments nil
+            ollama-buddy--attachment-history nil
+            ollama-buddy--current-system-prompt nil
+            ollama-buddy--current-system-prompt-title nil
+            ollama-buddy--current-system-prompt-source nil)
+      (dolist (var '(ollama-buddy-rag--current-results
+                     ollama-buddy-rag--search-history
+                     ollama-buddy-web-search--current-results
+                     ollama-buddy-web-search--history
+                     ollama-buddy-web-search--last-raw-results))
+        (when (boundp var)
+          (set-default var nil))))))
 
 (defun ollama-buddy--prepare-prompt-area (&optional new-prompt keep-content system-prompt)
   "Prepare the prompt area in the buffer.

@@ -3853,6 +3853,11 @@ narrowed to the response while it streams in and stays narrowed to the
 current response body.  Widen with
 @kbd{C-x n w} to reveal earlier turns, or set
 @code{ollama-buddy-narrow-scratch-response} to @code{nil} to disable the narrowing.
+Role-menu requests are stateless by default: each request sends only its own
+prompt, without earlier conversation history, attachments, RAG or web-search
+results, or a one-off session system prompt.  The visible transcript is kept
+for reference.  Set @code{ollama-buddy-scratch-share-context} to @code{t} to
+reuse context between scratch queries.
 
 In-buffer replace works with local Ollama models and with any registered
 remote provider.  When the selected model (or a command's @code{:model}

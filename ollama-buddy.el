@@ -2318,7 +2318,8 @@ the same time."
   "Open the disposable scratch session used for role-menu queries."
   (interactive)
   (ollama-buddy--session-activate (ollama-buddy--scratch-session))
-  (ollama-buddy--ensure-chat-session))
+  (ollama-buddy--ensure-chat-session)
+  (ollama-buddy--reset-scratch-context))
 
 (defun ollama-buddy-quit ()
   "Close the current Ollama Buddy chat buffer."
@@ -4397,6 +4398,10 @@ prompt and selection go to the chat buffer."
 
       ;; --- Normal branch (unchanged) ---
       (ollama-buddy--ensure-chat-session)
+      ;; Scratch role-menu requests are independent unless context sharing
+      ;; is enabled.  This also covers commands invoked from the scratch
+      ;; buffer itself; normal chat sessions are left untouched.
+      (ollama-buddy--reset-scratch-context)
 
       ;; Apply command-specific parameters if provided
       (when params-alist

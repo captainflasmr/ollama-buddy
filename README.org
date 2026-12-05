@@ -81,7 +81,7 @@ Submit queries, swap models, view token usage and statistics:
 - *Web Search* -- Inline =@search(query)= syntax for real-time web search via Ollama's API
 - *Interactive Menus* -- Transient popup menus with role-based command grouping
 - *Roles & Presets* -- Switchable command configurations (developer, writer, tutor, documenter, custom); each command carries a =:destination= hint (=chat= or =in-buffer=) so rewrites go to the right place automatically
-- *Sessions & History* -- Run several chat sessions concurrently, each with its own model, history, attachments, and in-flight request; save/load conversations and navigate prompt history; role-menu queries go to a disposable scratch session narrowed to the response while it streams (=ollama-buddy-narrow-scratch-response=)
+- *Sessions & History* -- Run several chat sessions concurrently, each with its own model, history, attachments, and in-flight request; save/load conversations and navigate prompt history; role-menu queries go to a disposable scratch session narrowed to the response while it streams (=ollama-buddy-narrow-scratch-response=) and requests are stateless unless =ollama-buddy-scratch-share-context= is set
 - *Thinking Block Folding* -- Reasoning model output (=<think>= tags, DeepSeek API) rendered as collapsible org headings; =TAB= on the heading to peek mid-stream
 - *File Attachments* -- Attach files and images (vision models) to conversations
 - *Model Management* -- Pull, delete, copy models; categorized recommendations; cloud model support
