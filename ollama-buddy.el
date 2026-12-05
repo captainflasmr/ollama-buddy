@@ -1484,6 +1484,76 @@ is ever needed."
     (error
      (message "Error saving history: %s" (error-message-string err)))))
 
+(defun ollama-buddy--history-format-json (arguments)
+  "Return ARGUMENTS pretty-printed as JSON when possible, else raw."
+  (cond
+   ((null arguments) "")
+   ((not (stringp arguments)) (format "%S" arguments))
+   ((string-empty-p arguments) "")
+   (t
+    (condition-case nil
+        (with-temp-buffer
+          (insert arguments)
+          (json-pretty-print (point-min) (point-max))
+          (string-trim (buffer-string)))
+      (error arguments)))))
+
+(defun ollama-buddy--history-tool-calls (message)
+  "Return the tool calls stored in MESSAGE as a list."
+  (let ((calls (alist-get 'tool_calls message)))
+    (cond
+     ((vectorp calls) (append calls nil))
+     ((listp calls) calls)
+     (t nil))))
+
+(defun ollama-buddy--history-format-display (model history)
+  "Return the formatted conversation history display for MODEL and HISTORY."
+  (with-temp-buffer
+    (insert (format "#+title: Conversation History for model: *%s*\n\n" model))
+    (if (null history)
+        (insert "No conversation history available")
+      (let* ((tool-names (make-hash-table :test 'equal))
+             (user-count (cl-count "user" history
+                                   :key (lambda (message)
+                                          (alist-get 'role message))
+                                   :test #'equal))
+             (message-count (length history)))
+        (insert (format "History contains %d messages (%d user prompt%s)\n\n"
+                        message-count user-count
+                        (if (= user-count 1) "" "s")))
+        (dolist (message history)
+          (let* ((role (or (alist-get 'role message) "unknown"))
+                 (content (or (alist-get 'content message) ""))
+                 (calls (ollama-buddy--history-tool-calls message)))
+            (if (equal role "tool")
+                (let* ((id (alist-get 'tool_call_id message))
+                       (tool-name (and id (gethash id tool-names))))
+                  (insert (format "* [TOOL RESULT%s]\n\n"
+                                  (if tool-name
+                                      (format ": %s" tool-name)
+                                    "")))
+                  (if (string-empty-p content)
+                      (insert "(empty result)\n\n")
+                    (insert "#+begin_example\n" content "\n#+end_example\n\n")))
+              (insert (format "* [%s]\n\n" (upcase role)))
+              (unless (string-empty-p content)
+                (insert content "\n\n"))
+              (when (and (string-empty-p content) (null calls))
+                (insert "(empty message)\n\n"))
+              (when calls
+                (insert "** Tool Calls\n\n")
+                (dolist (call calls)
+                  (let* ((function (alist-get 'function call))
+                         (name (or (alist-get 'name function) "unknown"))
+                         (arguments (or (alist-get 'arguments function) "")))
+                    (puthash (alist-get 'id call) name tool-names)
+                    (insert (format "*** %s\n\n" name))
+                    (unless (string-empty-p arguments)
+                      (insert "#+begin_src json\n"
+                              (ollama-buddy--history-format-json arguments)
+                              "\n#+end_src\n\n"))))))))))
+    (buffer-string)))
+
 (defun ollama-buddy-history-edit-model ()
   "Edit the conversation history for a specific MODEL."
   (interactive)
@@ -1501,19 +1571,7 @@ is ever needed."
 
       ;; Get this model's history
       (let ((model-history (gethash model ollama-buddy--conversation-history-by-model nil)))
-        ;; Display the history in human-readable format initially
-        (insert (format "#+title: Conversation History for model: *%s*\n\n" model))
-        
-        (if (null model-history)
-            (insert "No conversation history available")
-          (let ((history-count (/ (length model-history) 2)))
-            (insert (format "History contains %d message pairs\n\n" history-count))
-            ;; Display the history in chronological order
-            (dolist (msg model-history)
-              (let* ((role (alist-get 'role msg))
-                     (content (alist-get 'content msg)))
-                (insert (format "* [%s]\n\n" (upcase role)))
-                (insert (format "%s\n\n" content)))))))
+        (insert (ollama-buddy--history-format-display model model-history)))
       
       (let ((map (copy-keymap org-mode-map)))  ;; Start with org-mode map
         (define-key map (kbd "C-x C-q")
