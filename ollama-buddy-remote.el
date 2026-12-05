@@ -646,6 +646,20 @@ sends a continuation request through the same provider."
         (setq ollama-buddy-remote--streaming-tool-call-acc nil
               ollama-buddy-remote--streaming-tool-continuation-p nil)))))
 
+(defun ollama-buddy-remote--tool-batch-start (start-point)
+  "Return the start of the current response turn for START-POINT.
+START-POINT is the response content position returned by
+`ollama-buddy-remote--prepare-chat-buffer'.  Move back over the
+current `** [MODEL: RESPONSE]' heading and any blank lines before it
+so a rebuilt tool batch replaces the empty eager response heading."
+  (save-excursion
+    (goto-char start-point)
+    (if (not (re-search-backward "^\\*\\* \\[[^]\n]*: RESPONSE\\]" nil t))
+        start-point
+      (goto-char (line-beginning-position))
+      (skip-chars-backward " \t\n")
+      (point))))
+
 (defun ollama-buddy-remote--handle-tool-calls
     (tool-calls content start-point prompt tool-continuation-p)
   "Handle tool calls from a remote provider streaming response.
@@ -698,9 +712,11 @@ TOOL-CONTINUATION-P is non-nil if this is already a continuation."
         ;; Rebuild buffer with structured tool batch display
         (when (buffer-live-p (get-buffer ollama-buddy--chat-buffer))
           (with-current-buffer ollama-buddy--chat-buffer
-            (let ((inhibit-read-only t))
+            (let ((inhibit-read-only t)
+                  (batch-start (ollama-buddy-remote--tool-batch-start
+                                start-point)))
               (ollama-buddy--rebuild-tool-batch
-               start-point model batch-tool-calls batch-tool-results
+               batch-start model batch-tool-calls batch-tool-results
                nil  ; thinking-content
                (when (and content (not (string-empty-p content))) content)))))
 

@@ -326,6 +326,28 @@ response and finalizes.  Returns the chat buffer."
     (ollama-buddy-remote--streaming-finalize)
     (ollama-buddy-session-buffer scratch)))
 
+(ert-deftest ollama-buddy-test-remote-tool-batch-start ()
+  "A remote tool batch starts before the empty eager response heading."
+  (with-temp-buffer
+    (insert "* *p:model* >> PROMPT: do it\n\n"
+            "** [p:model: RESPONSE]\n\n"
+            "tool content")
+    (let ((start (save-excursion
+                   (goto-char (point-min))
+                   (search-forward "tool content")
+                   (match-beginning 0)))
+          (expected (save-excursion
+                      (goto-char (point-min))
+                      (search-forward "do it")
+                      (point))))
+      (should (equal expected
+                     (ollama-buddy-remote--tool-batch-start start)))))
+  ;; Without a response heading, fall back to the supplied position.
+  (with-temp-buffer
+    (insert "content")
+    (should (equal (point-min)
+                   (ollama-buddy-remote--tool-batch-start (point-min))))))
+
 (ert-deftest ollama-buddy-test-remote-response-layout ()
   "A remote streaming response keeps heading, drawer, and body layout.
 The response heading sits on its own line, the property drawer goes
