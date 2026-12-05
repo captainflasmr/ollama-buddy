@@ -179,8 +179,8 @@ Ollama Buddy v7.8.0  ·  Ollama v0.40.19
 [Chat]                 [Menus]                [Help]
 o  Open chat           O  Roles               i  Info manual
 R  Switch role         M  Model               I  Install extras
-s  Send prompt         P  Prompts
-x  Cancel request      C  Context
+                       P  Prompts
+                       C  Context
                        H  History
                        S  Sessions
                        T  Tools
@@ -422,7 +422,7 @@ OR
 | @               | Inline @ command completion             |
 | /               | Inline slash-command completion         |
 
-Transient keys: =s= Send, =x= Cancel;
+Transient keys:
 =R= Switch role, =O= Roles, =M= Model, =P= Prompts, =C= Context, =H= History, =T= Tools,
 =G= Parameters, =S= Sessions, =+= Settings, =A= Authentication, =i= Info manual,
 =I= Install extras.

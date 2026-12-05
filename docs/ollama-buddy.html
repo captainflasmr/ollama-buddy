@@ -1474,7 +1474,7 @@ front-end) gives a quick jump list.
 typing anything &mdash; useful when a model stops mid-response or after tool results
 </li><li>Use <code class="code">C-c O u</code> (or <code class="code">/rewind</code>) to rewind the conversation to a previous prompt
 </li><li>Use <code class="code">M-p</code> and <code class="code">M-n</code> to navigate through prompt history
-</li><li>Press <code class="code">C-c O x</code> to cancel a request if it&rsquo;s taking too long
+</li><li>Press <code class="code">C-c C-k</code> to cancel a request if it&rsquo;s taking too long
 </li><li>Press <code class="code">C-a</code> for smart beginning-of-line: first press jumps to the start of the prompt text (after &ldquo;&gt;&gt; PROMPT:&rdquo;), second press goes to column 0
 </li></ul>
 
@@ -6936,7 +6936,7 @@ session.  The data survives session save/load since it is in the buffer text.
 </ul>
 <div class="subsection-level-extent" id="How-do-I-cancel-a-request-that_0027s-taking-too-long_003f">
 <h4 class="subsection"><span>29.2.1 How do I cancel a request that&rsquo;s taking too long?<a class="copiable-link" href="#How-do-I-cancel-a-request-that_0027s-taking-too-long_003f"> &para;</a></span></h4>
-<p>Press <code class="code">C-c O x</code> or select &quot;Kill Request&quot; from the menu.
+<p>Press <code class="code">C-c C-k</code> in the chat buffer.
 </p>
 </div>
 <div class="subsection-level-extent" id="How-can-I-save-my-conversations_003f">
@@ -7151,7 +7151,7 @@ session.  The data survives session save/load since it is in the buffer text.
 <dl class="table">
 <dt>Symptom: Chat buffer becomes unresponsive</dt>
 <dd><ul class="itemize mark-bullet">
-<li>Cancel any running requests with <code class="code">C-c O x</code>
+<li>Cancel any running requests with <code class="code">C-c C-k</code>
 </li><li>Check if Emacs is using high CPU
 </li><li>Try disabling token statistics display
 </li><li>Close and reopen the chat buffer

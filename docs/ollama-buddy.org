@@ -1357,7 +1357,7 @@ You can also:
   results
 - Use =C-c P b= (or =/rewind=) to rewind the conversation to a previous prompt
 - Use =M-p= and =M-n= to navigate through prompt history
-- Press =? x= to cancel a request if it's taking too long
+- Press =C-c C-k= to cancel a request if it's taking too long
 - Press =C-a= for smart beginning-of-line: first press jumps to the
   start of the prompt text (after “>> PROMPT:”), second press goes to
   column 0
@@ -7007,7 +7007,7 @@ Quantized models (e.g., Q4_K_M variants) require less RAM.
 :CUSTOM_ID: how-do-i-cancel-a-request-thats-taking-too-long
 :CLASS: subsection
 :END:
-Press =? x= or select "Kill Request" from the menu.
+Press =C-c C-k= in the chat buffer.
 
 <<How-can-I-save-my-conversations_003f>>
 **** 29.2.2 How can I save my conversations? [[#How-can-I-save-my-conversations_003f][¶]]
@@ -7280,7 +7280,7 @@ Asked Questions]], Up: [[#Top][Ollama Buddy]]  
 :CLASS: subsection
 :END:
 - Symptom: Chat buffer becomes unresponsive :: - Cancel any running
-    requests with =? x=
+    requests with =C-c C-k=
   - Check if Emacs is using high CPU
   - Try disabling token statistics display
   - Close and reopen the chat buffer

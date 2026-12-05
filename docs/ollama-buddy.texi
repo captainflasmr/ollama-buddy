@@ -797,7 +797,7 @@ You can also:
 typing anything --- useful when a model stops mid-response or after tool results
 @item Use @code{C-c P b} (or @code{/rewind}) to rewind the conversation to a previous prompt
 @item Use @code{M-p} and @code{M-n} to navigate through prompt history
-@item Press @code{? x} to cancel a request if it's taking too long
+@item Press @code{C-c C-k} to cancel a request if it's taking too long
 @item Press @code{C-a} for smart beginning-of-line: first press jumps to the start of the prompt text (after ``>> PROMPT:''), second press goes to column 0
 @end itemize
 
@@ -5026,7 +5026,7 @@ Quantized models (e.g., Q4_K_M variants) require less RAM.
 @section Usage Questions
 
 @subsection How do I cancel a request that's taking too long?
-Press @code{? x} or select "Kill Request" from the menu.
+Press @code{C-c C-k} in the chat buffer.
 
 @subsection How can I save my conversations?
 Use @code{C-c S w} to save the current session, giving it a name. You can restore it later with @code{C-c S f}.
@@ -5172,7 +5172,7 @@ Yes, the user system prompts are stored as plain text .org files in your `ollama
 @table @asis
 @item Symptom: Chat buffer becomes unresponsive
 @itemize @bullet
-@item Cancel any running requests with @code{? x}
+@item Cancel any running requests with @code{C-c C-k}
 @item Check if Emacs is using high CPU
 @item Try disabling token statistics display
 @item Close and reopen the chat buffer

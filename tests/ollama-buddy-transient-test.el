@@ -198,10 +198,8 @@
 (ert-deftest ollama-buddy-test-transient-actions ()
   "The transient provides the chat actions and current sub-menus."
   :tags '(ui)
-  (should (eq (ollama-buddy-test--transient-command "s")
-              #'ollama-buddy--send-prompt))
-  (should (eq (ollama-buddy-test--transient-command "x")
-              #'ollama-buddy--cancel-request))
+  (should-not (ollama-buddy-test--transient-command "s"))
+  (should-not (ollama-buddy-test--transient-command "x"))
   (should (eq (ollama-buddy-test--transient-command "S")
               #'ollama-buddy-transient-sessions-menu))
   (should (eq (ollama-buddy-test--transient-command "+")

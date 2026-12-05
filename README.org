@@ -450,12 +450,10 @@ uppercase =C-c= sequences.
 | @              | Inline =@= command completion                              |
 | /              | Inline slash-command completion                            |
 
-Send and cancel are also available in the transient menu:
+Other transient menu keys:
 
 | Transient key  | Action                                                     |
 |----------------+------------------------------------------------------------|
-| s              | Send prompt                                                |
-| x              | Cancel request                                             |
 | n              | New session                                               |
 | o              | Open or switch chat (prompts when several are live)       |
 | R              | Switch role                                               |
@@ -495,7 +493,7 @@ The previous, larger chat keymap is still available.  Set
 | =/api/version=            | GET    | Get Ollama version                 | Yes       | Displayed on the chat welcome screen            |
 | =HEAD /api/blobs/:digest= | HEAD   | Check if blob exists               | No        | Not needed for current functionality           |
 | =POST /api/blobs/:digest= | POST   | Push a blob                        | No        | Not needed for current functionality           |
-| Cancel requests           | Custom | Terminate ongoing request          | Yes       | =? x= in chat buffer                           |
+| Cancel requests           | Custom | Terminate ongoing request          | Yes       | =C-c C-k= in chat buffer                      |
 
 ** Chat API Parameters (=/api/chat=)
 

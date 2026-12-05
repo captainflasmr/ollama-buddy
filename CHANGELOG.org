@@ -16,7 +16,7 @@ Chat keybinding rationalisation and transient sub-menus.
 
 - *Rationalised chat keymap* -- The chat buffer keeps the familiar send (=C-c C-c= / =C-c RET=), cancel (=C-c C-k=), and transient-menu (=?=) keys.  The chat-buffer =C-c O= binding was removed; =C-c O= remains the recommended global binding for opening the transient.  The Model menu keeps the familiar =C-c m= shortcut (with =C-c M= as an alias), and the remaining direct sub-menu keys use Org-free sequences (mostly uppercase).  Other old lowercase =C-c <letter>= bindings were removed.  Prompt history remains on =M-p= / =M-n=, and =M-r= searches prompt history directly (an intentional override of Org's =move-to-window-line-top-bottom=).  Rewind and attach live in the transient menu and sub-menus.  The standalone continue helper remains available as =M-x ollama-buddy-send-continue=.
 
-- *Transient menu* -- The main entry point is now a top-level transient menu, opened with =?= in the chat buffer or =C-c O= globally.  Its keys open dedicated Model, Prompts, Context, History, Sessions, Tools, Parameters, Settings, and Authentication sub-menus instead of listing every command in a single 4x2 grid; the Menus entries are laid out in two side-by-side columns.  The transient header displays the Ollama Buddy and Ollama software versions, and its Chat group provides Send (=s=), Cancel (=x=), and Switch role (=R=); Roles directory moved into the role menu on =D=.  Rewind is in the Prompts menu's Browse Prompts group on =b=, and Launch agent is in the Model menu on =l= (Pull moved to =p=).
+- *Transient menu* -- The main entry point is now a top-level transient menu, opened with =?= in the chat buffer or =C-c O= globally.  Its keys open dedicated Model, Prompts, Context, History, Sessions, Tools, Parameters, Settings, and Authentication sub-menus instead of listing every command in a single 4x2 grid; the Menus entries are laid out in two side-by-side columns.  The transient header displays the Ollama Buddy and Ollama software versions, and its Chat group provides Switch role (=R=); Roles directory moved into the role menu on =D=.  Rewind is in the Prompts menu's Browse Prompts group on =b=, and Launch agent is in the Model menu on =l= (Pull moved to =p=).
 
 - *Direct sub-menu access* -- Each domain has a direct chat-buffer binding: =C-c m= / =C-c M= Model, =C-c P= Prompts, =C-c C= Context, =C-c H= History, =C-c S= Sessions, =C-c T= Tools, =C-c G= Parameters, =C-c += Settings, and =C-c A= Authentication.  The transient uses the same keys.
 
@@ -57,6 +57,8 @@ Chat keybinding rationalisation and transient sub-menus.
 - *=C-c A= now opens the Authentication menu* -- The annotate-last-response command moved to the Context menu (=C-c C n=).  Previously =C-c A= was bound twice (Authentication and annotate), so the annotate binding silently shadowed the documented Authentication menu.
 
 - *Custom prompt command removed* -- The separate Custom prompt role command (=e=, =ollama-buddy--menu-custom-prompt=) has been removed because the Minibuffer Prompt (=i=) now covers both free-form prompts and selection-aware prompts.  Built-in and preset role definitions no longer include it; custom role files that still reference =ollama-buddy--menu-custom-prompt= must drop the entry.
+
+- *Send and cancel removed from the transient* -- The top-level transient no longer provides =s= Send prompt or =x= Cancel request.  Use =C-c C-c= / =C-c RET= to send and =C-c C-k= to cancel in the chat buffer.
 
 *** Bug Fixes
 

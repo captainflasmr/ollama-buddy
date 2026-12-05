@@ -275,9 +275,7 @@
    ["Chat"
     ("o" "Open or switch chat" ollama-buddy--open-chat)
     ("R" "Switch role" ollama-buddy-roles-switch-role)
-    ("n" "New session" ollama-buddy-sessions-new)
-    ("s" "Send prompt" ollama-buddy--send-prompt)
-    ("x" "Cancel request" ollama-buddy--cancel-request)]
+    ("n" "New session" ollama-buddy-sessions-new)]
 
    ["Menus"
     ("O" "Roles" ollama-buddy-role-transient-menu)
