@@ -9,78 +9,25 @@ This document contains the current bugs/improvements, this is just for me mainly
 
 * Bugs/Improvements
 
-** TODO added new deepseek-v4-flash
-
-** TODO check the code rendering md to org
-
-** TODO keybindings in ollama chat buffer are reserved
+** DOING keybindings in ollama chat buffer are reserved
 
 ** TODO completion module is Ollama-only and limited
 
 ollama-buddy-completion.el hardcodes /api/generate so no remote provider can power inline completions. Also lacks progress feedback, caching, customisable temperature/system-prompt, and partial-accept. Supporting remote providers (especially Copilot) would add significant value.
 
-** TODO cancel a request C-c C-k opens up
-
-These default coding systems were tried to safely encode the following
-problematic characters in the buffer â€˜*Ollama Buddy Chat*â€™:
-  Coding System           Pos  Codepoint  Char
-  utf-8-unix             5366  #x3FFF86   †
-                         5371  #x3FFFE2   â
-                         5372  #x3FFFC7   Ç
-                         5377  #x3FFFDE   Þ
-                         5378  #x3FFF93   “
-                          ...             
-
-However, each of them encountered characters it couldnâ€™t encode safely:
-  utf-8-unix cannot safely encode these: † â Ç Þ “ ‚ å á • — ...
-
-Click on a character (or switch to this window by â€˜C-w wâ€™
-and select the characters by RET) to jump to the place it appears,
-where â€˜C-u C-x =â€™ will give information about it.
-
-Select one of the safe coding systems listed below,
-or cancel the writing with C-g and edit the buffer
-   to remove or modify the problematic characters,
-or specify any other coding system (and risk losing
-   the problematic characters).
-
-  raw-text no-conversion
-
-** TODO multiple chat sessions?
-
-** DOING Improve svg
-
-** DOING plan mode
-
 ** DOING structured outputs
 
 ** TODO annotate code prompt
-
-** TODO tidy up welcome screen
-
-** TODO maybe tidying up tooling output
 
 ** TODO tool: check multiple ediffs can be added with propose_file_changes
 
 ** TODO regenerate videos
 
-** TODO review testing framework
-
-** TODO clean up testing folder
-
 ** TODO No streaming with hiding reasoning corrupts output
-
-** TODO session encryption
-
-Sessions are saved as plaintext .el files. If conversations contain sensitive content or API responses with PII there is no encryption or access control.
 
 ** TODO rationalise slash command and transient menu overlap
 
 30+ slash commands partially duplicate the transient menu. Some rationalisation of which commands live where would reduce confusion.
-
-** TODO configurable request timeout
-
-Outside of benchmark mode there is no configurable timeout for long-running requests. A stuck request just hangs.
 
 * Issues
 
