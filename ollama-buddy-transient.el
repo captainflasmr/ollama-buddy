@@ -10,6 +10,7 @@
 (require 'ollama-buddy-user-prompts nil t)
 (require 'ollama-buddy-project nil t)
 (require 'ollama-buddy-rag nil t)
+(require 'ollama-buddy-annotate nil t)
 
 ;; Forward declarations for functions defined in ollama-buddy.el
 (declare-function ollama-buddy-history-edit-model "ollama-buddy")

@@ -260,6 +260,10 @@
              (cdr (transient-get-suffix 'ollama-buddy-transient-tools-menu key))
              :transient))))
 
+(ert-deftest ollama-buddy-test-transient-annotate-command-defined ()
+  "The transient's annotation suffix is loaded before menu setup."
+  (should (fboundp 'ollama-buddy-annotate-apply-last-response)))
+
 (ert-deftest ollama-buddy-test-submenu-lowercase-actions ()
   "Sub-menu actions use lowercase keys where there is no collision."
   :tags '(ui)
