@@ -542,7 +542,7 @@ Cloud models appear in the list marked with @code{☁}.
 @item Using the transient menu
 Press @code{C-c O} for the transient menu.  The top level keeps direct
 open/switch and new-session actions (switch role is inside Chat & Sessions,
-@code{S R}) and opens seven larger menus: Chat & Sessions, Model &
+@code{S R}) and opens the top-level menus: Chat & Sessions, Model,
 Parameters, Prompts & History, Context, RAG, Tools & Settings, and
 Authentication, plus Roles.
 
@@ -1211,7 +1211,7 @@ Set @code{ollama-buddy-multishot-timeout} to @code{nil} to disable.
 
 @subsection Benchmark All Models
 
-Use the Model & Parameters menu (@kbd{C-c M b}) to
+Use the Model menu (@kbd{C-c M b}) to
 automatically send a prompt to every available model via multishot.  This
 builds persistent token usage statistics for all accessible models in one
 command.  Embedding models are filtered out.
@@ -1736,20 +1736,28 @@ rather than a list of every command.  From here you can access:
 
 @itemize @bullet
 @item @strong{Chat & Sessions} (@code{S}): Open or switch chat, switch role, roles directory, new/load/save/rename session, sessions directory, and rewind.
-@item @strong{Model & Parameters} (@code{M}): Model selection, management, pull, recommended models, information, multishot, unload, keepalive, benchmark, thinking and thinking level; all parameters (@code{G}), default/creative/precise profiles, reset, help, and the params-in-header toggle.
-@item @strong{Prompts & History} (@code{P}): Show/set/reset the system prompt, global prompt toggle, user prompts, tone, prompt browsing, and history controls.
+@item @strong{Toggles} (@code{t/e/u/g/!}): Stateful toggles for tools, auto-execute, unguarded mode, auto-scroll, and airplane mode.
+@item @strong{Model} (@code{M}): Model selection, management, pull, recommended models, information, multishot, unload, keepalive, benchmark, thinking and thinking level.
+@item @strong{Parameters} (@code{P}): All parameters, default/creative/precise profiles, reset, help, and the params-in-header toggle.
+@item @strong{Prompts & History} (@code{H}): Show/set/reset the system prompt, global prompt toggle, user prompts, tone, prompt browsing, and history controls.
 @item @strong{Context} (@code{C}): Attachments, web search, project context, context display settings, and annotation.
 @item @strong{RAG} (@code{R}): Index, search, and attach retrieval-augmented context.
-@item @strong{Tools & Settings} (@code{T}): Tool calling, auto-execute, unguarded mode, tool list, in-buffer replacement, completion mode, debug, token statistics, Markdown conversion, history indicator, params-in-header, streaming, auto-scroll, backend, and airplane mode.
+@item @strong{Tools & Settings} (@code{T}): Tool list, in-buffer replacement, completion mode, debug, token statistics, Markdown conversion, history indicator, params-in-header, streaming, and backend.
 @item @strong{Authentication} (@code{A}): Ollama Cloud and GitHub Copilot.
 @item @strong{Roles} (@code{O}): User-defined role commands.
 @end itemize
 
 @itemize @bullet
 @item @code{o} :: Open or switch chat; @code{n} :: New session (switch role is inside Chat & Sessions: @code{S R})
+@item @code{t} :: Tools
+@item @code{e} :: Auto-execute
+@item @code{u} :: Unguarded
+@item @code{g} :: Auto-scroll
+@item @code{!} :: Airplane mode
 @item @code{S} :: Chat & sessions
-@item @code{M} :: Model & parameters
-@item @code{P} :: Prompts & history
+@item @code{M} :: Model
+@item @code{P} :: Parameters
+@item @code{H} :: Prompts & history
 @item @code{C} :: Context
 @item @code{R} :: RAG
 @item @code{T} :: Tools & settings
@@ -1757,7 +1765,7 @@ rather than a list of every command.  From here you can access:
 @item @code{O} :: Roles
 @end itemize
 
-Toggles show live @code{[on]}/@code{[off]} state (including the tri-state in-buffer destination and the backend name) and keep the transient open.
+The top-level toggles (@code{t/e/u/g/!}) show live @code{[on]}/@code{[off]} state and keep the transient open; the in-buffer destination and backend labels also show live state.
 
 These chat-buffer shortcuts remain available; the top-level transient uses the merged menus above:
 
@@ -1775,7 +1783,7 @@ These chat-buffer shortcuts remain available; the top-level transient uses the m
 @end itemize
 
 Parameters can be opened directly with @code{C-c G}, or from the
-transient menu with @code{M G}.  The user-defined Roles menu is the transient's
+transient menu with @code{P}.  The user-defined Roles menu is the transient's
 @code{O} entry (@code{C-c O O} globally, @code{? O} in chat); @code{C-c R} is an
 optional direct global shortcut.
 
@@ -4214,7 +4222,7 @@ The tool function receives an alist of arguments parsed from the model's JSON re
 @section Interactive Commands
 
 @table @code
-@item ollama-buddy-tools-toggle (@kbd{C-c T t})
+@item ollama-buddy-tools-toggle (@kbd{t} at the top level)
 Toggle tool calling on or off. When toggled, the header line updates to show/hide the @code{⚒} indicator.
 
 @item ollama-buddy-tools-toggle-safe-mode
@@ -4250,7 +4258,7 @@ The @code{⚒} (hammer and wrench) indicator appears in two places with differen
 
 @table @asis
 @item Header line
-Shows @code{⚒} when tool calling is currently @emph{enabled} (toggled on with @kbd{C-c T t}). This indicates that tool calls will be sent to the model.
+Shows @code{⚒} when tool calling is currently @emph{enabled} (toggled on with @kbd{t} at the top level). This indicates that tool calls will be sent to the model.
 
 @item Prompt line
 Shows @code{⚒} when the current model @emph{supports} tool calling. This appears regardless of whether tools are enabled, helping you identify which models can use tools.
@@ -4259,7 +4267,7 @@ Shows @code{⚒} when the current model @emph{supports} tool calling. This appea
 For example, with a tool-capable model like @code{qwen3:8b}:
 @itemize @bullet
 @item The prompt always shows: @code{* *qwen3:8b* ⚒ >> PROMPT:}
-@item The header line shows @code{⚒} only when you've enabled tools with @kbd{C-c T t}
+@item The header line shows @code{⚒} only when you've enabled tools with @kbd{t} at the top level
 @end itemize
 
 Additional places showing tool capability:

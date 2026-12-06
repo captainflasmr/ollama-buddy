@@ -1139,7 +1139,7 @@ Cloud models appear in the list marked with <code class="code">☁</code>.
 <dt>Using the transient menu</dt>
 <dd><p>Press <code class="code">C-c O</code> for the transient menu.  The top level keeps direct
 open/switch and new-session actions (switch role is inside Chat &amp; Sessions,
-<code class="code">S R</code>) and opens seven larger menus: Chat &amp; Sessions, Model &amp;
+<code class="code">S R</code>) and opens the top-level menus: Chat &amp; Sessions, Model,
 Parameters, Prompts &amp; History, Context, RAG, Tools &amp; Settings, and
 Authentication, plus Roles.
 </p>
@@ -2003,7 +2003,7 @@ Set <code class="code">ollama-buddy-multishot-timeout</code> to <code class="cod
 <div class="subsection-level-extent" id="Benchmark-All-Models">
 <h4 class="subsection"><span>7.8.1 Benchmark All Models<a class="copiable-link" href="#Benchmark-All-Models"> &para;</a></span></h4>
 
-<p>Use the Model &amp; Parameters menu (<kbd class="kbd">C-c M b</kbd>) to
+<p>Use the Model menu (<kbd class="kbd">C-c M b</kbd>) to
 automatically send a prompt to every available model via multishot.  This
 builds persistent token usage statistics for all accessible models in one
 command.  Embedding models are filtered out.
@@ -2719,20 +2719,28 @@ rather than a list of every command.  From here you can access:
 </p>
 <ul class="itemize mark-bullet">
 <li><strong class="strong">Chat &amp; Sessions</strong> (<code class="code">S</code>): Open or switch chat, switch role, roles directory, new/load/save/rename session, sessions directory, and rewind.
-</li><li><strong class="strong">Model &amp; Parameters</strong> (<code class="code">M</code>): Model selection, management, pull, recommended models, information, multishot, unload, keepalive, benchmark, thinking and thinking level; all parameters (<code class="code">G</code>), default/creative/precise profiles, reset, help, and the params-in-header toggle.
-</li><li><strong class="strong">Prompts &amp; History</strong> (<code class="code">P</code>): Show/set/reset the system prompt, global prompt toggle, user prompts, tone, prompt browsing, and history controls.
+</li><li><strong class="strong">Toggles</strong> (<code class="code">t/e/u/g/!</code>): Stateful toggles for tools, auto-execute, unguarded mode, auto-scroll, and airplane mode.
+</li><li><strong class="strong">Model</strong> (<code class="code">M</code>): Model selection, management, pull, recommended models, information, multishot, unload, keepalive, benchmark, thinking and thinking level.
+</li><li><strong class="strong">Parameters</strong> (<code class="code">P</code>): All parameters, default/creative/precise profiles, reset, help, and the params-in-header toggle.
+</li><li><strong class="strong">Prompts &amp; History</strong> (<code class="code">H</code>): Show/set/reset the system prompt, global prompt toggle, user prompts, tone, prompt browsing, and history controls.
 </li><li><strong class="strong">Context</strong> (<code class="code">C</code>): Attachments, web search, project context, context display settings, and annotation.
 </li><li><strong class="strong">RAG</strong> (<code class="code">R</code>): Index, search, and attach retrieval-augmented context.
-</li><li><strong class="strong">Tools &amp; Settings</strong> (<code class="code">T</code>): Tool calling, auto-execute, unguarded mode, tool list, in-buffer replacement, completion mode, debug, token statistics, Markdown conversion, history indicator, params-in-header, streaming, auto-scroll, backend, and airplane mode.
+</li><li><strong class="strong">Tools &amp; Settings</strong> (<code class="code">T</code>): Tool list, in-buffer replacement, completion mode, debug, token statistics, Markdown conversion, history indicator, params-in-header, streaming, and backend.
 </li><li><strong class="strong">Authentication</strong> (<code class="code">A</code>): Ollama Cloud and GitHub Copilot.
 </li><li><strong class="strong">Roles</strong> (<code class="code">O</code>): User-defined role commands.
 </li></ul>
 
 <ul class="itemize mark-bullet">
 <li><code class="code">o</code> :: Open or switch chat; <code class="code">n</code> :: New session (switch role is inside Chat &amp; Sessions: <code class="code">S R</code>)
+</li><li><code class="code">t</code> :: Tools
+</li><li><code class="code">e</code> :: Auto-execute
+</li><li><code class="code">u</code> :: Unguarded
+</li><li><code class="code">g</code> :: Auto-scroll
+</li><li><code class="code">!</code> :: Airplane mode
 </li><li><code class="code">S</code> :: Chat &amp; sessions
-</li><li><code class="code">M</code> :: Model &amp; parameters
-</li><li><code class="code">P</code> :: Prompts &amp; history
+</li><li><code class="code">M</code> :: Model
+</li><li><code class="code">P</code> :: Parameters
+</li><li><code class="code">H</code> :: Prompts &amp; history
 </li><li><code class="code">C</code> :: Context
 </li><li><code class="code">R</code> :: RAG
 </li><li><code class="code">T</code> :: Tools &amp; settings
@@ -2740,7 +2748,7 @@ rather than a list of every command.  From here you can access:
 </li><li><code class="code">O</code> :: Roles
 </li></ul>
 
-<p>Toggles show live <code class="code">[on]</code>/<code class="code">[off]</code> state (including the tri-state in-buffer destination and the backend name) and keep the transient open.
+<p>The top-level toggles (<code class="code">t/e/u/g/!</code>) show live <code class="code">[on]</code>/<code class="code">[off]</code> state and keep the transient open; the in-buffer destination and backend labels also show live state.
 </p>
 <p>These chat-buffer shortcuts remain available; the top-level transient uses the merged menus above:
 </p>
@@ -2758,7 +2766,7 @@ rather than a list of every command.  From here you can access:
 </li></ul>
 
 <p>Parameters can be opened directly with <code class="code">C-c G</code>, or from the
-transient menu with <code class="code">M G</code>.  The user-defined Roles menu is the transient&rsquo;s
+transient menu with <code class="code">P</code>.  The user-defined Roles menu is the transient&rsquo;s
 <code class="code">O</code> entry (<code class="code">C-c O O</code> globally, <code class="code">? O</code> in chat); <code class="code">C-c R</code> is an
 optional direct global shortcut.
 </p>
@@ -5907,7 +5915,7 @@ options to <code class="code">(p)roceed</code>, <code class="code">(t)runcate</c
 <h3 class="section"><span>24.8 Interactive Commands<a class="copiable-link" href="#Interactive-Commands"> &para;</a></span></h3>
 
 <dl class="table">
-<dt><code class="code">ollama-buddy-tools-toggle (<kbd class="kbd">C-c T t</kbd>)</code></dt>
+<dt><code class="code">ollama-buddy-tools-toggle (<kbd class="kbd">t</kbd> at the top level)</code></dt>
 <dd><p>Toggle tool calling on or off. When toggled, the header line updates to show/hide the <code class="code">⚒</code> indicator.
 </p>
 </dd>
@@ -5951,7 +5959,7 @@ overridden.  The header line turns red and shows <code class="code">☠</code>.
 </p>
 <dl class="table">
 <dt>Header line</dt>
-<dd><p>Shows <code class="code">⚒</code> when tool calling is currently <em class="emph">enabled</em> (toggled on with <kbd class="kbd">C-c T t</kbd>). This indicates that tool calls will be sent to the model.
+<dd><p>Shows <code class="code">⚒</code> when tool calling is currently <em class="emph">enabled</em> (toggled on with <kbd class="kbd">t</kbd> at the top level). This indicates that tool calls will be sent to the model.
 </p>
 </dd>
 <dt>Prompt line</dt>
@@ -5962,7 +5970,7 @@ overridden.  The header line turns red and shows <code class="code">☠</code>.
 <p>For example, with a tool-capable model like <code class="code">qwen3:8b</code>:
 </p><ul class="itemize mark-bullet">
 <li>The prompt always shows: <code class="code">* *qwen3:8b* ⚒ &gt;&gt; PROMPT:</code>
-</li><li>The header line shows <code class="code">⚒</code> only when you&rsquo;ve enabled tools with <kbd class="kbd">C-c T t</kbd>
+</li><li>The header line shows <code class="code">⚒</code> only when you&rsquo;ve enabled tools with <kbd class="kbd">t</kbd> at the top level
 </li></ul>
 
 <p>Additional places showing tool capability:

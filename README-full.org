@@ -103,7 +103,7 @@ If desired, the following will get you going! (of course, have =ollama= running 
 
 - *Airplane Mode*
 
-  - Toggle with =C-c T != (Tools & Settings menu) to completely isolate from the internet
+  - Toggle with =!= at the top level (the specialized Settings menu keeps =C-c + !=) to completely isolate from the internet
   - Blocks all external providers (OpenAI, Claude, Gemini, Grok, Copilot, Codestral, DeepSeek, OpenRouter, OpenCode Go, and any registered provider)
   - Blocks Ollama cloud models and hides them from the Model Management buffer
   - Disables web search (=C-c C w= and =C-c C j=)
@@ -169,35 +169,36 @@ The transient menu leverages Emacs’ =transient.el= package (the same technolog
 ** Main Menu Layout
 
 The main menu is a transient menu: it keeps the direct Chat actions at the
-top and opens seven larger sub-menus for everything else.  The transient menu
+top and opens the top-level menus for everything else.  The transient menu
 also shows the Ollama Buddy and Ollama software versions at the top.
 
 #+begin_src
 Ollama Buddy v7.8.0  ·  Ollama v0.40.19
 
-[Chat]                 [Menus]                [Help]
-o  Open/switch chat    S  Chat & sessions     i  Info manual
-n  New session         M  Model & parameters  I  Install extras
-                       P  Prompts & history
-                       C  Context
-                       R  RAG
-                       T  Tools & settings
-                       A  Authentication
-                       O  Roles
+[Chat]                 [Toggles]              [Menus]                [Help]
+o  Open/switch chat    t  Tools               S  Chat & sessions     i  Info manual
+n  New session         e  Auto-execute        M  Model               I  Install extras
+                       u  Unguarded           P  Parameters
+                       g  Auto-scroll         H  Prompts & history
+                       !  Airplane mode       C  Context
+                                              R  RAG
+                                              T  Tools & settings
+                                              A  Authentication
+                                              O  Roles
 #+end_src
 
 - *Switch role (S R)*: Choose a role preset.  The top-level =R= opens RAG.
 
 ** Accessing Sub-menus
 
-The top-level transient now groups these into seven larger menus; these direct =C-c= bindings remain available in the chat buffer.
+The top-level transient now groups these into top-level menus; these direct =C-c= bindings remain available in the chat buffer.
 
 Each sub-menu can be opened directly from the chat buffer, or by pressing
 its key in the transient menu.
 
 | Key     | Sub-menu                 | Contents                                              |
 |---------+--------------------------+-------------------------------------------------------|
-| C-c m   | Model & Parameters       | Switch/manage/pull models, info, multishot, thinking, parameters, profiles |
+| C-c m   | Model                    | Switch/manage/pull models, info, multishot, thinking  |
 | C-c P   | Prompts & History        | System prompts, prompt library, prompt history, history controls, tone |
 | C-c C   | Context                  | Attachments, web search, project, context display    |
 | C-c H   | History (specialized)    | History controls                                      |
@@ -215,7 +216,7 @@ The other direct sub-menu keys mostly use uppercase =C-c= sequences;
 Settings keeps the legacy =C-c += binding.  The user-defined Roles menu
 is available at the top of the transient menu with =O= (=C-c O O= globally
 or =? O= in chat); =C-c R= is an optional direct global shortcut.
-Parameters are available from the transient menu with =M G= (chat direct =C-c G= remains).  Prompt history browsing remains
+Parameters are available from the top-level transient with =P= (chat direct =C-c G= remains).  Prompt history browsing remains
 on =M-p= / =M-n=; =M-r= searches prompt history directly (and is also
 available under the Prompts & History menu, =C-c P r=).  Prompt turns are indexed
 for imenu, so =M-x imenu= (or your imenu front-end) gives a quick jump list.
@@ -226,7 +227,7 @@ Org mode (=C-c O= remains the global binding).  Rewind is in the Prompts & Histo
 the prompt-history commands.  Attachments live in the
 Context sub-menu (=C-c C a=).
 
-*** Model & Parameters Sub-menu
+*** Model Sub-menu
 
 - *Switch model (m)*: Changes the active LLM.
 - *Manage (g)*: Provider-grouped model management buffer.  Local and cloud models expose Select/Info/Pull/Copy/Delete/Unload (plus Launch where available); external models expose Select/Info only.
@@ -239,13 +240,11 @@ Context sub-menu (=C-c C a=).
 - *Keep alive (v)*: Configure how long Ollama keeps the model in memory.
 - *Benchmark models (b)*: Benchmark all models via multishot.
 - *Thinking (t/s)*: Toggle reasoning (=t=) or choose a named thinking level (=s=).
-- *All parameters (G)*: Open the full parameters menu.
-- *Profiles (d/a/e)*: Apply the Default, Creative, or Precise parameter profile.
-- *Reset all parameters (0)*: Restore default parameter values.
-- *Parameter help (h)*: Explain the available parameters.
-- *Params in header (F)*: Toggle the parameter summary in the header line.
 
 *** Prompts & History Sub-menu
+
+Reached from the top-level transient with =H=; the direct =C-c P= chat
+binding remains the Prompts & History shortcut.
 
 - *Show system prompt (s)*: Display the current system prompt.
 - *Set from current prompt (S)*: Set the current prompt text as the system prompt.
@@ -292,17 +291,17 @@ The top-level transient merges these into Chat & Sessions (=S=); the direct
 
 *** Tools & Settings Sub-menu
 
-- *Tools (t/e/u/l)*: Toggle tool calling, toggle auto-execute, toggle unguarded mode, and list registered tools.
+- *Tools (l)*: List registered tools.
 - *Editing (i/c)*: Cycle the in-buffer replacement destination and toggle completion mode.
 - *Display (d/#/m/>/F)*: Debug mode, token statistics, Markdown conversion, history indicator, and params-in-header.
-- *Behaviour (s/g/b/!)*: Streaming, auto-scroll, communication backend, and airplane mode.
+- *Behaviour (s/b)*: Streaming and communication backend.
 
-Toggles show live state and keep the menu open.
+The stateful tools, auto-execute, unguarded, auto-scroll, and airplane-mode toggles are at the top level (=t/e/u/g/!=).  The specialized Settings menu (=C-c +=) still provides its own auto-scroll and airplane-mode entries.
 
 *** Parameters Sub-menu
 
-Parameters are available from Model & Parameters (=M G=) or from the
-specialized direct =C-c G= menu.
+Reached from the top-level transient with =P=; the direct chat-buffer
+=C-c G= binding remains the specialized Parameters menu.
 
 The Parameters menu contains all generation, resource, memory, and
 profile options.  Additional actions are at the bottom of the menu:
@@ -331,8 +330,8 @@ binding still opens this specialized menu.
 ** Parameter Profiles
 
 Ollama Buddy includes predefined parameter profiles.  Apply them from
-Model & Parameters (=M G=), the specialized Parameters menu (=C-c G=), or
-the profile menu directly:
+the top-level Parameters menu (=P=), the specialized Parameters menu
+(=C-c G=), or the profile menu directly:
 
 #+begin_src
 Parameter Profiles
@@ -431,7 +430,7 @@ OR
 | C-c RET         | Send prompt (alternative)               |
 | C-c C-k         | Cancel request                          |
 | ?               | Open the transient menu                 |
-| C-c m / C-c M   | Model & Parameters                      |
+| C-c m / C-c M   | Model                                   |
 | C-c P           | Prompts & History                       |
 | C-c C           | Context sub-menu                        |
 | C-c H           | History (specialized)                   |
@@ -451,12 +450,13 @@ chat-buffer bindings remain available, with the specialized historical
 menus marked.
 
 Transient keys: =o= Open/switch chat, =n= New session;
-=S= Chat & sessions, =M= Model & parameters, =P= Prompts & history,
+=t= Tools, =e= Auto-execute, =u= Unguarded, =g= Auto-scroll, =!= Airplane mode;
+=S= Chat & sessions, =M= Model, =P= Parameters, =H= Prompts & history,
 =C= Context, =R= RAG, =T= Tools & settings, =A= Authentication, =O= Roles,
 =i= Info manual, =I= Install extras.  Toggles show live =[on]/=[off]= state and keep the transient open.
 
 Rewind lives in Chat & Sessions and Prompts & History (=b=), and Launch agent is in the
-Model & Parameters menu (=l=).
+Model menu (=l=).
 
 The user-defined Roles menu is the transient menu's =O= entry (=C-c O O= globally,
 =? O= in chat); =C-c R= is an optional direct global shortcut.  The transient lists

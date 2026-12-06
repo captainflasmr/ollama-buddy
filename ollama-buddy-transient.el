@@ -151,7 +151,7 @@ PREDICATE is called with no arguments; the label shows [on] or [off]."
 ])
 
 (transient-define-prefix ollama-buddy-transient-model-menu ()
-  "Model selection, parameters, and thinking controls."
+  "Model selection, inspection, and thinking controls."
   [:description
    (lambda ()
      (format "Model: %s"
@@ -176,27 +176,7 @@ PREDICATE is called with no arguments; the label shows [on] or [off]."
            (funcall (ollama-buddy-transient--on-off-label
                      "Thinking" (lambda () ollama-buddy-thinking-enabled))))
      ollama-buddy-toggle-thinking :transient t)
-    ("s" "Thinking level" ollama-buddy-set-thinking-level)]
-   ["Parameters"
-    ("G" "All parameters" ollama-buddy-transient-parameter-menu)
-    ("d" "Default profile"
-     (lambda () (interactive)
-       (ollama-buddy-apply-param-profile "Default")
-       (message "Applied Default profile")))
-    ("a" "Creative profile"
-     (lambda () (interactive)
-       (ollama-buddy-apply-param-profile "Creative")
-       (message "Applied Creative profile")))
-    ("e" "Precise profile"
-     (lambda () (interactive)
-       (ollama-buddy-apply-param-profile "Precise")
-       (message "Applied Precise profile")))
-    ("0" "Reset all parameters" ollama-buddy-params-reset)
-    ("h" "Parameter help" ollama-buddy-params-help)
-    ("F" (lambda ()
-           (funcall (ollama-buddy-transient--on-off-label
-                     "Params in header" (lambda () ollama-buddy-show-params-in-header))))
-     ollama-buddy-toggle-params-in-header :transient t)]])
+    ("s" "Thinking level" ollama-buddy-set-thinking-level)]])
 
 (transient-define-prefix ollama-buddy-transient-prompts-menu ()
   "System prompts, prompt library, prompt browsing, and history controls."
@@ -288,7 +268,7 @@ PREDICATE is called with no arguments; the label shows [on] or [off]."
    ("d" "Sessions directory" ollama-buddy-sessions-directory)])
 
 (transient-define-prefix ollama-buddy-transient-tools-menu ()
-  "Tool calling, editing, display, and behaviour settings."
+  "Tool list, editing, display, and behaviour settings."
   [:description
    (lambda ()
      (format "Tools: %s  ·  Completion: %s  ·  Backend: %s"
@@ -300,22 +280,6 @@ PREDICATE is called with no arguments; the label shows [on] or [off]."
                  "on" "off")
              (ollama-buddy--get-effective-backend)))]
   [["Tools"
-    ("t" (lambda ()
-           (funcall (ollama-buddy-transient--on-off-label
-                     "Tools"
-                     (lambda () (and (featurep 'ollama-buddy-tools)
-                                     (bound-and-true-p ollama-buddy-tools-enabled))))))
-     ollama-buddy-transient--tools-toggle :transient t)
-    ("e" (lambda ()
-           (funcall (ollama-buddy-transient--on-off-label
-                     "Auto-execute"
-                     (lambda () (bound-and-true-p ollama-buddy-tools-auto-execute)))))
-     ollama-buddy-transient--tools-auto-execute :transient t)
-    ("u" (lambda ()
-           (funcall (ollama-buddy-transient--on-off-label
-                     "Unguarded"
-                     (lambda () (bound-and-true-p ollama-buddy-tools-unguarded)))))
-     ollama-buddy-transient--tools-unguarded :transient t)
     ("l" "List registered tools" ollama-buddy-transient--tools-info)]
    ["Editing"
     ("i" (lambda ()
@@ -355,17 +319,9 @@ PREDICATE is called with no arguments; the label shows [on] or [off]."
            (funcall (ollama-buddy-transient--on-off-label
                      "Streaming" (lambda () ollama-buddy-streaming-enabled))))
      ollama-buddy-toggle-streaming :transient t)
-    ("g" (lambda ()
-           (funcall (ollama-buddy-transient--on-off-label
-                     "Auto-scroll" (lambda () ollama-buddy-auto-scroll))))
-     ollama-buddy-toggle-auto-scroll :transient t)
     ("b" (lambda ()
            (format "Backend [%s]" (ollama-buddy--get-effective-backend)))
-     ollama-buddy-switch-communication-backend :transient t)
-    ("!" (lambda ()
-           (funcall (ollama-buddy-transient--on-off-label
-                     "Airplane mode" (lambda () ollama-buddy-airplane-mode))))
-     ollama-buddy-toggle-airplane-mode :transient t)]])
+     ollama-buddy-switch-communication-backend :transient t)]])
 
 (transient-define-prefix ollama-buddy-transient-system-prompts-menu ()
   "System prompts menu for Ollama Buddy."
@@ -395,10 +351,36 @@ PREDICATE is called with no arguments; the label shows [on] or [off]."
    ["Chat"
     ("o" "Open or switch chat" ollama-buddy--open-chat)
     ("n" "New session" ollama-buddy-sessions-new)]
+   ["Toggles"
+    ("t" (lambda ()
+           (funcall (ollama-buddy-transient--on-off-label
+                     "Tools"
+                     (lambda () (and (featurep 'ollama-buddy-tools)
+                                     (bound-and-true-p ollama-buddy-tools-enabled))))))
+     ollama-buddy-transient--tools-toggle :transient t)
+    ("e" (lambda ()
+           (funcall (ollama-buddy-transient--on-off-label
+                     "Auto-execute"
+                     (lambda () (bound-and-true-p ollama-buddy-tools-auto-execute)))))
+     ollama-buddy-transient--tools-auto-execute :transient t)
+    ("u" (lambda ()
+           (funcall (ollama-buddy-transient--on-off-label
+                     "Unguarded"
+                     (lambda () (bound-and-true-p ollama-buddy-tools-unguarded)))))
+     ollama-buddy-transient--tools-unguarded :transient t)
+    ("g" (lambda ()
+           (funcall (ollama-buddy-transient--on-off-label
+                     "Auto-scroll" (lambda () ollama-buddy-auto-scroll))))
+     ollama-buddy-toggle-auto-scroll :transient t)
+    ("!" (lambda ()
+           (funcall (ollama-buddy-transient--on-off-label
+                     "Airplane mode" (lambda () ollama-buddy-airplane-mode))))
+     ollama-buddy-toggle-airplane-mode :transient t)]
    ["Menus"
     ("S" "Chat & sessions" ollama-buddy-transient-chat-menu)
-    ("M" "Model & parameters" ollama-buddy-transient-model-menu)
-    ("P" "Prompts & history" ollama-buddy-transient-prompts-menu)
+    ("M" "Model" ollama-buddy-transient-model-menu)
+    ("P" "Parameters" ollama-buddy-transient-parameter-menu)
+    ("H" "Prompts & history" ollama-buddy-transient-prompts-menu)
     ("C" "Context" ollama-buddy-transient-context-menu)
     ("R" "RAG" ollama-buddy-transient-rag-menu)
     ("T" "Tools & settings" ollama-buddy-transient-tools-menu)
@@ -406,8 +388,7 @@ PREDICATE is called with no arguments; the label shows [on] or [off]."
     ("O" "Roles" ollama-buddy-role-transient-menu)]
    ["Help"
     ("i" "Info manual" ollama-buddy-open-info)
-    ("I" "Install extras" ollama-buddy-install-extras
-     :if (lambda () (ollama-buddy--extras-missing-p)))]])
+    ("I" "Install extras" ollama-buddy-install-extras)]])
 
 (transient-define-prefix ollama-buddy-transient-profile-menu ()
   "Parameter profiles menu for Ollama Buddy."
