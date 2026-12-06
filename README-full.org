@@ -103,10 +103,10 @@ If desired, the following will get you going! (of course, have =ollama= running 
 
 - *Airplane Mode*
 
-  - Toggle with =C-c + != (Settings sub-menu) to completely isolate from the internet
-  - Blocks all external providers (OpenAI, Claude, Gemini, Grok, Copilot, Codestral, DeepSeek, OpenRouter)
+  - Toggle with =C-c T != (Tools & Settings menu) to completely isolate from the internet
+  - Blocks all external providers (OpenAI, Claude, Gemini, Grok, Copilot, Codestral, DeepSeek, OpenRouter, OpenCode Go, and any registered provider)
   - Blocks Ollama cloud models and hides them from the Model Management buffer
-  - Disables web search (=C-c C w s= and =C-c C w j=)
+  - Disables web search (=C-c C w= and =C-c C j=)
   - Only local Ollama models are available while active
   - =✈= indicator shown in the chat buffer header line when active
 
@@ -140,12 +140,11 @@ If desired, the following will get you going! (of course, have =ollama= running 
   - Built-in tools for file operations, shell commands, buffer access, and more
   - Custom tool registration API
   - Auto-execute mode with safety controls for unsafe tools
-  - Works across all providers (Ollama, OpenAI, Claude, Gemini)
+  - Works across all provider API types (Ollama, OpenAI, Claude, Gemini, and other registered providers); actual tool support depends on the model/provider
 
 - *Lightweight*
 
-  - A minified version =ollama-buddy-mini= (200 lines) is available
-  - Curl backend available as fallback (=C-c + e= to switch)
+  - Curl backend available as fallback (=C-c T b= to switch)
 
 * Transient Menu
 
@@ -197,18 +196,18 @@ its key in the transient menu.
 
 | Key     | Sub-menu                 | Contents                                              |
 |---------+--------------------------+-------------------------------------------------------|
-| C-c m   | Model & Parameters       | Switch/manage/pull models, info, multishot, thinking  |
-| C-c P   | Prompts & History        | System prompts, prompt library, prompt history, tone |
+| C-c m   | Model & Parameters       | Switch/manage/pull models, info, multishot, thinking, parameters, profiles |
+| C-c P   | Prompts & History        | System prompts, prompt library, prompt history, history controls, tone |
 | C-c C   | Context                  | Attachments, RAG, web search, project, context display|
-| C-c H   | History                  | History controls                                      |
-| C-c S   | Sessions                 | New, load, save, rename, browse sessions              |
-| C-c T   | Tools & Settings         | Tool calling, in-buffer replace, completion mode      |
-| C-c G   | Parameters               | All generation, resource, and memory parameters       |
-| C-c +   | Settings                 | Debug, streaming, backend, and display toggles        |
+| C-c H   | History (specialized)    | History controls                                      |
+| C-c S   | Sessions (specialized)   | New, load, save, rename, browse sessions              |
+| C-c T   | Tools & Settings         | Tool calling, in-buffer replace, completion, display/behaviour toggles |
+| C-c G   | Parameters (specialized) | All generation, resource, and memory parameters       |
+| C-c +   | Settings (specialized)   | Debug, streaming, backend, and display toggles        |
 | C-c A   | Authentication           | Ollama Cloud and GitHub Copilot                       |
 
-These chat-buffer shortcuts open the specialized menus; the top-level
-transient uses the six consolidated menus.
+These chat-buffer shortcuts remain available; the top-level transient uses
+the six consolidated menus, and the specialized historical menus are marked.
 
 =C-c m= is kept as the everyday Model menu shortcut; =C-c M= is an alias.
 The other direct sub-menu keys mostly use uppercase =C-c= sequences;
@@ -217,19 +216,19 @@ is available at the top of the transient menu with =O= (=C-c O O= globally
 or =? O= in chat); =C-c R= is an optional direct global shortcut.
 Parameters are available from the transient menu with =M G= (chat direct =C-c G= remains).  Prompt history browsing remains
 on =M-p= / =M-n=; =M-r= searches prompt history directly (and is also
-available under the Prompts sub-menu, =C-c P r=).  Prompt turns are indexed
+available under the Prompts & History menu, =C-c P r=).  Prompt turns are indexed
 for imenu, so =M-x imenu= (or your imenu front-end) gives a quick jump list.
 
 The familiar =C-c C-c= / =C-c RET= send, =C-c C-k= cancel, and =?=
 transient-menu keys are intentionally kept even though they overlap
-Org mode (=C-c O= remains the global binding).  Rewind is in the Prompts menu (=C-c P=, then =b=), along with
+Org mode (=C-c O= remains the global binding).  Rewind is in the Prompts & History menu (=C-c P=, then =b=), along with
 the prompt-history commands.  Attachments live in the
 Context sub-menu (=C-c C a=).
 
-*** Model Sub-menu
+*** Model & Parameters Sub-menu
 
 - *Switch model (m)*: Changes the active LLM.
-- *Manage (g)*: Full model management buffer with Select/Info/Pull/Delete actions.
+- *Manage (g)*: Provider-grouped model management buffer.  Local and cloud models expose Select/Info/Pull/Copy/Delete/Unload (plus Launch where available); external models expose Select/Info only.
 - *Recommended (r)*: Browse recommended models by category.
 - *Pull (p)*: Pull or update a model from Ollama Hub.
 - *Launch agent (l)*: Launch a model in an external agent terminal.
@@ -239,36 +238,49 @@ Context sub-menu (=C-c C a=).
 - *Keep alive (v)*: Configure how long Ollama keeps the model in memory.
 - *Benchmark models (b)*: Benchmark all models via multishot.
 - *Thinking (t/s)*: Toggle reasoning (=t=) or choose a named thinking level (=s=).
+- *All parameters (G)*: Open the full parameters menu.
+- *Profiles (d/a/e)*: Apply the Default, Creative, or Precise parameter profile.
+- *Reset all parameters (0)*: Restore default parameter values.
+- *Parameter help (h)*: Explain the available parameters.
+- *Params in header (F)*: Toggle the parameter summary in the header line.
 
-*** Prompts Sub-menu
+*** Prompts & History Sub-menu
 
-- *System prompt menu (s)*: View, set, save, and reset the current system prompt.
+- *Show system prompt (s)*: Display the current system prompt.
+- *Set from current prompt (S)*: Set the current prompt text as the system prompt.
+- *Reset current (R)*: Clear the current system prompt.
 - *Global prompt (<)*: Toggle the global system prompt on or off.
 - *User prompts (u)*: Manage the user prompt library.
 - *Tone (~)*: Choose a response tone.
-- *Prompt history (p/n/r)*: Move to the previous/next prompt or search prompts.
+- *Prompt browsing (p/n/r)*: Move to the previous/next prompt or search prompts.
 - *Rewind (b)*: Rewind the conversation to an earlier prompt.
+- *History (t/x/e/m)*: Toggle or clear history, edit history, and set the maximum history length.
 
 *** Context Sub-menu
 
-- *Attachments (a)*: Attach and detach files.  Use Context for show/clear.
+- *Attachments (a/d/l/0)*: Attach file, detach file, show attachments, and clear attachments.
+- *Web search (w/j)*: Search and display results, or search and attach results.
+- *Project (p/c/D)*: Attach a project file, attach project context, or switch the project directory.
 - *RAG (r)*: Index, search, and attach retrieval-augmented context.
-- *Web search (w)*: Run searches and attach the results.
-- *Project (p)*: Attach project files or switch the project directory.
-- *Show attachments (l)*: List all current attachments.
-- *Clear attachments (0)*: Remove every attachment.
-- *Annotate last response (n)*: Apply annotations from the last response.
 - *Context display (i/$/%/&)*: Show context information, set the context size,
-  and toggle the display style.
+  toggle the percentage display, and toggle the display type.
+- *Annotate last response (n)*: Apply annotations from the last response.
 
-*** History Sub-menu
+*** Specialized History Sub-menu
+
+The top-level transient merges these controls into Prompts & History
+(=C-c P t/x/e/m=); the direct =C-c H= binding still opens this specialized
+menu.
 
 - *Toggle history (t)*: Enable or disable conversation history.
 - *Clear history (x)*: Clear the current history.
 - *Edit history (e)*: Edit the conversation history in a buffer.
-- *Max history length (m)*: Set the maximum number of message pairs.
+- *Max history length (m)*: Set the maximum conversation history length.
 
-*** Sessions Sub-menu
+*** Specialized Sessions Sub-menu
+
+The top-level transient merges these into Chat & Sessions (=S=); the direct
+=C-c S= binding still opens this specialized menu.
 
 - *New session (n)*: Create a new session buffer without discarding the current one.
 - *Load session (l)*: Load a saved session into a new buffer.
@@ -276,16 +288,19 @@ Context sub-menu (=C-c C a=).
 - *Rename session (r)*: Rename the current session.
 - *Sessions directory (d)*: Browse the sessions directory.
 
-*** Tools Sub-menu
+*** Tools & Settings Sub-menu
 
-- *Toggle tools (t)*: Enable/disable tool calling for the current model.
-- *Auto-execute (e)*: Toggle automatic tool execution.
-- *Unguarded (u)*: Bypass safety prompts for tools.
-- *List tools (l)*: Show all registered tools and their status.
-- *In-buffer replace (i)*: Cycle the destination override: honour =:destination=, force chat, or force in-buffer.
-- *Completion mode (c)*: Toggle inline code completions.
+- *Tools (t/e/u/l)*: Toggle tool calling, toggle auto-execute, toggle unguarded mode, and list registered tools.
+- *Editing (i/c)*: Cycle the in-buffer replacement destination and toggle completion mode.
+- *Display (d/#/m/>/F)*: Debug mode, token statistics, Markdown conversion, history indicator, and params-in-header.
+- *Behaviour (s/g/b/!)*: Streaming, auto-scroll, communication backend, and airplane mode.
+
+Toggles show live state and keep the menu open.
 
 *** Parameters Sub-menu
+
+Parameters are available from Model & Parameters (=M G=) or from the
+specialized direct =C-c G= menu.
 
 The Parameters menu contains all generation, resource, memory, and
 profile options.  Additional actions are at the bottom of the menu:
@@ -295,7 +310,10 @@ profile options.  Additional actions are at the bottom of the menu:
 - *Help (h)*: Explain the available parameters.
 - *Toggle header (F)*: Show or hide the parameter summary in the header line.
 
-*** Settings Sub-menu
+*** Specialized Settings Sub-menu
+
+These settings are merged into Tools & Settings (=T=); the direct =C-c +=
+binding still opens this specialized menu.
 
 - *Display*: Debug mode (=d=), token statistics (=#=), Markdown conversion
   (=m=), and history indicator (=>=).
@@ -310,8 +328,9 @@ profile options.  Additional actions are at the bottom of the menu:
 
 ** Parameter Profiles
 
-Ollama Buddy includes predefined parameter profiles that can be applied
-from the Parameters sub-menu:
+Ollama Buddy includes predefined parameter profiles.  Apply them from
+Model & Parameters (=M G=), the specialized Parameters menu (=C-c G=), or
+the profile menu directly:
 
 #+begin_src
 Parameter Profiles
@@ -410,19 +429,24 @@ OR
 | C-c RET         | Send prompt (alternative)               |
 | C-c C-k         | Cancel request                          |
 | ?               | Open the transient menu                 |
-| C-c m / C-c M   | Model sub-menu                          |
-| C-c P           | Prompts sub-menu                        |
+| C-c m / C-c M   | Model & Parameters                      |
+| C-c P           | Prompts & History                       |
 | C-c C           | Context sub-menu                        |
-| C-c H           | History sub-menu                        |
-| C-c S           | Sessions sub-menu                       |
+| C-c H           | History (specialized)                   |
+| C-c S           | Sessions (specialized)                  |
 | C-c N           | New chat session                        |
-| C-c T           | Tools sub-menu                          |
-| C-c +           | Settings sub-menu                       |
+| C-c T           | Tools & Settings                        |
+| C-c G           | Parameters (specialized)                |
+| C-c +           | Settings (specialized)                  |
 | C-c A           | Authentication sub-menu                 |
 | M-p / M-n       | Browse prompt history                   |
 | M-r             | Search prompt history                   |
 | @               | Inline @ command completion             |
 | /               | Inline slash-command completion         |
+
+The top-level transient uses the consolidated menus above; these direct
+chat-buffer bindings remain available, with the specialized historical
+menus marked.
 
 Transient keys: =o= Open/switch chat, =R= Switch role, =n= New session;
 =S= Chat & sessions, =M= Model & parameters, =P= Prompts & history,
@@ -848,7 +872,7 @@ Benefits include:
 - Org export capabilities
 - Source code fontification
 
-Toggle Markdown to Org conversion with =C-c + m=.
+Toggle Markdown to Org conversion with =C-c T m= (the specialized Settings menu also keeps =C-c + m=).
 
 ** Model Management
 
@@ -917,9 +941,9 @@ This feature is particularly useful for:
 
 Ollama Buddy supports system prompts, allowing you to set and manage system-level instructions for your AI interactions:
 
-- *Set a system prompt*: Use =M-x ollama-buddy-set-system-prompt= or Prompts → User prompts → Set with Current Prompt (=C-c P u s=)
-- *Clear system prompt*: Use =M-x ollama-buddy-reset-system-prompt= or =C-c P s r=
-- *View system prompt*: Use =C-c P s s= to display the current system prompt
+- *Set a system prompt*: Use =M-x ollama-buddy-set-system-prompt= or =C-c P u s= (Prompts & History → User prompts → Set with Current Prompt)
+- *Clear system prompt*: Use =M-x ollama-buddy-reset-system-prompt= or =C-c P R=
+- *View system prompt*: Use =C-c P s= to display the current system prompt
 
 System prompts remain active across user queries, providing better control over conversation context.  The header line shows the system prompt name, and =C-c P <= toggles the global system prompt on/off.
 
@@ -937,7 +961,7 @@ You can also define system prompts per command:
 Real-time token tracking helps you monitor usage and performance:
 
 - Track token counts, rates, and usage history
-- Display token usage statistics (=C-c + #= or menu option)
+- Display token usage statistics (=C-c T #=, or =C-c + #= in the specialized Settings menu)
 - Response metadata captured in org property drawers (=:TOKENS:=, =:RATE:=, =:ELAPSED:=, =:WAIT:=)
 - Real-time updates via timer
 
@@ -960,7 +984,7 @@ Roles in Ollama Buddy are essentially profiles tailored to specific tasks:
 
 - Store custom roles in =ollama-buddy-roles-directory= (default: =~/.emacs.d/ollama-buddy-presets/=)
 - Switch between roles with =M-x ollama-buddy-roles-switch-role= or menu option =R=
-- Create custom roles with =M-x ollama-buddy-role-creator-create-new-role= or menu option =N=
+- Create custom roles with =M-x ollama-buddy-role-creator-create-new-role= or the role menu's =create-role= entry (=E= where present)
 - Open role directory with =M-x ollama-buddy-roles-open-directory= or menu option =D=
 
 Preconfigured presets available:
@@ -1060,14 +1084,16 @@ You can add new commands to =ollama-buddy-command-definitions= in your config:
   :bind
   ("C-c R" . ollama-buddy-role-transient-menu)
   ("C-c O" . ollama-buddy-transient-menu)
+  :custom
+  (ollama-buddy-default-model "llama:latest")
+  :config
   (add-to-list 'ollama-buddy-command-definitions
                '(pirate
                  :key ?i
                  :description "R Matey!"
                  :model "mistral:latest"
                  :prompt "Translate the following as if I was a pirate:"
-                 :action (lambda () (ollama-buddy--send-with-command 'pirate))))
-  :custom ollama-buddy-default-model "llama:latest")
+                 :action (lambda () (ollama-buddy--send-with-command 'pirate)))))
 
 ;; Add multiple commands at once
 (setq ollama-buddy-command-definitions
@@ -1135,10 +1161,10 @@ You can create a minimal configuration by defining only the commands you need:
 | :parameters  | Command-specific parameters alist                        | No       |
 | :destination | Response target: =chat=, =in-buffer=, or =nil= (global override) | No       |
 
-The =:destination= property controls where the LLM response goes:
-- =nil= (default) - honours the command's =:destination= annotation; un-annotated commands use the chat buffer
-- =chat= - always sends to the chat buffer, even when the override forces in-buffer
-- =in-buffer= - always replaces the selected region in the source buffer, even when the override forces chat
+The =:destination= property controls the preferred target; the global tri-state override wins when it is set to force chat or force in-buffer:
+- =nil= (default) - honour the global override; with the override in its default "honour" state, un-annotated commands use the chat buffer.
+- =chat= - prefer the chat buffer; the force in-buffer override can still redirect it.
+- =in-buffer= - prefer an in-place rewrite; the force chat override can still redirect it.
 
 The global destination override is tri-state: honour =:destination=, force chat for all region commands, or force in-buffer for all region commands.  The role menu's =W= entry cycles these states and keeps the menu open with a live label.
 
@@ -1229,7 +1255,7 @@ When a fallback occurs, Ollama Buddy provides clear feedback:
   (ollama-buddy-port 11400))
 #+end_src
 
-** Ollama Cloud Models
+** Ollama Cloud
 
 Ollama Cloud models run on ollama.com infrastructure and provide access to large models (like qwen3-coder:480b, deepseek-v3.1:671b) without requiring local hardware capable of running them.
 
@@ -1244,7 +1270,7 @@ The authentication is handled by the local Ollama server using SSH keys stored i
 - Use =C-c M m= to switch model - cloud models appear in the same list with a ☁ indicator
 - Cloud models are identified by the =-cloud= suffix (e.g., =minimax-m2.1:cloud=)
 - The header line shows a ☁ indicator when using a cloud model
-- Use =C-c M g= to open Model Management where cloud models have their own section
+- Use =C-c M g= to open Model Management where cloud models appear under =*** u: Cloud=
 
 *** Available Cloud Models
 
