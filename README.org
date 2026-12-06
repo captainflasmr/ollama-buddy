@@ -21,7 +21,7 @@ An Emacs package for interacting with local LLMs via [[https://ollama.ai/][Ollam
   ("C-c O" . ollama-buddy-transient-menu))
 #+end_src
 
-That's it!, start =ollama serve=, open Emacs, press =C-c R=, select =[o]= to open chat, and go, here is what will be presented:
+That's it!, start =ollama serve=, open Emacs, press =C-c O=, select =[o]= to open chat, and go, here is what will be presented:
 
 #+attr_org: :width 300px
 #+attr_html: :width 100%
@@ -99,42 +99,6 @@ Submit queries, swap models, view token usage and statistics:
 | *7.8.0* | Chat keymap rationalised - familiar send/cancel keys retained; `C-c m` kept as the Model menu shortcut, other submenu keys use uppercase `C-c` sequences; transient consolidated into top-level menus (Chat & Sessions, Model, Parameters, Prompts & History, Context, RAG, Tools & Settings, Authentication) with direct Manage models (g), Recommended models (r), Set as System Prompt (j), List All Prompts (l), Set tone (~), and Show current system prompt (s) shortcuts plus stateful toggles for tools, auto-execute, unguarded mode, auto-scroll, and airplane mode; `ollama-buddy-legacy-keybindings` restores the old map. |
 | *7.7.0* | Named thinking levels and real =think: false= support; exact final-chunk token metrics; official cloud balance/usage report via API key; cloud structured-output guard; local-first Model Management ordering; refreshed Recommended Models and launch registry; removed cookie-based and OpenCode usage tracking. |
 | *7.6.2* | OpenCode Go requests send the required =x-opencode-session= header (stable UUID plus identifying User-Agent); model discovery clears its "Fetching ... models..." status; in-buffer rewrite supports provider-prefixed models (e.g. =n:=). |
-| *7.6.0* | Dynamic cloud model discovery - =ollama-buddy-cloud-models= auto-fetched from =ollama.com/api/tags=; =/sync= force-refresh; =?= opens transient.                                                                       |
-| *7.5.0* | OpenCode Go subscription integration - single =n:= prefix exposes all 14 models with one shared API key; =ollama-buddy-provider-create= now accepts function forms for =:api-type= / =:endpoint= for per-model dispatch. |
-| *7.4.1* | Response post-processing hook (=ollama-buddy-response-post-process-functions=) with numbered-list normaliser for dense cloud models; thinking-block point-anchor fix; Emacs Blog Reviewer user prompt.                   |
-| *7.4.0* | Directory-scale project annotation - =/annotate-dir= batches source files through a structured-output schema, auto-applies thread-shaped annotations to =.simply-annotations.el=, context-aware, project-relative keys.   |
-| *7.3.0* | Direct agent launch - external tools invoked as standalone executables; standalone launch from transient/dired; detached terminal sessions; Oh My Pi (=omp=) as first direct agent.                                       |
-| *7.2.0* | Small model launch warning - agents prepend 20K+ tokens of system prompt; models below 7B now trigger a confirmation warning explaining potential performance impact.                                                     |
-| *7.1.4* | Expanded =ollama launch= agent registry - Cline, Droid, OpenCode, OpenClaw, Pi now detected alongside Claude Code and Codex.                                                                                             |
-| *7.1.0* | Thinking toggle (=/think=, =✦=/=✧= indicator) - control reasoning output; Ollama offline detection with clear messages.                                                                                                  |
-| *7.0.0* | Plan mode - structured task planning with org-mode TODO integration; tool calling progress feedback; enhanced =write_file= tool output.                                                                                   |
-| *6.0.0* | =/launch= slash command - launch models in external terminals with frontends (e.g. Claude Code); auto-detects terminal; Launch button in Model Management; comprehensive code quality fixes.                              |
-| *5.1.0* | Unguarded tool mode (=☠= indicator, red header line) - bypass all safety prompts; MiniMax-M2.7 cloud model.                                                                                                              |
-| *5.0.1* | Auto-scroll toggle (=C-c g=, =↓= indicator); works mid-stream.                                                                                                                                                            |
-| *5.0.0* | Tool calling for all providers: OpenAI, Claude, and Gemini API types support function calling; HTTP error detection; Gemini native =systemInstruction=.                                                                   |
-| *4.2.0* | Tool-augmented search: =web_search= and =rag_search= built-in tools; Emacs 29.1 minimum; thinking fold robustness; welcome screen folded commands; model management running models section.                               |
-| *4.1.1* | Recommended Models browser (=C-c L=), model letter ordering matches display, session load moved to =C-c f=.                                                                                                               |
-| *4.1.0* | Response property drawers (=:TOKENS:=, =:RATE:=, etc.), org file links for attachments, SVG context bar, removed token stats toggle.                                                                                      |
-| *4.0.0* | Generic provider system (=ollama-buddy-provider-create=) - register any OpenAI/Claude/Gemini-compatible API with one call. Existing =require= wrappers still work but are deprecated.                                     |
-| *3.7.1* | Code quality, async model info, error cleanup, =/cd= directory switching, removed Fabric/Awesome.                                                                                                                         |
-| *3.7.0* | RAG pause/resume with periodic checkpointing; new built-in tools (=search_files=, =get_region=, =get_buffer_info=, =describe_symbol=, =eval_elisp=).                                                                      |
-| *3.6.0* | RAG incremental updates (re-index only changed files) and cancellation support.                                                                                                                                           |
-| *3.5.1* | Curl backend refactor - unified request pipeline, shared stream processor, full feature parity with network-process backend (46% code reduction).                                                                         |
-| *3.5.0* | Project Init (experimental) - =/init= generates a cached project summary that auto-loads in future sessions; a step towards code-oriented LLM workflows.                                                                  |
-| *3.4.1* | Thinking Peek and Rewind - =TAB= peek at thinking mid-stream; =C-u C-u C-c C-c= to rewind conversation from any prompt heading.                                                                                           |
-| *3.4.0* | Skills - Local Org-mode based AI personas and task-specific instructions; `/skill` slash command and `@skill(name)` inline syntax.                                                                                        |
-| *3.3.0* | Smart Project Integration - `project.el` support for contextual file attachment and `/project` slash command.                                                                                                             |
-| *3.2.2* | Main transient menu reorganization (=C-c O=) - 4x2 compact grid with streamlined sub-menus and top-level History/Sessions.                                                                                                |
-| *3.2.1* | Benchmark all models (=C-c u=) - one-command multishot across all models with per-model timeout; builds persistent token stats.                                                                                           |
-| *3.1.0* | Inline ghost-text code completions (=ollama-buddy-completion=) - simple, manual Copilot-style completions with FIM context, thinking model support, fence stripping.                                                      |
-| *3.0.0* | Generic OpenAI-compatible chat provider (=ollama-buddy-openai-compat=) - connect to LM Studio, llama.cpp, vLLM, Jan, or any OpenAI-API server.                                                                            |
-| *2.9.2* | =:destination= property for command definitions - per-command routing to =chat= or =in-buffer=, overriding the global toggle; all built-in commands and presets pre-annotated.                                            |
-| *2.9.1* | Welcome screen tips - =ollama-buddy-tips.el= shows a random usage tip on every fresh chat buffer; disable with =(setq ollama-buddy-show-tips nil)=.                                                                       |
-| *2.9*   | Configurable RAG embedding backend - =ollama-buddy-rag-embedding-base-url= and =ollama-buddy-rag-embedding-api-style= let you point RAG at any =/v1/embeddings= server (e.g. LM Studio) instead of Ollama's =/api/embed=. |
-| *2.8.1* | In-buffer replace polish: inline diff view (=C-c d=, word-level smerge highlighting), automatic clean-output tone, code-fence stripping, =C-c W= toggle.                                                                  |
-| *2.8.0* | Initial in-buffer replace mode - stream rewrites directly into the source buffer; =C-c C-c= accept / =C-c C-k= reject.                                                                                                    |
-
-See [[file:CHANGELOG.org]] for full history.
 
 * Installation
 
