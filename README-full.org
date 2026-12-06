@@ -115,7 +115,7 @@ If desired, the following will get you going! (of course, have =ollama= running 
   - Real-time web search via Ollama's Web Search API
   - Inline syntax: =@search(query)= automatically searches and attaches results
   - URLs processed through eww/shr for clean, readable text extraction
-  - Transient menu for search operations (=C-c O /=)
+  - Transient menu for search operations (=C-c C w=)
   - Search results displayed in org-mode with collapsible headings
   - Works with all LLM providers (local and remote)
 
@@ -169,9 +169,9 @@ The transient menu leverages Emacs’ =transient.el= package (the same technolog
 
 ** Main Menu Layout
 
-The main menu is a transient menu: its keys open sub-menus instead of
-listing every command.  The transient menu also shows the Ollama Buddy
-and Ollama software versions at the top.
+The main menu is a transient menu: it keeps the direct Chat actions at the
+top and opens six larger sub-menus for everything else.  The transient menu
+also shows the Ollama Buddy and Ollama software versions at the top.
 
 #+begin_src
 Ollama Buddy v7.8.0  ·  Ollama v0.40.19
@@ -197,15 +197,18 @@ its key in the transient menu.
 
 | Key     | Sub-menu                 | Contents                                              |
 |---------+--------------------------+-------------------------------------------------------|
-| C-c m   | Model                    | Switch/manage/pull models, info, multishot, thinking  |
-| C-c P   | Prompts                  | System prompts, prompt library, prompt history, tone |
+| C-c m   | Model & Parameters       | Switch/manage/pull models, info, multishot, thinking  |
+| C-c P   | Prompts & History        | System prompts, prompt library, prompt history, tone |
 | C-c C   | Context                  | Attachments, RAG, web search, project, context display|
 | C-c H   | History                  | History controls                                      |
 | C-c S   | Sessions                 | New, load, save, rename, browse sessions              |
-| C-c T   | Tools                    | Tool calling, in-buffer replace, completion mode      |
+| C-c T   | Tools & Settings         | Tool calling, in-buffer replace, completion mode      |
 | C-c G   | Parameters               | All generation, resource, and memory parameters       |
 | C-c +   | Settings                 | Debug, streaming, backend, and display toggles        |
 | C-c A   | Authentication           | Ollama Cloud and GitHub Copilot                       |
+
+These chat-buffer shortcuts open the specialized menus; the top-level
+transient uses the six consolidated menus.
 
 =C-c m= is kept as the everyday Model menu shortcut; =C-c M= is an alias.
 The other direct sub-menu keys mostly use uppercase =C-c= sequences;

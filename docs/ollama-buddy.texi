@@ -516,7 +516,7 @@ or use your configured keybinding (e.g., @code{C-c R}).
 
 @item To open the chat interface, press @code{o} or select "Open Chat".
 
-@item In the chat buffer, type your prompt and press @code{C-c C-c} (or @code{? s}) to send it.
+@item In the chat buffer, type your prompt and press @code{C-c C-c} (or @code{C-c RET}) to send it.
 
 @item The AI will respond in the chat buffer.
 @end enumerate
@@ -540,9 +540,10 @@ Ollama Hub, or @code{l} to launch a model in an external agent terminal.
 Cloud models appear in the list marked with @code{☁}.
 
 @item Using the transient menu
-Press @code{C-c O} for the transient menu.  Each key opens a focused
-sub-menu for models, prompts, context, history, tools, parameters, settings,
-or authentication.
+Press @code{C-c O} for the transient menu.  The top level keeps direct
+open/switch, switch-role, and new-session actions and opens six larger menus:
+Chat & Sessions, Model & Parameters, Prompts & History, Context, Tools &
+Settings, and Authentication, plus Roles.
 
 @item Attaching files
 Open the Context sub-menu (@code{C-c C}) and choose @code{a} for attachments, then @code{j} to attach a file.
@@ -787,7 +788,7 @@ To send a prompt to the AI:
 
 @enumerate
 @item Type your message in the prompt area (after ">> PROMPT:")
-@item Press @code{? s} to send
+@item Press @code{C-c C-c} (or @code{C-c RET}) to send
 @item Wait for the AI to generate a response
 @end enumerate
 
@@ -1209,7 +1210,7 @@ Set @code{ollama-buddy-multishot-timeout} to @code{nil} to disable.
 
 @subsection Benchmark All Models
 
-Use the Settings sub-menu (@kbd{C-c M b}) to
+Use the Model & Parameters menu (@kbd{C-c M b}) to
 automatically send a prompt to every available model via multishot.  This
 builds persistent token usage statistics for all accessible models in one
 command.  Embedding models are filtered out.
@@ -2684,7 +2685,7 @@ To open this directory:
 @example
 M-x ollama-buddy-roles-open-directory
 @end example
-or press @code{? d} in the chat buffer.
+or press @code{? O D} in the chat buffer.
 
 @section Advanced Role Customization
 
@@ -4286,7 +4287,7 @@ automatically.
 Type @code{/plan} in the prompt area to activate plan mode.
 
 @item
-Describe your task and send (@code{? s}).  The LLM generates a plan:
+Describe your task and send (@code{C-c C-c}).  The LLM generates a plan:
 
 @example
 ** TODO Step 1: Create user model

@@ -96,7 +96,7 @@ Submit queries, swap models, view token usage and statistics:
 
 | Version | Summary                                                                                                                                                                                                                   |
 |---------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| *7.8.0* | Chat keymap rationalised - familiar send/cancel keys and the transient menu retained; `C-c m` kept as the Model menu shortcut, other submenu keys use uppercase `C-c M/P/C/H/T/G/S/A` to avoid Org; the transient adds rewind and Parameters; `ollama-buddy-legacy-keybindings` restores the old map. |
+| *7.8.0* | Chat keymap rationalised - familiar send/cancel keys retained; `C-c m` kept as the Model menu shortcut, other submenu keys use uppercase `C-c` sequences; transient consolidated into six larger menus (Chat & Sessions, Model & Parameters, Prompts & History, Context, Tools & Settings, Authentication) with stateful toggles; `ollama-buddy-legacy-keybindings` restores the old map. |
 | *7.7.0* | Named thinking levels and real =think: false= support; exact final-chunk token metrics; official cloud balance/usage report via API key; cloud structured-output guard; local-first Model Management ordering; refreshed Recommended Models and launch registry; removed cookie-based and OpenCode usage tracking. |
 | *7.6.2* | OpenCode Go requests send the required =x-opencode-session= header (stable UUID plus identifying User-Agent); model discovery clears its "Fetching ... models..." status; in-buffer rewrite supports provider-prefixed models (e.g. =n:=). |
 | *7.6.0* | Dynamic cloud model discovery - =ollama-buddy-cloud-models= auto-fetched from =ollama.com/api/tags=; =/sync= force-refresh; =?= opens transient.                                                                       |
@@ -423,10 +423,11 @@ Configure targets:
 
 * Key Bindings (Chat Buffer)
 
-The chat buffer keeps the familiar send, cancel, and transient-menu keys even
-though they overlap Org mode.  Everything else mostly uses Org-free bindings
-(Settings keeps the legacy =C-c += key); direct sub-menu keys mostly use
-uppercase =C-c= sequences.
+The chat buffer keeps the familiar send (=C-c C-c= / =C-c RET=), cancel
+(=C-c C-k=), and transient-menu (=?=) keys even though they overlap Org mode.
+The remaining direct sub-menu bindings mostly use uppercase =C-c= sequences;
+the top-level transient consolidates them into six larger menus while keeping
+the direct Chat actions at the top.
 
 | Key            | Action                                                     |
 |----------------+------------------------------------------------------------|
@@ -435,13 +436,13 @@ uppercase =C-c= sequences.
 | C-c C-k        | Cancel request                                             |
 | ?              | Open the transient menu                                    |
 | C-c R          | Role menu (transient O; C-c O O; optional C-c R)           |
-| C-c m / C-c M  | Model menu (switch, manage, pull, info, thinking)          |
-| C-c P          | Prompts menu (system prompts, user prompts, prompt history, tone) |
+| C-c m / C-c M  | Model & parameters menu (models, thinking, profiles)       |
+| C-c P          | Prompts & history menu (system/user prompts, tone, browsing) |
 | C-c C          | Context menu (attachments, RAG, web search, project)       |
 | C-c H          | History menu                                               |
 | C-c S          | Sessions menu                                              |
 | C-c N          | New chat session                                           |
-| C-c T          | Tools menu (tool calling, in-buffer replace, completion)   |
+| C-c T          | Tools & settings menu (tools, in-buffer, completion, toggles) |
 | C-c G          | Parameters menu                                            |
 | C-c +          | Settings menu                                              |
 | C-c A          | Authentication menu (Ollama Cloud, Copilot)                |

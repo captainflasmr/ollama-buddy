@@ -1022,7 +1022,7 @@ Next: [[#Core-Features][Core Features]], Previous:
 
 3. To open the chat interface, press =o= or select "Open Chat".
 
-4. In the chat buffer, type your prompt and press =C-c C-c= (or =? s=) to send it.
+4. In the chat buffer, type your prompt and press =C-c C-c= (or =C-c RET=) to send it.
 
 5. The AI will respond in the chat buffer.
 
@@ -1047,8 +1047,10 @@ Next: [[#Core-Features][Core Features]], Previous:
   models from Ollama Hub, or =l= to launch a model in an external agent
   terminal.  Cloud models appear in the list marked with =☁=.
 
-- Using the transient menu :: Press =C-c O= for the transient menu.  Each key opens a focused sub-menu for models, prompts,
-  context, history, tools, parameters, settings, or authentication.
+- Using the transient menu :: Press =C-c O= for the transient menu.  The top
+  level keeps direct open/switch, switch-role, and new-session actions and
+  opens six larger menus: Chat & Sessions, Model & Parameters, Prompts &
+  History, Context, Tools & Settings, and Authentication, plus Roles.
 
 - Attaching files :: Open the Context sub-menu (=C-c C=), choose
   =a= for attachments, then =j= to attach a file.
@@ -1347,7 +1349,7 @@ The chat interface consists of:
 To send a prompt to the AI:
 
 1. Type your message in the prompt area (after ">> PROMPT:")
-2. Press =? s= to send
+2. Press =C-c C-c= (or =C-c RET=) to send
 3. Wait for the AI to generate a response
 
 You can also:
@@ -1845,7 +1847,7 @@ sequence continues with the next model. Set
 :CUSTOM_ID: benchmark-all-models
 :CLASS: subsection
 :END:
-Use the Settings sub-menu (C-c M b) to
+Use the Model & Parameters menu (C-c M b) to
 automatically send a prompt to every available model via multishot. This
 builds persistent token usage statistics for all accessible models in
 one command. Embedding models are filtered out.
@@ -3906,7 +3908,7 @@ To open this directory:
 M-x ollama-buddy-roles-open-directory
 #+end_src
 
-or press =? d= in the chat buffer.
+or press =? O D= in the chat buffer.
 
 <<Advanced-Role-Customization>>
 *** 14.9 Advanced Role Customization [[#Advanced-Role-Customization][¶]]
@@ -6082,7 +6084,7 @@ automatically.
 :CLASS: section
 :END:
 1. Type =/plan= in the prompt area to activate plan mode.
-2. Describe your task and send (=? s=). The LLM generates a plan:
+2. Describe your task and send (=C-c C-c=). The LLM generates a plan:
 
    #+begin_src example-preformatted
    ,** TODO Step 1: Create user model
