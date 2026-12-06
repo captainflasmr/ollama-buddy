@@ -2708,19 +2708,28 @@ Ollama Buddy and Ollama versions.  It is organized as a compact launcher
 rather than a list of every command.  From here you can access:
 </p>
 <ul class="itemize mark-bullet">
-<li><strong class="strong">Chat</strong>: Open chat, send the prompt, cancel, rewind, and launch an external agent.
-</li><li><strong class="strong">Model</strong>: Switch, manage, pull, inspect, and benchmark models; choose thinking levels.
-</li><li><strong class="strong">Prompts</strong>: System prompts, user prompts, role management, and response tone.
-</li><li><strong class="strong">Roles</strong>: User-defined role commands (transient menu&rsquo;s <kbd class="kbd">R</kbd>).
-</li><li><strong class="strong">Context</strong>: Attachments, RAG, web search, project context, and context display settings.
-</li><li><strong class="strong">History &amp; sessions</strong>: History controls, prompt browsing, and session management.
-</li><li><strong class="strong">Tools</strong>: Tool calling, in-buffer replacement, and completion mode.
-</li><li><strong class="strong">Parameters</strong>: Generation, resource, memory, and profile settings.
-</li><li><strong class="strong">Settings</strong>: Debug, streaming, backend, and display toggles.
-</li><li><strong class="strong">Authentication</strong>: Ollama Cloud and GitHub Copilot.
+<li><strong class="strong">Chat &amp; Sessions</strong> (<code class="code">S</code>): Open or switch chat, switch role, roles directory, new/load/save/rename session, sessions directory, and rewind.
+</li><li><strong class="strong">Model &amp; Parameters</strong> (<code class="code">M</code>): Model selection, management, pull, recommended models, information, multishot, unload, keepalive, benchmark, thinking and thinking level; all parameters (<code class="code">G</code>), default/creative/precise profiles, reset, help, and the params-in-header toggle.
+</li><li><strong class="strong">Prompts &amp; History</strong> (<code class="code">P</code>): Show/set/reset the system prompt, global prompt toggle, user prompts, tone, prompt browsing, and history controls.
+</li><li><strong class="strong">Context</strong> (<code class="code">C</code>): Attachments, web search, project context, RAG, context display settings, and annotation.
+</li><li><strong class="strong">Tools &amp; Settings</strong> (<code class="code">T</code>): Tool calling, auto-execute, unguarded mode, tool list, in-buffer replacement, completion mode, debug, token statistics, Markdown conversion, history indicator, params-in-header, streaming, auto-scroll, backend, and airplane mode.
+</li><li><strong class="strong">Authentication</strong> (<code class="code">A</code>): Ollama Cloud and GitHub Copilot.
+</li><li><strong class="strong">Roles</strong> (<code class="code">O</code>): User-defined role commands.
 </li></ul>
 
-<p>Each sub-menu can also be opened directly from the chat buffer:
+<ul class="itemize mark-bullet">
+<li><code class="code">S</code> :: Chat &amp; sessions
+</li><li><code class="code">M</code> :: Model &amp; parameters
+</li><li><code class="code">P</code> :: Prompts &amp; history
+</li><li><code class="code">C</code> :: Context
+</li><li><code class="code">T</code> :: Tools &amp; settings
+</li><li><code class="code">A</code> :: Authentication
+</li><li><code class="code">O</code> :: Roles
+</li></ul>
+
+<p>Toggles show live <code class="code">[on]</code>/<code class="code">[off]</code> state (including the tri-state in-buffer destination and the backend name) and keep the transient open.
+</p>
+<p>These chat-buffer shortcuts remain available; the top-level transient uses the merged menus above:
 </p>
 <ul class="itemize mark-bullet">
 <li><code class="code">C-c m</code> (or <code class="code">C-c M</code>) &mdash; Model
@@ -2734,8 +2743,8 @@ rather than a list of every command.  From here you can access:
 </li></ul>
 
 <p>Parameters can be opened directly with <code class="code">C-c G</code>, or from the
-transient menu with <code class="code">G</code>.  The user-defined Roles menu is on transient
-<code class="code">R</code>; <code class="code">C-c R</code> is the recommended global binding.
+transient menu with <code class="code">M G</code>.  The user-defined Roles menu is on transient
+<code class="code">O</code>; <code class="code">C-c R</code> is the recommended global binding.
 </p>
 <p>The previous, larger chat keymap remains available by setting
 <code class="code">ollama-buddy-legacy-keybindings</code> to a non-nil value.

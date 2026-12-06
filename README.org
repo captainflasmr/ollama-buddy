@@ -454,16 +454,16 @@ Other transient menu keys:
 
 | Transient key  | Action                                                     |
 |----------------+------------------------------------------------------------|
-| n              | New session                                               |
-| o              | Open or switch chat (prompts when several are live)       |
-| R              | Switch role                                               |
-| R              | Roles (user-defined command menu)                          |
-| M / P / C / H  | Model / Prompts / Context / History menus                  |
-| S / T / G / +  | Sessions / Tools / Parameters / Settings menus             |
-| A              | Authentication menu                                        |
+| S              | Chat & sessions (open chat, roles, sessions, rewind)       |
+| M              | Model & parameters (models, thinking, profiles, parameters) |
+| P              | Prompts & history (system/user prompts, tone, browsing)    |
+| C              | Context (attachments, web search, project, RAG, display)   |
+| T              | Tools & settings (tools, in-buffer, completion, toggles)   |
+| A              | Authentication menu (Ollama Cloud, Copilot)                |
+| O              | Roles (user-defined command menu)                          |
 | i / I          | Info manual / Install extras                               |
 
-The transient menu's =O= key opens the user-defined Roles menu; the primary global path is =C-c O O= (or =? O= in the chat buffer), with =C-c R= available as an optional direct global shortcut. Switch role is the Chat group's =R=, and the roles directory is on =D= inside the role menu.
+The transient menu's =O= key opens the user-defined Roles menu; the primary global path is =C-c O O= (or =? O= in the chat buffer), with =C-c R= available as an optional direct global shortcut. Switch role is in =S= Chat & Sessions (=R=), and the roles directory is on =D= inside the role menu.  The six top-level menus consolidate the previous Model/Prompts/Context/History/Sessions/Tools/Parameters/Settings submenus; the chat-buffer direct =C-c= bindings remain available.
 
 The previous, larger chat keymap is still available.  Set
 =ollama-buddy-legacy-keybindings= to =t= before opening the chat buffer

@@ -176,22 +176,21 @@ and Ollama software versions at the top.
 #+begin_src
 Ollama Buddy v7.8.0  ·  Ollama v0.40.19
 
-[Chat]                 [Menus]                [Help]
-o  Open chat           O  Roles               i  Info manual
-R  Switch role         M  Model               I  Install extras
-                       P  Prompts
-                       C  Context
-                       H  History
-                       S  Sessions
-                       T  Tools
-                       G  Parameters
-                       +  Settings
-                       A  Authentication
+[Menus]                [Help]
+S  Chat & sessions     i  Info manual
+M  Model & parameters  I  Install extras
+P  Prompts & history
+C  Context
+T  Tools & settings
+A  Authentication
+O  Roles
 #+end_src
 
-- *Switch role (R)*: Choose a role preset.
+- *Switch role (S R)*: Choose a role preset.
 
 ** Accessing Sub-menus
+
+The top-level transient now groups these into six larger menus; these direct =C-c= bindings remain available in the chat buffer.
 
 Each sub-menu can be opened directly from the chat buffer, or by pressing
 its key in the transient menu.
@@ -213,7 +212,7 @@ The other direct sub-menu keys mostly use uppercase =C-c= sequences;
 Settings keeps the legacy =C-c += binding.  The user-defined Roles menu
 is available at the top of the transient menu with =O= (=C-c O O= globally
 or =? O= in chat); =C-c R= is an optional direct global shortcut.
-Parameters are available from the transient menu with =G=.  Prompt history browsing remains
+Parameters are available from the transient menu with =M G= (chat direct =C-c G= remains).  Prompt history browsing remains
 on =M-p= / =M-n=; =M-r= searches prompt history directly (and is also
 available under the Prompts sub-menu, =C-c P r=).  Prompt turns are indexed
 for imenu, so =M-x imenu= (or your imenu front-end) gives a quick jump list.
@@ -422,13 +421,12 @@ OR
 | @               | Inline @ command completion             |
 | /               | Inline slash-command completion         |
 
-Transient keys:
-=R= Switch role, =O= Roles, =M= Model, =P= Prompts, =C= Context, =H= History, =T= Tools,
-=G= Parameters, =S= Sessions, =+= Settings, =A= Authentication, =i= Info manual,
-=I= Install extras.
+Transient keys: =S= Chat & sessions, =M= Model & parameters, =P= Prompts & history,
+=C= Context, =T= Tools & settings, =A= Authentication, =O= Roles, =i= Info manual,
+=I= Install extras.  Toggles show live =[on]/=[off]= state and keep the transient open.
 
-Rewind lives in the Prompts sub-menu (=b=), and Launch agent lives in the
-Model sub-menu (=l=).
+Rewind lives in Chat & Sessions and Prompts & History (=b=), and Launch agent is in the
+Model & Parameters menu (=l=).
 
 The user-defined Roles menu is the transient menu's =O= entry (=C-c O O= globally,
 =? O= in chat); =C-c R= is an optional direct global shortcut.  The transient lists

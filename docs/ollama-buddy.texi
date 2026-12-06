@@ -1733,20 +1733,28 @@ Ollama Buddy and Ollama versions.  It is organized as a compact launcher
 rather than a list of every command.  From here you can access:
 
 @itemize @bullet
-@item @strong{Chat}: Open chat, send the prompt, cancel, and switch roles (@code{R}).
-@item @strong{Model}: Switch, manage, pull (@code{p}), inspect, and benchmark models; launch an external agent (@code{l}); choose thinking levels.
-@item @strong{Prompts}: System prompts, user prompts, prompt history, rewind (@code{b}), and response tone.
-@item @strong{Roles}: User-defined role commands (transient menu's @kbd{O}).
-@item @strong{Context}: Attachments, RAG, web search, project context, and context display settings.
-@item @strong{History}: History controls.
-@item @strong{Sessions}: New, load, save, rename, and browse sessions.
-@item @strong{Tools}: Tool calling, in-buffer replacement, and completion mode.
-@item @strong{Parameters}: Generation, resource, memory, and profile settings.
-@item @strong{Settings}: Debug, streaming, backend, and display toggles.
-@item @strong{Authentication}: Ollama Cloud and GitHub Copilot.
+@item @strong{Chat & Sessions} (@code{S}): Open or switch chat, switch role, roles directory, new/load/save/rename session, sessions directory, and rewind.
+@item @strong{Model & Parameters} (@code{M}): Model selection, management, pull, recommended models, information, multishot, unload, keepalive, benchmark, thinking and thinking level; all parameters (@code{G}), default/creative/precise profiles, reset, help, and the params-in-header toggle.
+@item @strong{Prompts & History} (@code{P}): Show/set/reset the system prompt, global prompt toggle, user prompts, tone, prompt browsing, and history controls.
+@item @strong{Context} (@code{C}): Attachments, web search, project context, RAG, context display settings, and annotation.
+@item @strong{Tools & Settings} (@code{T}): Tool calling, auto-execute, unguarded mode, tool list, in-buffer replacement, completion mode, debug, token statistics, Markdown conversion, history indicator, params-in-header, streaming, auto-scroll, backend, and airplane mode.
+@item @strong{Authentication} (@code{A}): Ollama Cloud and GitHub Copilot.
+@item @strong{Roles} (@code{O}): User-defined role commands.
 @end itemize
 
-Each sub-menu can also be opened directly from the chat buffer:
+@itemize @bullet
+@item @code{S} :: Chat & sessions
+@item @code{M} :: Model & parameters
+@item @code{P} :: Prompts & history
+@item @code{C} :: Context
+@item @code{T} :: Tools & settings
+@item @code{A} :: Authentication
+@item @code{O} :: Roles
+@end itemize
+
+Toggles show live @code{[on]}/@code{[off]} state (including the tri-state in-buffer destination and the backend name) and keep the transient open.
+
+These chat-buffer shortcuts remain available; the top-level transient uses the merged menus above:
 
 @itemize @bullet
 @item @code{C-c m} (or @code{C-c M}) --- Model
@@ -1762,7 +1770,7 @@ Each sub-menu can also be opened directly from the chat buffer:
 @end itemize
 
 Parameters can be opened directly with @code{C-c G}, or from the
-transient menu with @code{G}.  The user-defined Roles menu is the transient's
+transient menu with @code{M G}.  The user-defined Roles menu is the transient's
 @code{O} entry (@code{C-c O O} globally, @code{? O} in chat); @code{C-c R} is an
 optional direct global shortcut.
 
