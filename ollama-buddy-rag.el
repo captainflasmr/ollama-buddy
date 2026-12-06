@@ -353,7 +353,7 @@ Calls CALLBACK with the embedding vector or nil on error."
                                  (input . ,text))))
          (url-request-data (encode-coding-string payload 'utf-8))
          (url (ollama-buddy-rag--embedding-url)))
-    (url-retrieve
+    (ollama-buddy--url-retrieve-in-session
      url
      (lambda (status cb)
        (let ((buf (current-buffer)))
@@ -390,7 +390,7 @@ Calls CALLBACK with list of embedding vectors or nil on error."
                                    (input . ,(vconcat texts)))))
            (url-request-data (encode-coding-string payload 'utf-8))
            (url (ollama-buddy-rag--embedding-url)))
-      (url-retrieve
+      (ollama-buddy--url-retrieve-in-session
        url
        (lambda (status cb)
          (let ((buf (current-buffer)))

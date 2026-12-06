@@ -125,7 +125,16 @@ This is a low-level function that doesn't check if Ollama is running first."
 ;; Asynchronous curl request
 (defun ollama-buddy-curl--make-request-async (endpoint method payload callback)
   "Make an asynchronous curl request to ENDPOINT using METHOD with PAYLOAD.
-When complete, CALLBACK is called with the status response and result."
+When complete, CALLBACK is called with the status response and result.
+The callback runs with the session active at call time bound, so
+responses land in the session that made the request."
+  (let ((session ollama-buddy--active-session)
+        (original-callback callback))
+    (setq callback
+          (lambda (&rest args)
+            (ollama-buddy--with-session-state
+             session
+             (lambda () (apply original-callback args))))))
   (when (ollama-buddy--ollama-running)
     (let* ((url (format "http://%s:%d%s"
                         ollama-buddy-host ollama-buddy-port endpoint))
@@ -198,6 +207,13 @@ When complete, CALLBACK is called with the status response and result."
 
 ;; Streaming support
 (defun ollama-buddy-curl--process-filter (proc output)
+  "Process curl OUTPUT for PROC in its owning session."
+  (let ((session (process-get proc 'ollama-buddy-session)))
+    (ollama-buddy--with-session
+     session
+     (lambda () (ollama-buddy-curl--process-filter-1 proc output)))))
+
+(defun ollama-buddy-curl--process-filter-1 (proc output)
   "Process filter for curl streaming responses."
   (let ((proc-buffer (process-buffer proc)))
     (when (and proc-buffer (buffer-live-p proc-buffer))
@@ -274,6 +290,13 @@ feature parity (tool calls, thinking blocks, md-to-org, etc.)."
        (message "Error parsing JSON: %s" (error-message-string err))))))
 
 (defun ollama-buddy-curl--sentinel (proc event)
+  "Handle curl completion EVENT for PROC in its owning session."
+  (let ((session (process-get proc 'ollama-buddy-session)))
+    (ollama-buddy--with-session
+     session
+     (lambda () (ollama-buddy-curl--sentinel-1 proc event)))))
+
+(defun ollama-buddy-curl--sentinel-1 (proc event)
   "Sentinel for curl streaming processes.
 For normal completion, `ollama-buddy--stream-process-json' already handled
 the done=true response.  This sentinel cleans up the process buffer,
@@ -398,6 +421,12 @@ from `ollama-buddy-curl--send'."
                 (apply #'start-process process-name process-buffer
                        ollama-buddy-curl-executable args))
 
+          ;; Associate the process with its session so async callbacks
+          ;; can restore the right chat state.
+          (when-let* ((session ollama-buddy--active-session))
+            (process-put ollama-buddy--active-process
+                         'ollama-buddy-session session))
+
           ;; Store temp file path on process for sentinel cleanup
           (ollama-buddy-curl--put ollama-buddy--active-process :temp-file temp-file)
 
@@ -421,6 +450,14 @@ from `ollama-buddy-curl--send'."
 
 ;; Add new sentinel for non-streaming mode:
 (defun ollama-buddy-curl--non-streaming-sentinel (proc event)
+  "Handle non-streaming curl EVENT for PROC in its owning session."
+  (let ((session (process-get proc 'ollama-buddy-session)))
+    (ollama-buddy--with-session
+     session
+     (lambda ()
+       (ollama-buddy-curl--non-streaming-sentinel-1 proc event)))))
+
+(defun ollama-buddy-curl--non-streaming-sentinel-1 (proc event)
   "Sentinel for non-streaming curl processes."
   (condition-case err
       (let ((proc-buffer (process-buffer proc))

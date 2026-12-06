@@ -13,7 +13,7 @@
 (require 'cl-lib)
 (require 'ollama-buddy-core)
 
-(declare-function ollama-buddy--open-chat "ollama-buddy")
+(declare-function ollama-buddy--ensure-chat-session "ollama-buddy")
 (declare-function ollama-buddy--update-status "ollama-buddy")
 
 (defgroup ollama-buddy-user-prompts nil
@@ -185,7 +185,7 @@ Returns the parsed JSON value (string or alist), or nil if not present."
   (interactive)
   (let ((prompts (ollama-buddy-user-prompts--get-prompts)))
     (unless prompts
-      (user-error "No user system prompts found.  Use C-c O → I to install extras, or create one with `ollama-buddy-user-prompts-save'"))
+      (user-error "No user system prompts found.  Use ? → I to install extras, or create one with `ollama-buddy-user-prompts-save'"))
     
     (let* ((formatted-prompts (mapcar #'ollama-buddy-user-prompts--format-for-completion prompts))
            (prompt-alist (cl-mapcar #'cons formatted-prompts prompts))
@@ -230,7 +230,7 @@ Returns the parsed JSON value (string or alist), or nil if not present."
 
             ;; Ensure chat buffer is ready
             (with-current-buffer (get-buffer-create ollama-buddy--chat-buffer)
-              (ollama-buddy--open-chat))))))))
+              (ollama-buddy--ensure-chat-session))))))))
 
 (defvar ollama-buddy-user-prompts-list-mode-map
   (let ((map (make-sparse-keymap)))
@@ -292,7 +292,7 @@ Returns the parsed JSON value (string or alist), or nil if not present."
         (insert "# RET on a prompt heading to set as current system prompt\n\n")
         
         (if (null prompts)
-            (insert "No user system prompts found.\n\nUse C-c O → I to install extras, or create one with `ollama-buddy-user-prompts-save'.\n\n")
+            (insert "No user system prompts found.\n\nUse ? → I to install extras, or create one with `ollama-buddy-user-prompts-save'.\n\n")
           (let ((categories (cl-remove-duplicates
                              (mapcar (lambda (p) (plist-get p :category)) prompts)
                              :test #'string=)))
@@ -324,7 +324,7 @@ Returns the parsed JSON value (string or alist), or nil if not present."
   (interactive
    (let ((prompts (ollama-buddy-user-prompts--get-prompts)))
      (unless prompts
-       (user-error "No user system prompts found.  Use C-c O → I to install extras"))
+       (user-error "No user system prompts found.  Use ? → I to install extras"))
      (let* ((formatted-prompts (mapcar #'ollama-buddy-user-prompts--format-for-completion prompts))
             (prompt-alist (cl-mapcar #'cons formatted-prompts prompts))
             (selected-formatted (completing-read "Edit system prompt: " formatted-prompts nil t))
@@ -340,7 +340,7 @@ Returns the parsed JSON value (string or alist), or nil if not present."
   (interactive
    (let ((prompts (ollama-buddy-user-prompts--get-prompts)))
      (unless prompts
-       (user-error "No user system prompts found.  Use C-c O → I to install extras"))
+       (user-error "No user system prompts found.  Use ? → I to install extras"))
      (let* ((formatted-prompts (mapcar #'ollama-buddy-user-prompts--format-for-completion prompts))
             (prompt-alist (cl-mapcar #'cons formatted-prompts prompts))
             (selected-formatted (completing-read "Delete system prompt: " formatted-prompts nil t))

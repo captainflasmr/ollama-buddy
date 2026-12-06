@@ -41,6 +41,7 @@
 (declare-function ollama-buddy--model-supports-thinking "ollama-buddy")
 (declare-function ollama-buddy-update-mode-line "ollama-buddy")
 (declare-function ollama-buddy--check-context-before-send "ollama-buddy")
+(declare-function ollama-buddy--open-scratch-chat "ollama-buddy")
 (declare-function ollama-buddy-curl--validate-executable "ollama-buddy-curl")
 (declare-function ollama-buddy-curl--test-connection "ollama-buddy-curl")
 (declare-function ollama-buddy-curl--make-request-direct "ollama-buddy-curl")
@@ -296,10 +297,16 @@ Use `ollama-buddy-toggle-airplane-mode' to toggle."
   :group 'ollama-buddy)
 
 (defcustom ollama-buddy-in-buffer-replace nil
-  "When non-nil, commands that operate on a region stream their response
-back into the source buffer instead of the chat buffer.
-Toggle with `ollama-buddy-toggle-in-buffer-replace' or the transient menu."
-  :type 'boolean
+  "Destination override for commands that operate on a region.
+nil      - honour each command's `:destination' annotation; commands
+           without one go to the chat buffer (the default).
+`chat'    - override all region commands to the chat buffer.
+`in-buffer' - override all region commands to stream in-buffer,
+           replacing the selection in the source buffer.
+The role menu's W entry cycles through these states."
+  :type '(choice (const :tag "Honour :destination" nil)
+                 (const :tag "Force chat buffer" chat)
+                 (const :tag "Force in-buffer" in-buffer))
   :group 'ollama-buddy)
 
 (defcustom ollama-buddy-image-formats '("\\.png$" "\\.jpg$" "\\.jpeg$" "\\.webp$" "\\.gif$")
@@ -310,7 +317,7 @@ Toggle with `ollama-buddy-toggle-in-buffer-replace' or the transient menu."
 (defcustom ollama-buddy-collapse-thinking t
   "When non-nil, wrap thinking blocks in a collapsible overlay after streaming.
 Content streams in visibly, then collapses to a `[✦ Think ▶]' header when
-`</think>' is received.  Toggle with `C-c V' or by pressing RET on the header.
+`</think>' is received.  Customize this option to change the behaviour.
 When nil, `ollama-buddy-hide-reasoning' controls the behaviour instead."
   :type 'boolean
   :group 'ollama-buddy)
@@ -511,15 +518,7 @@ These are the only parameters that will be sent to Ollama."
      :key ?l
      :description "Send region"
      :group "General"
-     :action (lambda ()
-               (let* ((selected-text (when (use-region-p)
-                                       (buffer-substring-no-properties
-                                        (region-beginning) (region-end)))))
-                 (when (not selected-text)
-                   (user-error "This command requires selected text"))
-
-                 (ollama-buddy--open-chat)
-                 (insert selected-text))))
+     :action ollama-buddy-send-region)
 
     (switch-role
      :key ?R
@@ -584,12 +583,6 @@ These are the only parameters that will be sent to Ollama."
      :destination in-buffer)
 
     ;; System Commands
-    (custom-prompt
-     :key ?e
-     :description "Custom prompt"
-     :group "System"
-     :action ollama-buddy--menu-custom-prompt)
-
     (minibuffer-prompt
      :key ?i
      :description "Minibuffer Prompt"
@@ -651,6 +644,26 @@ Each command is defined with:
   :type 'boolean
   :group 'ollama-buddy)
 
+(defcustom ollama-buddy-narrow-scratch-response t
+  "Whether to narrow the scratch chat to the latest role-menu response.
+When non-nil, a role-menu query that uses the disposable scratch
+chat buffer narrows that buffer to the current response body when
+the response completes, hiding earlier turns until the buffer is
+widened with `C-x n w'.  Normal chat sessions are unaffected."
+  :type 'boolean
+  :group 'ollama-buddy)
+
+(defcustom ollama-buddy-scratch-share-context nil
+  "Whether role-menu scratch-chat queries reuse previous context.
+When nil (the default), each role-menu query that uses the disposable
+scratch chat is independent: prior conversation history, attachments,
+RAG and web-search results, and a one-off session system prompt are
+cleared before the request.  The visible scratch transcript is kept,
+so widening with `C-x n w' still shows earlier turns.  Set this to
+non-nil to reuse scratch context between queries."
+  :type 'boolean
+  :group 'ollama-buddy)
+
 (defcustom ollama-buddy-response-post-process-functions
   '(ollama-buddy--normalize-numbered-lists)
   "Functions to run on a streamed response before markdown-to-org conversion.
@@ -703,7 +716,7 @@ Each entry is (NAME . PROMPT-TEXT).  The selected tone text is
 prepended to the global system prompt.  An empty string means no
 modification (the default \"Normal\" tone).
 The \"In-Buffer\" tone is automatically applied when
-`ollama-buddy-in-buffer-replace' is active."
+`ollama-buddy-in-buffer-replace' is forcing in-buffer."
   :type '(alist :key-type string :value-type string)
   :group 'ollama-buddy)
 
@@ -1568,6 +1581,456 @@ the next model in the sequence is tried.  Set to nil to disable."
 (defvar ollama-buddy--model-handlers (make-hash-table :test 'equal)
   "Map of model prefixes to handler functions.")
 
+;;; Multi-session support
+;; ============================================================================
+
+(cl-defstruct (ollama-buddy-session (:constructor ollama-buddy--make-session))
+  "A single Ollama Buddy chat session."
+  buffer
+  name
+  scratch
+  state)
+
+(defvar ollama-buddy--sessions nil
+  "List of active `ollama-buddy-session' objects.")
+
+(defvar ollama-buddy--active-session nil
+  "The session whose state is currently loaded into the global variables.")
+
+(defvar-local ollama-buddy--session nil
+  "The `ollama-buddy-session' associated with the current buffer.")
+
+(defconst ollama-buddy--session-state-variables
+  '(ollama-buddy--current-model
+    ollama-buddy--current-session
+    ollama-buddy-current-session-name
+    ollama-buddy--conversation-history-by-model
+    ollama-buddy--current-attachments
+    ollama-buddy--attachment-history
+    ollama-buddy--current-system-prompt
+    ollama-buddy--current-system-prompt-title
+    ollama-buddy--current-system-prompt-source
+    ollama-buddy--current-tone
+    ollama-buddy--current-request-temporary-model
+    ollama-buddy--current-prompt
+    ollama-buddy--response-start-position
+    ollama-buddy--current-response
+    ollama-buddy--current-tool-calls
+    ollama-buddy--tool-call-iteration
+    ollama-buddy--response-start-marker
+    ollama-buddy--in-reasoning-section
+    ollama-buddy--current-context-percentage
+    ollama-buddy--current-context-tokens
+    ollama-buddy--current-context-max-size
+    ollama-buddy--current-context-breakdown
+    ollama-buddy--last-response-metrics
+    ollama-buddy--active-process
+    ollama-buddy--stream-pending
+    ollama-buddy--request-cancelled
+    ollama-buddy--stream-http-status
+    ollama-buddy--status
+    ollama-buddy--suppress-tools-once
+    ollama-buddy--response-format
+    ollama-buddy--multishot-sequence
+    ollama-buddy--multishot-progress
+    ollama-buddy--multishot-prompt
+    ollama-buddy--multishot-timer
+    ollama-buddy--token-update-timer
+    ollama-buddy--current-token-count
+    ollama-buddy--current-token-start-time
+    ollama-buddy--last-token-count
+    ollama-buddy--last-update-time
+    ollama-buddy--response-wait-start
+    ollama-buddy--response-wait-timer
+    ollama-buddy--response-wait-duration
+    ollama-buddy--response-avg-wait
+    ollama-buddy--response-countdown-marker
+    ollama-buddy--response-heading-marker
+    ollama-buddy--saved-params-active
+    ollama-buddy--saved-params-modified
+    ollama-buddy-params-active
+    ollama-buddy-params-modified
+    ollama-buddy-tools-enabled
+    ollama-buddy-tools-auto-execute
+    ollama-buddy-tools-unguarded
+    ollama-buddy-tools--current-iteration
+    ollama-buddy-tools--pending-calls
+    ollama-buddy-tools--pause-continuation
+    ollama-buddy-tools--session-paused
+    ollama-buddy-tools--stop-after-batch
+    ollama-buddy-rag--current-results
+    ollama-buddy-rag--search-history
+    ollama-buddy-web-search--current-results
+    ollama-buddy-web-search--history
+    ollama-buddy-web-search--last-raw-results
+    ollama-buddy-remote--request-start-time
+    ollama-buddy-remote--streaming-buffer
+    ollama-buddy-remote--streaming-start-point
+    ollama-buddy-remote--streaming-token-count
+    ollama-buddy-remote--streaming-response
+    ollama-buddy-remote--streaming-prompt
+    ollama-buddy-remote--streaming-headers-done
+    ollama-buddy-remote--streaming-content-extractor
+    ollama-buddy-remote--streaming-provider-name
+    ollama-buddy-remote--streaming-temp-file
+    ollama-buddy-remote--streaming-tool-call-acc
+    ollama-buddy-remote--streaming-tool-continuation-p
+    ollama-buddy-remote--streaming-http-error
+    ollama-buddy-remote--tool-continuation-p
+    ollama-buddy--reasoning-skip-newlines
+    ollama-buddy--reasoning-marker-found
+    ollama-buddy--reasoning-status-message
+    ollama-buddy--start-point)
+  "Global variables that hold per-session chat state.
+Their values are swapped when switching between chat buffers.")
+
+(defconst ollama-buddy--session-reset-variables
+  '(ollama-buddy--current-session
+    ollama-buddy-current-session-name
+    ollama-buddy--current-attachments
+    ollama-buddy--attachment-history
+    ollama-buddy--current-system-prompt
+    ollama-buddy--current-system-prompt-title
+    ollama-buddy--current-system-prompt-source
+    ollama-buddy--current-request-temporary-model
+    ollama-buddy--current-prompt
+    ollama-buddy--response-start-position
+    ollama-buddy--current-response
+    ollama-buddy--current-tool-calls
+    ollama-buddy--response-start-marker
+    ollama-buddy--in-reasoning-section
+    ollama-buddy--current-context-percentage
+    ollama-buddy--current-context-tokens
+    ollama-buddy--current-context-max-size
+    ollama-buddy--current-context-breakdown
+    ollama-buddy--last-response-metrics
+    ollama-buddy--active-process
+    ollama-buddy--request-cancelled
+    ollama-buddy--stream-http-status
+    ollama-buddy--suppress-tools-once
+    ollama-buddy--response-format
+    ollama-buddy--multishot-sequence
+    ollama-buddy--multishot-prompt
+    ollama-buddy--multishot-timer
+    ollama-buddy--token-update-timer
+    ollama-buddy--current-token-start-time
+    ollama-buddy--last-token-count
+    ollama-buddy--last-update-time
+    ollama-buddy--response-wait-start
+    ollama-buddy--response-wait-timer
+    ollama-buddy--response-wait-duration
+    ollama-buddy--response-avg-wait
+    ollama-buddy--response-countdown-marker
+    ollama-buddy--response-heading-marker
+    ollama-buddy--saved-params-active
+    ollama-buddy--saved-params-modified
+    ollama-buddy-tools--current-iteration
+    ollama-buddy-tools--pending-calls
+    ollama-buddy-tools--pause-continuation
+    ollama-buddy-tools--session-paused
+    ollama-buddy-tools--stop-after-batch
+    ollama-buddy-rag--current-results
+    ollama-buddy-rag--search-history
+    ollama-buddy-web-search--current-results
+    ollama-buddy-web-search--history
+    ollama-buddy-web-search--last-raw-results
+    ollama-buddy-remote--request-start-time
+    ollama-buddy-remote--streaming-buffer
+    ollama-buddy-remote--streaming-start-point
+    ollama-buddy-remote--streaming-token-count
+    ollama-buddy-remote--streaming-response
+    ollama-buddy-remote--streaming-prompt
+    ollama-buddy-remote--streaming-headers-done
+    ollama-buddy-remote--streaming-content-extractor
+    ollama-buddy-remote--streaming-provider-name
+    ollama-buddy-remote--streaming-temp-file
+    ollama-buddy-remote--streaming-tool-call-acc
+    ollama-buddy-remote--streaming-tool-continuation-p
+    ollama-buddy-remote--streaming-http-error
+    ollama-buddy-remote--tool-continuation-p
+    ollama-buddy--reasoning-skip-newlines
+    ollama-buddy--reasoning-marker-found
+    ollama-buddy--reasoning-status-message
+    ollama-buddy--start-point)
+  "Session state variables reset when starting a new chat session.")
+
+(defun ollama-buddy--session-state-capture ()
+  "Return an alist of the current session state.
+Unbound variables are recorded as the symbol `unbound' so restoring
+can make them unbound again; `ollama-buddy--current-response' uses
+`boundp' as its response-in-progress flag."
+  (let (state)
+    (dolist (var ollama-buddy--session-state-variables)
+      (push (cons var (if (boundp var)
+                          (default-value var)
+                        'unbound))
+            state))
+    (nreverse state)))
+
+(defun ollama-buddy--session-state-restore (state)
+  "Restore session STATE into the global variables.
+Entries whose value is the symbol `unbound' are made unbound again."
+  (dolist (pair state)
+    (if (eq (cdr pair) 'unbound)
+        (when (boundp (car pair))
+          (makunbound (car pair)))
+      (set-default (car pair) (cdr pair)))))
+
+(defun ollama-buddy--session-for-buffer (buffer)
+  "Return the session associated with BUFFER, or nil."
+  (seq-find (lambda (session)
+              (eq (ollama-buddy-session-buffer session) buffer))
+            ollama-buddy--sessions))
+
+(defun ollama-buddy--live-sessions ()
+  "Return sessions whose buffers are still alive."
+  (seq-filter (lambda (session)
+                (buffer-live-p (ollama-buddy-session-buffer session)))
+              ollama-buddy--sessions))
+
+(defun ollama-buddy--session-display-name (session)
+  "Return a human-readable name for SESSION."
+  (or (ollama-buddy-session-name session)
+      (buffer-name (ollama-buddy-session-buffer session))))
+
+(defun ollama-buddy--next-session-buffer-name ()
+  "Return an unused chat buffer name."
+  (let ((index 1) name)
+    (while (get-buffer
+            (setq name (if (= index 1)
+                           "*Ollama Buddy Chat*"
+                         (format "*Ollama Buddy Chat %d*" index))))
+      (setq index (1+ index)))
+    name))
+
+(defun ollama-buddy--new-session-state ()
+  "Return a fresh session state, inheriting model, tone, and tools."
+  (let ((state (copy-sequence (ollama-buddy--session-state-capture))))
+    (dolist (var ollama-buddy--session-reset-variables)
+      (setf (alist-get var state) nil))
+    (setf (alist-get 'ollama-buddy--conversation-history-by-model state)
+          (make-hash-table :test 'equal))
+    (setf (alist-get 'ollama-buddy--status state) "Idle")
+    (setf (alist-get 'ollama-buddy--stream-pending state) "")
+    (setf (alist-get 'ollama-buddy--current-token-count state) 0)
+    (setf (alist-get 'ollama-buddy--multishot-progress state) 0)
+    (setf (alist-get 'ollama-buddy--tool-call-iteration state) 0)
+    (setf (alist-get 'ollama-buddy-tools--current-iteration state) 0)
+    (setf (alist-get 'ollama-buddy-remote--streaming-token-count state) 0)
+    (setf (alist-get 'ollama-buddy-remote--streaming-response state) "")
+    (setf (alist-get 'ollama-buddy-remote--streaming-buffer state) "")
+    (setf (alist-get 'ollama-buddy-params-active state)
+          (copy-tree
+           (or (ignore-errors
+                 (eval (car (get 'ollama-buddy-params-active 'standard-value))))
+               ollama-buddy-params-active)))
+    (setf (alist-get 'ollama-buddy-params-modified state) nil)
+    ;; `ollama-buddy--current-response' uses `boundp' as its in-progress
+    ;; flag, so a fresh session must restore it unbound, not nil.
+    (setf (alist-get 'ollama-buddy--current-response state) 'unbound)
+    state))
+
+(defun ollama-buddy--session-activate (session)
+  "Make SESSION the active chat session."
+  (when (and session
+             (buffer-live-p (ollama-buddy-session-buffer session)))
+    (unless (eq session ollama-buddy--active-session)
+      (when ollama-buddy--active-session
+        (setf (ollama-buddy-session-state ollama-buddy--active-session)
+              (ollama-buddy--session-state-capture)))
+      (setq ollama-buddy--active-session session)
+      (ollama-buddy--session-state-restore
+       (ollama-buddy-session-state session)))
+    (set-default 'ollama-buddy--chat-buffer
+                 (buffer-name (ollama-buddy-session-buffer session)))
+    (set-default 'ollama-buddy--current-session
+                 (ollama-buddy-session-name session))
+    (set-default 'ollama-buddy-current-session-name
+                 (ollama-buddy-session-name session))
+    (with-current-buffer (ollama-buddy-session-buffer session)
+      (setq-local ollama-buddy--session session))
+    session))
+
+(defun ollama-buddy--create-session (&optional name buffer-name scratch)
+  "Create and register a new chat session named NAME.
+BUFFER-NAME overrides the generated buffer name.  SCRATCH non-nil marks
+the session as the disposable scratch session used by role commands."
+  (let* ((buffer (generate-new-buffer
+                  (or buffer-name (ollama-buddy--next-session-buffer-name))))
+         (session-name (or name
+                           (string-trim (buffer-name buffer) "\\*" "\\*")))
+         (session (ollama-buddy--make-session
+                   :buffer buffer
+                   :name session-name
+                   :scratch scratch
+                   :state (ollama-buddy--new-session-state))))
+    (with-current-buffer buffer
+      (setq-local ollama-buddy--session session)
+      (add-hook 'kill-buffer-hook
+                #'ollama-buddy--session-buffer-killed nil t))
+    (push session ollama-buddy--sessions)
+    session))
+
+(defun ollama-buddy--scratch-session ()
+  "Return the live scratch session, creating one when needed.
+The scratch session is a disposable chat used for role-menu queries
+so they never disturb a longer conversation."
+  (or (seq-find (lambda (session)
+                  (and (ollama-buddy-session-scratch session)
+                       (buffer-live-p (ollama-buddy-session-buffer session))))
+                ollama-buddy--sessions)
+      (ollama-buddy--create-session "Scratch" "*Ollama Buddy Scratch*" t)))
+
+(defun ollama-buddy--adopt-session-buffer (buffer)
+  "Create a session object for an existing chat BUFFER."
+  (or (ollama-buddy--session-for-buffer buffer)
+      (let ((session (ollama-buddy--make-session
+                      :buffer buffer
+                      :name (buffer-local-value
+                             'ollama-buddy-current-session-name buffer)
+                      :state (ollama-buddy--session-state-capture))))
+        (with-current-buffer buffer
+          (setq-local ollama-buddy--session session)
+          (add-hook 'kill-buffer-hook
+                    #'ollama-buddy--session-buffer-killed nil t))
+        (push session ollama-buddy--sessions)
+        session)))
+
+(defun ollama-buddy--with-session-context (session function preserve-buffer)
+  "Call FUNCTION with SESSION's state active.
+When PRESERVE-BUFFER is non-nil, keep the current buffer selected instead
+of switching to the session's chat buffer."
+  (if (or (null session)
+          (not (buffer-live-p (ollama-buddy-session-buffer session))))
+      (funcall function)
+    (let ((previous ollama-buddy--active-session))
+      (when previous
+        (setf (ollama-buddy-session-state previous)
+              (ollama-buddy--session-state-capture)))
+      (unwind-protect
+          (progn
+            (unless (eq session previous)
+              (setq ollama-buddy--active-session session)
+              (ollama-buddy--session-state-restore
+               (ollama-buddy-session-state session)))
+            (set-default 'ollama-buddy--chat-buffer
+                         (buffer-name
+                          (ollama-buddy-session-buffer session)))
+            (if preserve-buffer
+                (funcall function)
+              (with-current-buffer (ollama-buddy-session-buffer session)
+                (funcall function))))
+        (setf (ollama-buddy-session-state session)
+              (ollama-buddy--session-state-capture))
+        (setq ollama-buddy--active-session previous)
+        (if (and previous
+                 (buffer-live-p (ollama-buddy-session-buffer previous)))
+            (progn
+              (ollama-buddy--session-state-restore
+               (ollama-buddy-session-state previous))
+              (set-default 'ollama-buddy--chat-buffer
+                           (buffer-name
+                            (ollama-buddy-session-buffer previous))))
+          (ollama-buddy--session-state-restore
+           ollama-buddy--initial-session-state)
+          (set-default 'ollama-buddy--chat-buffer "*Ollama Buddy Chat*"))))))
+
+(defun ollama-buddy--with-session (session function)
+  "Call FUNCTION with SESSION's state active and its buffer current."
+  (ollama-buddy--with-session-context session function nil))
+
+(defun ollama-buddy--with-session-state (session function)
+  "Call FUNCTION with SESSION's state active, preserving the current buffer."
+  (ollama-buddy--with-session-context session function t))
+
+(defun ollama-buddy--session-timer-function (session function)
+  "Return a timer callback running FUNCTION in SESSION."
+  (lambda (&rest args)
+    (ollama-buddy--with-session
+     session
+     (lambda () (apply function args)))))
+
+(defun ollama-buddy--session-callback (session function)
+  "Return an async callback running FUNCTION in SESSION."
+  (lambda (&rest args)
+    (ollama-buddy--with-session
+     session
+     (lambda () (apply function args)))))
+
+(defun ollama-buddy--url-retrieve-in-session (url callback &rest args)
+  "Call `url-retrieve' for URL with CALLBACK bound to the active session.
+The URL response buffer is kept current while CALLBACK runs."
+  (let ((session ollama-buddy--active-session))
+    (apply #'url-retrieve
+           url
+           (lambda (&rest callback-args)
+             (ollama-buddy--with-session-state
+              session
+              (lambda () (apply callback callback-args))))
+           args)))
+
+(defun ollama-buddy--session-stop (session)
+  "Stop any process and timers belonging to SESSION."
+  (let ((state (ollama-buddy-session-state session)))
+    (when-let* ((process (alist-get 'ollama-buddy--active-process state)))
+      (when (processp process)
+        (let ((temp-file (or (process-get process :temp-file)
+                             (alist-get
+                              'ollama-buddy-remote--streaming-temp-file
+                              state))))
+          (when (and temp-file (stringp temp-file) (file-exists-p temp-file))
+            (ignore-errors (delete-file temp-file))))
+        (when (process-live-p process)
+          (set-process-sentinel process nil)
+          (set-process-filter process nil)
+          (delete-process process))
+        (when-let* ((process-buffer (process-buffer process)))
+          (when (buffer-live-p process-buffer)
+            (kill-buffer process-buffer)))))
+    (dolist (var '(ollama-buddy--token-update-timer
+                   ollama-buddy--response-wait-timer
+                   ollama-buddy--multishot-timer))
+      (when-let* ((timer (alist-get var state)))
+        (when (timerp timer)
+          (cancel-timer timer))))))
+
+(defun ollama-buddy--session-buffer-killed ()
+  "Clean up the session associated with the buffer being killed."
+  (let ((session (ollama-buddy--session-for-buffer (current-buffer))))
+    (when session
+      (when (eq session ollama-buddy--active-session)
+        (setf (ollama-buddy-session-state session)
+              (ollama-buddy--session-state-capture)))
+      (ollama-buddy--session-stop session)
+      (setq ollama-buddy--sessions (delq session ollama-buddy--sessions))
+      (when (eq session ollama-buddy--active-session)
+        (setq ollama-buddy--active-session nil)
+        (let ((next (car (ollama-buddy--live-sessions))))
+          (if next
+              (ollama-buddy--session-activate next)
+            (ollama-buddy--session-state-restore
+             ollama-buddy--initial-session-state)
+            (set-default 'ollama-buddy--chat-buffer
+                         "*Ollama Buddy Chat*")))))))
+
+(defun ollama-buddy--sync-active-session ()
+  "Switch the active session to the chat buffer being visited."
+  (when (and (derived-mode-p 'org-mode)
+             (bound-and-true-p ollama-buddy-mode))
+    (let ((session (ollama-buddy--session-for-buffer (current-buffer))))
+      (when (and session
+                 (not (eq session ollama-buddy--active-session)))
+        (ollama-buddy--session-activate session)))))
+
+(add-hook 'pre-command-hook #'ollama-buddy--sync-active-session)
+
+(defvar ollama-buddy--initial-session-state nil
+  "Session state captured when Ollama Buddy was loaded.")
+
+(unless ollama-buddy--initial-session-state
+  (setq ollama-buddy--initial-session-state
+        (ollama-buddy--session-state-capture)))
+
 ;; Core utility functions
 ;; Backend detection and validation
 (defun ollama-buddy--validate-curl-executable ()
@@ -1620,8 +2083,7 @@ the next model in the sequence is tried.  Set to nil to disable."
 (defun ollama-buddy--send-backend (prompt &optional specified-model tool-continuation-p)
   "Send prompt using the configured backend."
   (let* ((model (or specified-model
-                    (bound-and-true-p ollama-buddy--current-model)
-                    (bound-and-true-p ollama-buddy-default-model)))
+                    (ollama-buddy--default-or-first-model)))
          (backend (ollama-buddy--get-effective-backend)))
     (if (and ollama-buddy-airplane-mode
              (ollama-buddy--internet-model-p model))
@@ -1851,7 +2313,7 @@ separated by two newlines when combined."
   (let ((tone (completing-read "Tone: " (mapcar #'car ollama-buddy-tone-alist) nil t)))
     (setq ollama-buddy--current-tone tone)
     (ollama-buddy--update-status (format "Tone: %s" tone))
-    (force-mode-line-update t)
+    (ollama-buddy-update-mode-line)
     (message "Tone set to %s" tone)))
 
 (defun ollama-buddy-show-system-prompt-info ()
@@ -2069,15 +2531,15 @@ skip adding a new user message and use history only.")
 ORIG-FUN is the original function being advised.
 PROMPT, SPECIFIED-MODEL and TOOL-CONTINUATION-P are passed through."
   (let* ((model (or specified-model
-                    ollama-buddy--current-model
-                    ollama-buddy-default-model))
+                    (ollama-buddy--default-or-first-model)))
          (handler nil))
     ;; Find a matching handler based on model prefix
-    (maphash (lambda (prefix func)
-               (when (and (not handler)
-                          (string-prefix-p prefix model))
-                 (setq handler func)))
-             ollama-buddy--model-handlers)
+    (when model
+      (maphash (lambda (prefix func)
+                 (when (and (not handler)
+                            (string-prefix-p prefix model))
+                   (setq handler func)))
+               ollama-buddy--model-handlers))
     ;; Call the handler or original function
     (if handler
         (let ((ollama-buddy-remote--tool-continuation-p tool-continuation-p))
@@ -2129,14 +2591,21 @@ PROMPT, SPECIFIED-MODEL and TOOL-CONTINUATION-P are passed through."
       (push "r:" seen-prefixes)
       (push (format "r: OpenRouter (%d)" (ollama-buddy--count-models-with-prefix "r:")) providers))
     (when (featurep 'ollama-buddy-opencode)
-      (push "n:" seen-prefixes)
-      (push (format "n: OpenCode Go (%d)" (ollama-buddy--count-models-with-prefix "n:")) providers))
+      (let ((prefix (if (boundp 'ollama-buddy-opencode-marker-prefix)
+                        ollama-buddy-opencode-marker-prefix
+                      "n:")))
+        (push prefix seen-prefixes)
+        (push (format "%s OpenCode Go (%d)"
+                      prefix
+                      (ollama-buddy--count-models-with-prefix prefix))
+              providers)))
     (when (featurep 'ollama-buddy-openai-compat)
       (let ((prefix (if (boundp 'ollama-buddy-openai-compat-marker-prefix)
                         ollama-buddy-openai-compat-marker-prefix
                       "l:")))
         (push prefix seen-prefixes)
-        (push (format "l: %s (%d)"
+        (push (format "%s %s (%d)"
+                      prefix
                       (if (boundp 'ollama-buddy-openai-compat-provider-name)
                           ollama-buddy-openai-compat-provider-name
                         "LocalAI")
@@ -2220,257 +2689,103 @@ Each element is a plist with :name, :authenticated, and :enabled."
 
 ;;; Welcome screen
 
-(defcustom ollama-buddy-welcome-logo-size 80
-  "Pixel width of the logo shown on the chat welcome screen.
-Set to nil to hide the logo.  The logo is only displayed in
-graphical Emacs frames."
-  :type '(choice (integer :tag "Pixel width")
-                 (const :tag "Hide logo" nil))
-  :group 'ollama-buddy)
-
-(defun ollama-buddy--create-logo-image (&optional size)
-  "Return a propertized string displaying the Ollama Buddy SVG logo.
-SIZE is the pixel width (default 80).  Returns nil in terminal Emacs."
-  (when (display-graphic-p)
-    (require 'svg)
-    (let* ((sw (or size 80))
-           (s (/ sw 400.0))
-           (svg (svg-create sw sw))
-           (defs (dom-node 'defs '((id . "defs10"))))
-           (grp (dom-node 'g '((id . "g1")
-                               (style . "filter:url(#filter68)")))))
-      ;; -- Drop shadow filter (bilateral horizontal) --
-      (let ((f (dom-node 'filter '((id . "filter68")
-                                   (style . "color-interpolation-filters:sRGB;")
-                                   (x . "-0.03125") (y . "-0.0055195325")
-                                   (width . "1.0625") (height . "1.0245614")))))
-        (dom-append-child f (dom-node 'feFlood '((result . "flood") (in . "SourceGraphic") (flood-opacity . "0.498039") (flood-color . "rgb(0,0,0)"))))
-        (dom-append-child f (dom-node 'feGaussianBlur '((result . "blur") (in . "SourceGraphic") (stdDeviation . "0.000000"))))
-        (dom-append-child f (dom-node 'feOffset '((result . "offset") (in . "blur") (dx . "-4.000000") (dy . "0.000000"))))
-        (dom-append-child f (dom-node 'feComposite '((result . "comp1") (operator . "in") (in . "flood") (in2 . "offset"))))
-        (dom-append-child f (dom-node 'feComposite '((result . "fbSourceGraphic") (operator . "over") (in . "SourceGraphic") (in2 . "comp1"))))
-        (dom-append-child f (dom-node 'feColorMatrix '((result . "fbSourceGraphicAlpha") (in . "fbSourceGraphic") (values . "0 0 0 -1 0 0 0 0 -1 0 0 0 0 -1 0 0 0 0 1 0"))))
-        (dom-append-child f (dom-node 'feFlood '((result . "flood") (in . "fbSourceGraphic") (flood-opacity . "0.498039") (flood-color . "rgb(0,0,0)"))))
-        (dom-append-child f (dom-node 'feGaussianBlur '((result . "blur") (in . "fbSourceGraphic") (stdDeviation . "0.000000"))))
-        (dom-append-child f (dom-node 'feOffset '((result . "offset") (in . "blur") (dx . "4.000000") (dy . "0.000000"))))
-        (dom-append-child f (dom-node 'feComposite '((result . "comp1") (operator . "in") (in . "flood") (in2 . "offset"))))
-        (dom-append-child f (dom-node 'feComposite '((result . "comp2") (operator . "over") (in . "fbSourceGraphic") (in2 . "comp1"))))
-        (dom-append-child defs f))
-      (dom-append-child svg defs)
-      ;; Left bracket
-      (dom-append-child
-       grp (dom-node 'path
-                     `((d . ,(format "M %f,%f H %f C %f,%f %f,%f %f,%f V %f C %f,%f %f,%f %f,%f H %f"
-                                     (* 80 s) (* 60 s) (* 50 s)
-                                     (* 44 s) (* 60 s) (* 40 s) (* 64 s) (* 40 s) (* 70 s)
-                                     (* 330 s)
-                                     (* 40 s) (* 336 s) (* 44 s) (* 340 s) (* 50 s) (* 340 s)
-                                     (* 80 s)))
-                       (stroke . "#7e4db1") (stroke-width . ,(format "%f" (* 12 s)))
-                       (fill . "none") (stroke-linecap . "square"))))
-      ;; Right bracket
-      (dom-append-child
-       grp (dom-node 'path
-                     `((d . ,(format "M %f,%f H %f C %f,%f %f,%f %f,%f V %f C %f,%f %f,%f %f,%f H %f"
-                                     (* 320 s) (* 60 s) (* 350 s)
-                                     (* 356 s) (* 60 s) (* 360 s) (* 64 s) (* 360 s) (* 70 s)
-                                     (* 330 s)
-                                     (* 360 s) (* 336 s) (* 356 s) (* 340 s) (* 350 s) (* 340 s)
-                                     (* 320 s)))
-                       (stroke . "#7e4db1") (stroke-width . ,(format "%f" (* 12 s)))
-                       (fill . "none") (stroke-linecap . "square"))))
-      ;; Muzzle patch (behind head)
-      (dom-append-child
-       grp (dom-node 'path
-                     `((d . ,(format "M %f,%f V %f H %f V %f"
-                                     (* 136.72 s) (* 250.57 s)
-                                     (* 340.57 s) (* 266.72 s) (* 250.57 s)))
-                       (fill . "#c5c5c5"))))
-      ;; Head body
-      (dom-append-child
-       grp (dom-node 'path
-                     `((d . ,(format "M %f,%f C %f,%f %f,%f %f,%f C %f,%f %f,%f %f,%f C %f,%f %f,%f %f,%f C %f,%f %f,%f %f,%f L %f,%f Z"
-                                     (* 131.72 s) (* 150 s)
-                                     (* 131.72 s) (* 150 s)
-                                     (* 131.15 s) (* 268.48 s)
-                                     (* 131.15 s) (* 285.10 s)
-                                     (* 131.15 s) (* 300.18 s)
-                                     (* 169.40 s) (* 332.32 s)
-                                     (* 204.59 s) (* 332.24 s)
-                                     (* 239.39 s) (* 332.16 s)
-                                     (* 269.33 s) (* 297.53 s)
-                                     (* 271.72 s) (* 282.81 s)
-                                     (* 275.16 s) (* 261.60 s)
-                                     (* 271.72 s) (* 150 s)
-                                     (* 271.72 s) (* 150 s)
-                                     (* 201.72 s) (* 120.57 s)))
-                       (fill . "#ffffff"))))
-      ;; Left ear outer
-      (dom-append-child
-       grp (dom-node 'ellipse
-                     `((cx . ,(format "%f" (* 166.72 s)))
-                       (cy . ,(format "%f" (* 100.57 s)))
-                       (rx . ,(format "%f" (* 18 s)))
-                       (ry . ,(format "%f" (* 45 s)))
-                       (fill . "#ffffff"))))
-      ;; Crown/top tuft
-      (dom-append-child
-       grp (dom-node 'path
-                     `((d . ,(format "M %f,%f L %f,%f L %f,%f"
-                                     (* 163.57 s) (* 130.61 s)
-                                     (* 188.34 s) (* 116.33 s)
-                                     (* 213.11 s) (* 127.75 s)))
-                       (fill . "#ffffff") (stroke . "#ffffff")
-                       (stroke-width . ,(format "%f" (* 2.46 s)))
-                       (stroke-linejoin . "round"))))
-      ;; Left ear inner
-      (dom-append-child
-       grp (dom-node 'ellipse
-                     `((cx . ,(format "%f" (* 166.72 s)))
-                       (cy . ,(format "%f" (* 105.57 s)))
-                       (rx . ,(format "%f" (* 10 s)))
-                       (ry . ,(format "%f" (* 30 s)))
-                       (fill . "#C0C4C8"))))
-      ;; Right ear outer
-      (dom-append-child
-       grp (dom-node 'ellipse
-                     `((cx . ,(format "%f" (* 236.72 s)))
-                       (cy . ,(format "%f" (* 100.57 s)))
-                       (rx . ,(format "%f" (* 18 s)))
-                       (ry . ,(format "%f" (* 45 s)))
-                       (fill . "#ffffff"))))
-      ;; Right ear inner
-      (dom-append-child
-       grp (dom-node 'ellipse
-                     `((cx . ,(format "%f" (* 236.72 s)))
-                       (cy . ,(format "%f" (* 105.57 s)))
-                       (rx . ,(format "%f" (* 10 s)))
-                       (ry . ,(format "%f" (* 30 s)))
-                       (fill . "#C0C4C8"))))
-      ;; Upper muzzle
-      (dom-append-child
-       grp (dom-node 'ellipse
-                     `((cx . ,(format "%f" (* 202.29 s)))
-                       (cy . ,(format "%f" (* 249.58 s)))
-                       (rx . ,(format "%f" (* 60 s)))
-                       (ry . ,(format "%f" (* 44.27 s)))
-                       (fill . "#CACDD0"))))
-      ;; Lower muzzle
-      (dom-append-child
-       grp (dom-node 'ellipse
-                     `((cx . ,(format "%f" (* 203.29 s)))
-                       (cy . ,(format "%f" (* 261.75 s)))
-                       (rx . ,(format "%f" (* 42.81 s)))
-                       (ry . ,(format "%f" (* 33.67 s)))
-                       (fill . "#8D959B"))))
-      ;; Right eye
-      (svg-circle grp (* 236.72 s) (* 222.28 s) (* 11.71 s) :fill "#1A1A1A")
-      ;; Left eye
-      (svg-circle grp (* 166.61 s) (* 222.28 s) (* 11.71 s) :fill "#1A1A1A")
-      ;; Nose
-      (dom-append-child
-       grp (dom-node 'ellipse
-                     `((cx . ,(format "%f" (* 201.72 s)))
-                       (cy . ,(format "%f" (* 245.57 s)))
-                       (rx . ,(format "%f" (* 12 s)))
-                       (ry . ,(format "%f" (* 9 s)))
-                       (fill . "#1A1A1A"))))
-      ;; Mouth
-      (dom-append-child
-       grp (dom-node 'path
-                     `((d . ,(format "M %f,%f Q %f,%f %f,%f"
-                                     (* 171.72 s) (* 275.57 s)
-                                     (* 201.72 s) (* 300.57 s)
-                                     (* 231.72 s) (* 275.57 s)))
-                       (stroke . "#1A1A1A") (stroke-width . ,(format "%f" (* 7 s)))
-                       (fill . "none") (stroke-linecap . "round"))))
-      ;; Hair curl
-      (dom-append-child
-       grp (dom-node 'path
-                     `((d . ,(format "M %f,%f C %f,%f %f,%f %f,%f C %f,%f %f,%f %f,%f"
-                                     (* 192.97 s) (* 106.79 s)
-                                     (* 192.97 s) (* 106.79 s)
-                                     (* 206.42 s) (* 108.05 s)
-                                     (* 210.93 s) (* 112.41 s)
-                                     (* 216.74 s) (* 118.04 s)
-                                     (* 218.92 s) (* 135.32 s)
-                                     (* 218.92 s) (* 135.32 s)))
-                       (fill . "#ffffff") (stroke . "#ffffff")
-                       (stroke-width . ,(format "%f" (* 2 s)))
-                       (stroke-linejoin . "round"))))
-      (dom-append-child svg grp)
-      (propertize " " 'display (svg-image svg :ascent 'center :scale 1.0)))))
+(defconst ollama-buddy--welcome-help-keys
+  (concat
+   "| Key               | Action             |\n"
+   "|-------------------+--------------------|\n"
+   "| C-c C-c / C-c RET | Send prompt        |\n"
+   "| C-c C-k           | Cancel request     |\n"
+   "| C-c m / C-c M     | Model menu         |\n"
+   "| C-c P             | Prompts menu       |\n"
+   "| C-c C             | Context menu       |\n"
+   "| C-c H             | History menu       |\n"
+   "| C-c S             | Sessions menu      |\n"
+   "| C-c N             | New session        |\n"
+   "| C-c T             | Tools menu         |\n"
+   "| C-c G             | Parameters menu    |\n"
+   "| C-c +             | Settings menu      |\n"
+   "| C-c A             | Authentication     |\n"
+   "| ? O               | Roles menu         |\n"
+   "| M-p / M-n         | Prompt history     |\n"
+   "| M-r               | Search prompts     |\n"
+   "| @ OR /            | Inline completion  |")
+  "Quick chat keybindings shown in the welcome screen Help section.")
 
 (defconst ollama-buddy--welcome-menu-hint
-  "Press *?* for the full transient menu - all commands are grouped there."
+  "Press *?* for the transient"
   "Hint pointing users at the transient menu on the welcome screen.")
 
 (defun ollama-buddy--provider-summary-entry (entry)
-  "Parse provider summary ENTRY into (NAME . COUNT).
+  "Parse provider summary ENTRY into (PREFIX NAME COUNT).
 ENTRY has the form \"a: OpenAI (9)\"."
-  (when (string-match "\\`[^ ]+ \\(.+\\) (\\([0-9]+\\))\\'" entry)
-    (cons (match-string 1 entry)
-          (string-to-number (match-string 2 entry)))))
+  (when (string-match "\\`\\([^ ]+\\) \\(.+\\) (\\([0-9]+\\))\\'" entry)
+    (list (match-string 1 entry)
+          (match-string 2 entry)
+          (string-to-number (match-string 3 entry)))))
 
 (defun ollama-buddy--format-provider-summary ()
-  "Build a compact provider summary for the intro screen.
-Returns a one-line string such as \"Providers: Ollama 18 · Claude 9\",
-or nil when no external providers are loaded.  Providers with no
-models are omitted."
+  "Build provider entries for the intro screen.
+Ollama Local and Ollama Cloud are grouped under an Ollama parent heading,
+followed by each external provider.  Returns nil when no providers are
+available.  External providers are shown even while their model
+count is still zero during discovery."
   (ollama-buddy--ensure-cloud-models)
-  (let ((external-providers (ollama-buddy--get-enabled-external-providers)))
-    (when external-providers
-      (let ((ollama-count (length (or ollama-buddy--models-cache
-                                        (ollama-buddy--get-models))))
-            (cloud-count (length ollama-buddy-cloud-models))
-            (parts nil))
-        (when (> ollama-count 0)
-          (push (format "Ollama %d" ollama-count) parts))
-        (dolist (entry external-providers)
-          (let ((parsed (ollama-buddy--provider-summary-entry entry)))
-            (when (and parsed (> (cdr parsed) 0))
-              (push (format "%s %d" (car parsed) (cdr parsed)) parts))))
-        (when (> cloud-count 0)
-          (push (format "Cloud %d" cloud-count) parts))
-        (when parts
-          (concat "Providers: "
-                  (mapconcat #'identity (nreverse parts) " · ")))))))
+  (let ((external-providers (ollama-buddy--get-enabled-external-providers))
+        (ollama-count (length (or ollama-buddy--models-cache
+                                  (ollama-buddy--get-models))))
+        (cloud-count (length ollama-buddy-cloud-models))
+        (ollama-entries nil)
+        (parts nil))
+    (when (> ollama-count 0)
+      (push (format "*** %s Local [%d]"
+                    ollama-buddy-marker-prefix ollama-count)
+            ollama-entries))
+    (when (> cloud-count 0)
+      (push (format "*** %s Cloud [%d]"
+                    ollama-buddy-cloud-marker-prefix cloud-count)
+            ollama-entries))
+    (when ollama-entries
+      (push (concat "** Ollama\n"
+                    (mapconcat #'identity (nreverse ollama-entries) "\n"))
+            parts))
+    (dolist (entry external-providers)
+      (let ((parsed (ollama-buddy--provider-summary-entry entry)))
+        (when parsed
+          (push (format "** %s %s [%d]"
+                        (nth 0 parsed) (nth 1 parsed) (nth 2 parsed))
+                parts))))
+    (when parts
+      (mapconcat #'identity (nreverse parts) "\n"))))
 
 (defun ollama-buddy--refresh-intro-provider-summary ()
-  "Update the provider summary line in the chat buffer intro.
-Called after async model fetches complete so counts are accurate."
-  (when-let ((buf (get-buffer ollama-buddy--chat-buffer)))
+  "Rebuild the body of the Providers section in the chat buffer intro.
+Called after async model fetches complete so counts are accurate.
+Only the section body is replaced, leaving the heading and the
+following intro sections untouched."
+  (when-let* ((buf (get-buffer ollama-buddy--chat-buffer)))
     (with-current-buffer buf
       (save-excursion
         (goto-char (point-min))
-        (let ((inhibit-read-only t)
-              (new-summary (ollama-buddy--format-provider-summary)))
-          (if (re-search-forward "^Providers: .*$" nil t)
-              ;; Replace (or remove) the existing summary line.
-              (let ((start (line-beginning-position))
-                    (end (line-end-position)))
-                (if new-summary
-                    (progn
-                      (goto-char start)
-                      (delete-region start (min (1+ end) (point-max)))
-                      (insert (propertize new-summary 'face '(:inherit bold))
-                              "\n"))
-                  (delete-region start (min (1+ end) (point-max)))))
-            ;; No summary yet: insert one above the menu hint.
-            (when (and new-summary
-                       (progn
-                         (goto-char (point-min))
-                         (search-forward ollama-buddy--welcome-menu-hint
-                                         nil t)))
-              (beginning-of-line)
-              ;; Sit directly under the context lines, before the blank
-              ;; line that separates the intro from the menu hint.
-              (when (save-excursion
-                      (forward-line -1)
-                      (looking-at-p "^\\s-*$"))
-                (forward-line -1))
-              (insert (propertize new-summary 'face '(:inherit bold))
-                      "\n"))))))))
+        (when (re-search-forward "^\\* Providers\\s-*$" nil t)
+          (let* ((inhibit-read-only t)
+                 (body-start (line-beginning-position 2))
+                 (body-end (save-excursion
+                             (goto-char body-start)
+                             (if (re-search-forward "^\\* " nil t)
+                                 (line-beginning-position)
+                               (point-max)))))
+            (delete-region body-start body-end)
+            (goto-char body-start)
+            (insert (or (ollama-buddy--format-provider-summary)
+                        "No providers available")
+                    "\n\n")))))))
+
+(defun ollama-buddy--version-summary ()
+  "Return a one-line software version summary for the transient header."
+  (let ((ollama-version (ollama-buddy--get-version)))
+    (concat (format "Ollama Buddy v%s" (ollama-buddy--package-version))
+            (when ollama-version
+              (format "  ·  Ollama v%s" ollama-version)))))
 
 (defun ollama-buddy--package-version ()
   "Return the ollama-buddy version string, or \"dev\" if unknown."
@@ -2494,7 +2809,8 @@ Called after async model fetches complete so counts are accurate."
   "Create a compact welcome message with essential commands in Org format."
   (setq-local org-hide-emphasis-markers t)
   (setq-local org-hide-leading-stars t)
-  (let* ((provider-summary (ollama-buddy--format-provider-summary))
+  (let* ((server-running (ollama-buddy--check-status))
+         (provider-summary (ollama-buddy--format-provider-summary))
          (project-root (when (and (featurep 'ollama-buddy-project)
                                   (fboundp 'ollama-buddy-project-current-root))
                          (ollama-buddy-project-current-root)))
@@ -2509,32 +2825,42 @@ Called after async model fetches complete so counts are accurate."
          (context-line (mapconcat #'identity
                                   (delq nil (list project-info init-hint))
                                   " · "))
-         (message-text
+         (info-lines
           (concat
-           (when (= (buffer-size) 0)
-             "#+TITLE: Ollama Buddy Chat")
-           "\n\n* "
-           (if-let ((logo (when ollama-buddy-welcome-logo-size
-                            (ollama-buddy--create-logo-image
-                             ollama-buddy-welcome-logo-size))))
-               (concat logo " ")
-             "")
-           "Ollama Buddy [v" (ollama-buddy--package-version) "]\n"
-           (when (not (ollama-buddy--check-status))
+           (when (not server-running)
              "⚠ Ollama is not running - start it with =ollama serve=\n")
            (when (not (string-empty-p context-line))
              (concat context-line "\n"))
-           (when provider-summary
-             (concat provider-summary "\n"))
-           "\n"
-           ollama-buddy--welcome-menu-hint
            (when (or (not (file-directory-p ollama-buddy-roles-directory))
                      (and (boundp 'ollama-buddy-user-prompts-directory)
                           (not (file-directory-p
                                 (symbol-value 'ollama-buddy-user-prompts-directory)))))
-             "\n\nPresets/prompts not installed. Use *?* → *I* to install extras for the full experience."))))
+             "Presets/prompts not installed. Use *?* → *I* to install extras for the full experience.\n")))
+         (message-text
+          (concat
+           (when (= (buffer-size) 0)
+             (concat "#+TITLE: Ollama Buddy\n"
+                     "#+OPTIONS: toc:nil author:t title:t\n"
+                     "#+STARTUP: content\n\n"))
+           info-lines
+           (when (not (string-empty-p info-lines)) "\n")
+           "* Providers\n"
+           (or provider-summary "No providers available")
+           "\n\n* "
+           ollama-buddy--welcome-menu-hint
+           "\n** bindings\n"
+           ":PROPERTIES:\n"
+           ":VISIBILITY: folded\n"
+           ":END:\n\n"
+           ollama-buddy--welcome-help-keys)))
     (add-face-text-property 0 (length message-text) '(:inherit bold) nil message-text)
     message-text))
+
+(defun ollama-buddy--apply-intro-visibility ()
+  "Apply Org startup visibility to the welcome screen.
+This honours `#+STARTUP' and the `:VISIBILITY:' properties in the intro."
+  (org-set-regexps-and-options)
+  (org-cycle-set-startup-visibility))
 
 (defun ollama-buddy-open-info ()
   "Open the Info manual for the ollama-buddy package."
@@ -2971,6 +3297,110 @@ Controlled by `ollama-buddy-goto-prompt-on-visible-completion'."
     (set-window-point window (point-max))
     t))
 
+(defun ollama-buddy--response-in-progress-p ()
+  "Return non-nil when a response is currently being generated.
+True while a request process is running or a response heading is
+waiting for its property drawer.  Late prompt-area refreshes (such as
+the async model-capability callback) must not run in this state:
+`ollama-buddy--prepare-prompt-area' would delete and re-insert the
+region containing the in-flight response heading, gluing streamed
+tokens onto the heading line and dragging
+`ollama-buddy--response-heading-marker' out of place."
+  (or (and (bound-and-true-p ollama-buddy--active-process)
+           (process-live-p ollama-buddy--active-process))
+      (and (bound-and-true-p ollama-buddy--response-heading-marker)
+           (marker-buffer ollama-buddy--response-heading-marker))))
+
+(defun ollama-buddy--narrow-scratch-response ()
+  "Narrow the active scratch chat buffer to its latest response body.
+Does nothing unless the current buffer belongs to the disposable
+scratch session and `ollama-buddy-narrow-scratch-response' is
+non-nil.  Earlier turns remain available after `widen'."
+  (when (and (bound-and-true-p ollama-buddy-narrow-scratch-response)
+             (derived-mode-p 'org-mode)
+             (ollama-buddy--scratch-chat-buffer-p))
+    (condition-case err
+        (progn
+          (widen)
+          (save-excursion
+            (goto-char (point-max))
+            (when (re-search-backward "^\\*\\* \\[.*: RESPONSE\\]" nil t)
+              (let ((heading (point)))
+                (goto-char heading)
+                (org-end-of-meta-data t)
+                (let ((start (point))
+                      (end (save-excursion
+                             (goto-char heading)
+                             (org-end-of-subtree t t))))
+                  (when (and (< start end)
+                             (< (point-min) start))
+                    (narrow-to-region start end)
+                    (goto-char (point-min))))))))
+      (error
+       (message "Could not narrow scratch response: %s"
+                (error-message-string err))))))
+
+(defun ollama-buddy--scratch-chat-buffer-p ()
+  "Return non-nil when the current buffer is the scratch chat session buffer."
+  (let ((session (ollama-buddy--session-for-buffer (current-buffer))))
+    (and session (ollama-buddy-session-scratch session))))
+
+(defun ollama-buddy--narrow-scratch-response-live (start)
+  "Narrow the scratch chat around a streaming response beginning at START.
+START may be a marker or a buffer position.  Does nothing unless the
+current buffer belongs to the disposable scratch session and
+`ollama-buddy-narrow-scratch-response' is non-nil.  Called for each
+streamed token so the visible region grows with the response;
+`ollama-buddy--narrow-scratch-response' re-narrows to the final
+response body on completion."
+  (when (and start
+             (bound-and-true-p ollama-buddy-narrow-scratch-response)
+             (derived-mode-p 'org-mode)
+             (ollama-buddy--scratch-chat-buffer-p))
+    (condition-case err
+        (narrow-to-region start (point-max))
+      (error
+       (message "Could not narrow scratch response: %s"
+                (error-message-string err))))))
+
+(defun ollama-buddy--reset-scratch-context ()
+  "Clear per-request context in the active scratch chat session.
+Does nothing when `ollama-buddy-scratch-share-context' is non-nil or
+the active session is not the disposable scratch session.  The
+scratch buffer's visible transcript is preserved."
+  (unless ollama-buddy-scratch-share-context
+    (when (and ollama-buddy--active-session
+               (ollama-buddy-session-scratch ollama-buddy--active-session))
+      (setq ollama-buddy--conversation-history-by-model
+            (make-hash-table :test 'equal)
+            ollama-buddy--current-attachments nil
+            ollama-buddy--attachment-history nil
+            ollama-buddy--current-system-prompt nil
+            ollama-buddy--current-system-prompt-title nil
+            ollama-buddy--current-system-prompt-source nil)
+      (dolist (var '(ollama-buddy-rag--current-results
+                     ollama-buddy-rag--search-history
+                     ollama-buddy-web-search--current-results
+                     ollama-buddy-web-search--history
+                     ollama-buddy-web-search--last-raw-results))
+        (when (boundp var)
+          (set-default var nil))))))
+
+(defun ollama-buddy--attachment-context-block (attachment &optional include-path)
+  "Return an Org source block for ATTACHMENT.
+When INCLUDE-PATH is non-nil, include the file path.  The source type
+is separated from the `#+begin_src' marker by a space."
+  (let ((file (plist-get attachment :file))
+        (content (plist-get attachment :content))
+        (type (plist-get attachment :type)))
+    (format "### File: %s\n%s\n#+begin_src%s\n%s\n#+end_src\n\n"
+            (file-name-nondirectory file)
+            (if include-path (format "### Path: %s\n" file) "")
+            (if (and type (not (string-empty-p type)))
+                (format " %s" type)
+              "")
+            content)))
+
 (defun ollama-buddy--prepare-prompt-area (&optional new-prompt keep-content system-prompt)
   "Prepare the prompt area in the buffer.
 When NEW-PROMPT is non-nil, replace the existing prompt area.
@@ -2984,7 +3414,10 @@ When SYSTEM-PROMPT is non-nil, mark as a system prompt."
          (tools-indicator (if (ollama-buddy--model-supports-tools model) "⚒" ""))
          (vision-indicator (if (ollama-buddy--model-supports-vision model) "⊙" ""))
          (thinking-indicator (or (ollama-buddy--thinking-indicator model) ""))
-         (in-buffer-indicator (if (bound-and-true-p ollama-buddy-in-buffer-replace) "✎" ""))
+         (in-buffer-indicator (pcase ollama-buddy-in-buffer-replace
+                                ('in-buffer "✎")
+                                ('chat "⇢")
+                                (_ "")))
          (indicators (string-trim (concat cloud-indicator tools-indicator
                                           vision-indicator thinking-indicator
                                           in-buffer-indicator))))
@@ -3066,7 +3499,7 @@ When complete, CALLBACK is called with the status response and result."
           (url-show-status nil)
           (url (format "http://%s:%d%s"
                        ollama-buddy-host ollama-buddy-port endpoint)))
-      (url-retrieve url
+      (ollama-buddy--url-retrieve-in-session url
                     (lambda (status)
                       (let ((url-buf (current-buffer))
                             (result nil))
@@ -3132,22 +3565,22 @@ When complete, CALLBACK is called with the status response and result."
                   ollama-buddy-cloud-models)))
 
 (defun ollama-buddy--get-models ()
-  "Get available Ollama models with caching."
-  (when (ollama-buddy--ollama-running)
-    (let ((current-time (float-time)))
-      (when (or (null ollama-buddy--models-cache-timestamp)
-                (> (- current-time ollama-buddy--models-cache-timestamp)
-                   ollama-buddy--models-cache-ttl))
-        ;; Use backend dispatcher
+  "Get available Ollama models with caching.
+Returns the cached list even when a transient status probe or refresh
+request fails, so callers do not lose known models during a hiccup."
+  (let ((current-time (float-time)))
+    (when (or (null ollama-buddy--models-cache-timestamp)
+              (> (- current-time ollama-buddy--models-cache-timestamp)
+                 ollama-buddy--models-cache-ttl))
+      ;; Refresh opportunistically; keep the previous cache on failure.
+      (when (ollama-buddy--ollama-running)
         (when-let ((response (ollama-buddy--make-request-backend "/api/tags" "GET")))
           (setq ollama-buddy--models-cache
                 (sort
                  (ollama-buddy--get-model-names-from-result response)
                  #'string<)
-                ollama-buddy--models-cache-timestamp current-time)
-          ;; (ollama-buddy--refresh-models-cache)
-          ))
-      ollama-buddy--models-cache)))
+                ollama-buddy--models-cache-timestamp current-time))))
+    ollama-buddy--models-cache))
 
 (defun ollama-buddy--refresh-models-cache ()
   "Refresh the models cache in the background."
@@ -3285,23 +3718,62 @@ is disabled, preventing any internet access from this package."
            (if ollama-buddy-airplane-mode "enabled ✈ - local Ollama only" "disabled")))
 
 (defun ollama-buddy-toggle-in-buffer-replace ()
-  "Toggle in-buffer replacement mode on/off.
-When enabled, commands that operate on a region stream their response
-back into the source buffer instead of the chat buffer."
+  "Cycle the in-buffer destination override.
+nil -> `chat' -> `in-buffer' -> nil.  nil honours each command's
+:destination annotation (un-annotated commands use the chat
+buffer); the other two force every region command to that
+destination."
   (interactive)
-  (setq ollama-buddy-in-buffer-replace (not ollama-buddy-in-buffer-replace))
-  (when (fboundp 'ollama-buddy--update-status)
-    (ollama-buddy--update-status (or (bound-and-true-p ollama-buddy--status) "")))
-  (message "In-buffer replace %s"
-           (if ollama-buddy-in-buffer-replace "ON (✎)" "OFF")))
+  (setq ollama-buddy-in-buffer-replace
+        (pcase ollama-buddy-in-buffer-replace
+          ('chat 'in-buffer)
+          ('in-buffer nil)
+          (_ 'chat)))
+  (message "In-buffer destination: %s"
+           (pcase ollama-buddy-in-buffer-replace
+             ('chat "all commands -> chat buffer")
+             ('in-buffer "all commands -> in-buffer")
+             (_ "honour :destination (un-annotated -> chat)"))))
+
+(defun ollama-buddy--provider-registered-model-p (model)
+  "Return non-nil when MODEL's prefix has a registered handler.
+Provider prefixes are registered synchronously when their module
+loads, so this remains true while asynchronous model discovery is
+still in flight."
+  (when model
+    (let ((found nil))
+      (maphash (lambda (prefix _fn)
+                 (when (and (not found)
+                            (string-prefix-p prefix model))
+                   (setq found t)))
+               ollama-buddy--model-handlers)
+      found)))
 
 (defun ollama-buddy--validate-model (model)
   "Validate MODEL availability.
-Cloud models are always considered valid if Ollama is running."
-  (when (and model (ollama-buddy--ollama-running))
-    (when (or (member model (ollama-buddy--get-models-with-others))
-              (ollama-buddy--cloud-model-p model))
-      model)))
+Cached local, registered remote, and cloud models are accepted without
+a live server probe, so a transient probe failure does not trigger a
+spurious model prompt.  Models with a registered provider prefix are
+accepted while their async model discovery is still in flight.
+Unrecognised models are only checked against a freshly fetched list
+while the server is reachable."
+  (when model
+    (cond
+     ((member model ollama-buddy--models-cache) model)
+     ((member model ollama-buddy-remote-models) model)
+     ((ollama-buddy--cloud-model-p model) model)
+     ((ollama-buddy--provider-registered-model-p model) model)
+     ((and (ollama-buddy--ollama-running)
+           (member model (ollama-buddy--get-models-with-others)))
+      model))))
+
+(defun ollama-buddy--default-or-first-model ()
+  "Return the configured default, current, or first local model.
+Used when a command runs before any chat buffer has set a model, so
+behaviour matches opening a blank chat (which picks a best guess)."
+  (or ollama-buddy-default-model
+      ollama-buddy--current-model
+      (car (ollama-buddy--get-models))))
 
 (defun ollama-buddy--get-valid-model (specified-model)
   "Get valid model from SPECIFIED-MODEL with fallback handling."
@@ -3310,14 +3782,45 @@ Cloud models are always considered valid if Ollama is running."
     (if valid-model
         (cons valid-model specified-model)
       (let ((models (ollama-buddy--get-models-with-others)))
-        (if models
-            (let ((selected (completing-read
-                             (format "%s not available. Select model: "
-                                     (or specified-model ""))
-                             models nil t)))
-              (setq ollama-buddy--current-model selected)
-              (cons selected specified-model))
-          (error "No Ollama models available"))))))
+        ;; First-opening race: the local list may not have loaded yet.
+        ;; Retry the fetch once before deciding.
+        (when (null ollama-buddy--models-cache)
+          (setq ollama-buddy--models-cache-timestamp nil)
+          (setq models (ollama-buddy--get-models-with-others)))
+        (cond
+         ;; The list may have arrived after the earlier validation probe
+         ;; failed; trust it when it contains the requested model.
+         ((and specified-model (member specified-model models))
+          (cons specified-model specified-model))
+         ;; Local discovery has never succeeded, so the list is known to
+         ;; be incomplete: never prompt for a specified model from it.
+         ((and specified-model (null ollama-buddy--models-cache))
+          (cons specified-model specified-model))
+         ;; No model was requested and none is configured: pick the
+         ;; first available model instead of prompting, mirroring the
+         ;; best guess a blank chat open would make.
+         ((and (null specified-model)
+               (null ollama-buddy-default-model)
+               models)
+          (let ((selected (car models)))
+            (setq ollama-buddy--current-model selected)
+            (message "No default model - using best guess: %s" selected)
+            (cons selected specified-model)))
+         ;; There are models to choose from, but not the requested one.
+         (models
+          (let ((selected (completing-read
+                           (format "%s not available. Select model: "
+                                   (or specified-model ""))
+                           models nil t)))
+            (setq ollama-buddy--current-model selected)
+            (cons selected specified-model)))
+         ;; Model discovery is momentarily unavailable; use the requested
+         ;; model rather than prompting.  A genuinely missing model will be
+         ;; reported by the request itself.
+         (specified-model
+          (cons specified-model specified-model))
+         (t
+          (error "No Ollama models available")))))))
 
 ;; Parameter handling functions
 
@@ -3572,12 +4075,39 @@ TOKENS is the token count, ELAPSED the generation time in seconds,
 RATE the tokens/sec, and WAIT-TIME the time-to-first-token in seconds.
 METRICS is an optional plist of exact values from the final stream
 chunk; when present, prompt/cache/load details are included.
-Uses `ollama-buddy--response-heading-marker' to locate the heading."
-  (when-let ((marker ollama-buddy--response-heading-marker))
-    (when (marker-buffer marker)
+Uses `ollama-buddy--response-heading-marker' to locate the heading.
+When the marker is missing, dead, or no longer sitting on a response
+heading line (for example after the buffer was rewritten underneath
+it), falls back to the last `** [MODEL: RESPONSE]' heading in the
+current buffer.  Does nothing when no heading is found."
+  (let* ((marker ollama-buddy--response-heading-marker)
+         (insert-pos
+          (cond
+           ;; Recorded marker: trust it only while it is live, points
+           ;; at this buffer, and still sits on a response heading.
+           ((and marker
+                 (marker-buffer marker)
+                 (eq (marker-buffer marker) (current-buffer))
+                 (save-excursion
+                   (goto-char marker)
+                   (beginning-of-line)
+                   (looking-at-p "\\*\\* \\[.*: RESPONSE")))
+            (save-excursion
+              (goto-char marker)
+              (end-of-line)
+              (point)))
+           ;; Fallback: search backward for the last response heading.
+           ;; No end-of-line anchor: the heading may have content
+           ;; glued onto it by a mid-stream buffer rewrite.
+           (t
+            (save-excursion
+              (goto-char (point-max))
+              (when (re-search-backward "^\\*\\* \\[.*: RESPONSE.*\\]" nil t)
+                (end-of-line)
+                (point)))))))
+    (when insert-pos
       (save-excursion
-        (goto-char marker)
-        (end-of-line)
+        (goto-char insert-pos)
         (let* ((drawer-start (1+ (point)))
                (prompt-tokens (plist-get metrics :prompt-eval-count))
                (cached-tokens (plist-get metrics :prompt-eval-cached-count))
@@ -3602,10 +4132,13 @@ Uses `ollama-buddy--response-heading-marker' to locate the heading."
                           rate
                           elapsed
                           extra))
-          ;; Fold the drawer
+          ;; Fold the drawer; never let folding break finalization.
           (goto-char drawer-start)
-          (org-fold-hide-drawer-toggle 'hide))))
-    (set-marker marker nil)
+          (condition-case nil
+              (org-fold-hide-drawer-toggle 'hide)
+            (error nil)))))
+    (when marker
+      (set-marker marker nil))
     (setq ollama-buddy--response-heading-marker nil)))
 
 ;; Status update functions
@@ -3793,7 +4326,10 @@ ACTUAL-MODEL is the model being used instead."
                                 (propertize "⚙" 'face '(:weight bold))
                               ""))
            (curl-indicator (if (eq ollama-buddy-communication-backend 'curl) "⇄" ""))
-           (in-buffer-indicator (if (bound-and-true-p ollama-buddy-in-buffer-replace) "✎" ""))
+           (in-buffer-indicator (pcase ollama-buddy-in-buffer-replace
+                                  ('in-buffer "✎")
+                                  ('chat "⇢")
+                                  (_ "")))
            (tone-indicator (let ((tone ollama-buddy--current-tone))
                              (if (or (null tone) (string= tone "Normal"))
                                  ""
@@ -3888,20 +4424,6 @@ Works with the list-based multishot sequence without using array operations."
               " "))))
 
 ;; Command handling functions
-(defun ollama-buddy--display-system-prompt (system-prompt &optional timeout)
-  "Display SYSTEM-PROMPT in the minibuffer for TIMEOUT seconds.
-If TIMEOUT is nil, use a default of 2 seconds."
-  (let ((timeout (or timeout 2))
-        (message-text (if (string-empty-p system-prompt)
-                          "No system prompt set"
-                        (format "Using system prompt: %s"
-                                (if (> (length system-prompt) 80)
-                                    (concat (substring system-prompt 0 77) "...")
-                                  system-prompt)))))
-    ;; Display the message
-    (message message-text)
-    ;; Set a timer to clear it after timeout
-    (run-with-timer timeout nil (lambda () (message nil)))))
 
 (provide 'ollama-buddy-core)
 ;;; ollama-buddy-core.el ends here

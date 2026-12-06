@@ -60,7 +60,7 @@
 (require 'ollama-buddy-core)
 
 ;; Forward declarations
-(declare-function ollama-buddy--open-chat "ollama-buddy")
+(declare-function ollama-buddy--ensure-chat-session "ollama-buddy")
 (declare-function ollama-buddy--send "ollama-buddy")
 (declare-function ollama-buddy--send-backend "ollama-buddy-core")
 (declare-function ollama-buddy--prepare-prompt-area "ollama-buddy-core")
@@ -280,7 +280,7 @@ Inserted just before the prompt area so the user can see which step is active."
 Sets a planning system prompt and configures org TODO states.
 The user should then describe their task in the prompt area and send."
   (interactive)
-  (ollama-buddy--open-chat)
+  (ollama-buddy--ensure-chat-session)
   (with-current-buffer (get-buffer-create ollama-buddy--chat-buffer)
     ;; Save current system prompt
     (setq ollama-buddy-plan--saved-system-prompt
@@ -338,7 +338,7 @@ Marks it DOING and sends it to the LLM for execution."
       (let ((prompt (format "Execute this plan step now:\n\n%s\n%s\n\nCarry out the work described. When done, summarize what you did."
                             (plist-get step :title)
                             (plist-get step :body))))
-        (ollama-buddy--open-chat)
+        (ollama-buddy--ensure-chat-session)
         (ollama-buddy--send-backend prompt)))))
 
 ;;;###autoload
@@ -364,7 +364,7 @@ After each step completes, the user can review before the next begins."
       (let ((prompt (format "Execute this plan step:\n\n%s\n%s\n\nAfter completing this step, mark it done and immediately proceed to the next TODO step in the plan. Continue until all steps are complete. For each step, summarize what you did."
                             (plist-get step :title)
                             (plist-get step :body))))
-        (ollama-buddy--open-chat)
+        (ollama-buddy--ensure-chat-session)
         (ollama-buddy--send-backend prompt)))))
 
 ;;;###autoload

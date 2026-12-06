@@ -2,7 +2,7 @@
 
 ;;; Commentary:
 ;; Provides in-buffer streaming rewrite with accept/reject functionality.
-;; When `ollama-buddy-in-buffer-replace' is enabled, commands that operate
+;; When `ollama-buddy-in-buffer-replace' forces in-buffer, commands that operate
 ;; on a region stream their response back into the source buffer instead of
 ;; the chat buffer, replacing the selection with green-highlighted new text.
 ;;
@@ -10,10 +10,11 @@
 ;; `n:' for OpenCode Go) are supported.  Remote providers stream over their
 ;; own API shape (OpenAI, Claude, or Gemini) using curl.
 ;;
-;; After streaming completes:
+;; After streaming completes the inline diff is shown automatically by
+;; default (`ollama-buddy-rewrite-show-diff-on-complete'):
 ;;   C-c C-c  accept  - keep the new text, clear highlight
 ;;   C-c C-k  reject  - restore original text
-;;   C-c d    diff    - toggle an inline diff view beneath the new text
+;;   C-c d    diff    - toggle the inline diff view beneath the new text
 ;;
 ;; The diff view inserts the original text immediately below the rewrite,
 ;; with word-level smerge highlighting: green on added words in the new
@@ -40,6 +41,17 @@
 (declare-function ollama-buddy-remote--openai-extract-content "ollama-buddy-remote")
 (declare-function ollama-buddy-remote--claude-extract-content "ollama-buddy-remote")
 (declare-function ollama-buddy-remote--gemini-extract-content "ollama-buddy-remote")
+
+;;; Customization
+
+(defcustom ollama-buddy-rewrite-show-diff-on-complete t
+  "Whether to show the inline diff automatically when a rewrite completes.
+When non-nil, the original text is inserted beneath the rewritten
+region as soon as streaming finishes, with word-level smerge
+highlighting.  `C-c d' still toggles the diff, and setting this to
+nil restores the manual-only behaviour."
+  :type 'boolean
+  :group 'ollama-buddy)
 
 ;;; Faces
 
@@ -178,17 +190,21 @@ Keys:
   ;; Remove diff view if open before restoring
   (when (plist-get ollama-buddy--rewrite-state :diff-end-marker)
     (ollama-buddy--rewrite-hide-diff))
-  (let* ((source-buf (plist-get ollama-buddy--rewrite-state :source-buffer))
-         (start-m    (plist-get ollama-buddy--rewrite-state :start-marker))
-         (end-m      (plist-get ollama-buddy--rewrite-state :end-marker))
-         (original   (plist-get ollama-buddy--rewrite-state :original-text)))
-    (when (buffer-live-p source-buf)
-      (with-current-buffer source-buf
-        (let ((inhibit-read-only t))
-          (delete-region (marker-position start-m)
-                         (marker-position end-m))
-          (goto-char (marker-position start-m))
-          (insert original)))))
+    (let* ((source-buf (plist-get ollama-buddy--rewrite-state :source-buffer))
+           (start-m    (plist-get ollama-buddy--rewrite-state :start-marker))
+           (end-m      (plist-get ollama-buddy--rewrite-state :end-marker))
+           (original   (plist-get ollama-buddy--rewrite-state :original-text))
+           (was-modified (plist-get ollama-buddy--rewrite-state :was-modified)))
+      (when (buffer-live-p source-buf)
+        (with-current-buffer source-buf
+          (let ((inhibit-read-only t))
+            (delete-region (marker-position start-m)
+                           (marker-position end-m))
+            (goto-char (marker-position start-m))
+            (insert original))
+          ;; The restored text matches the pre-rewrite buffer, so the
+          ;; buffer's modified state is what it was before the rewrite.
+          (restore-buffer-modified-p was-modified))))
   (ollama-buddy--rewrite-cleanup)
   (message "Rewrite rejected - original restored."))
 
@@ -260,12 +276,23 @@ and the matching closing fence, replacing the region with the inner content."
              (process-live-p ollama-buddy--rewrite-process))
     (delete-process ollama-buddy--rewrite-process))
   (setq ollama-buddy--rewrite-process nil)
-  (message "Rewrite complete.  C-c C-c accept  ·  C-c C-k reject  ·  C-c d diff"))
+  (if (and ollama-buddy-rewrite-show-diff-on-complete
+           ollama-buddy--rewrite-state
+           (buffer-live-p (plist-get ollama-buddy--rewrite-state :source-buffer))
+           (null (plist-get ollama-buddy--rewrite-state :diff-end-marker)))
+      (condition-case err
+          (ollama-buddy-rewrite-show-diff)
+        (error
+         (message "Rewrite complete.  Diff unavailable: %s"
+                  (error-message-string err))))
+    (message "Rewrite complete.  C-c C-c accept  ·  C-c C-k reject  ·  C-c d diff")))
 
 ;;; Inline diff view
 
 (defun ollama-buddy-rewrite-show-diff ()
   "Toggle an inline diff view beneath the rewritten text.
+The diff is shown automatically when a rewrite completes if
+`ollama-buddy-rewrite-show-diff-on-complete' is non-nil.
 The original text is inserted immediately below the new (green) region with a
 yellow background.  `smerge-refine-regions' then highlights word-level
 differences: green overlays on added/changed words in the new text, red
@@ -413,6 +440,7 @@ local Ollama model name to use."
                                (format "Content-Length: %d\r\n\r\n"
                                        (string-bytes payload))
                                payload))
+         (was-modified (buffer-modified-p source-buf))
          placeholder-end start-marker end-marker)
     ;; Insert placeholder in source buffer
     (with-current-buffer source-buf
@@ -431,7 +459,8 @@ local Ollama model name to use."
                 :start-marker  start-marker
                 :end-marker    end-marker
                 :original-text original-text
-                :first-content t))
+                :first-content t
+                :was-modified  was-modified))
     ;; Create network process
     (condition-case err
         (setq ollama-buddy--rewrite-process
@@ -566,13 +595,15 @@ REASON is a human-readable failure description."
     (let ((source-buf (plist-get ollama-buddy--rewrite-state :source-buffer))
           (start-m    (plist-get ollama-buddy--rewrite-state :start-marker))
           (end-m      (plist-get ollama-buddy--rewrite-state :end-marker))
-          (original   (plist-get ollama-buddy--rewrite-state :original-text)))
+          (original   (plist-get ollama-buddy--rewrite-state :original-text))
+          (was-modified (plist-get ollama-buddy--rewrite-state :was-modified)))
       (when (buffer-live-p source-buf)
         (with-current-buffer source-buf
           (let ((inhibit-read-only t))
             (delete-region (marker-position start-m) (marker-position end-m))
             (goto-char (marker-position start-m))
-            (insert original))))))
+            (insert original)
+            (restore-buffer-modified-p was-modified))))))
   (ollama-buddy--rewrite-cleanup)
   (message "Rewrite failed: %s" reason))
 
@@ -685,6 +716,7 @@ replace.  SYSTEM-PROMPT and FULL-PROMPT are the message contents."
                 provider model system-prompt full-prompt)))
     (let* ((temp-file (make-temp-file "ollama-buddy-rewrite-payload"))
            (process-buffer (generate-new-buffer " *ollama-buddy-rewrite*"))
+           (was-modified (buffer-modified-p source-buf))
            placeholder-end start-marker end-marker)
       (with-temp-file temp-file
         (insert json-str))
@@ -704,7 +736,8 @@ replace.  SYSTEM-PROMPT and FULL-PROMPT are the message contents."
                   :start-marker start-marker
                   :end-marker end-marker
                   :original-text original-text
-                  :first-content t))
+                  :first-content t
+                  :was-modified  was-modified))
       (condition-case err
           (let* ((header-args
                   (apply #'append
@@ -743,6 +776,8 @@ replace.  SYSTEM-PROMPT and FULL-PROMPT are the message contents."
                             (marker-position end-marker))
              (goto-char (marker-position start-marker))
              (insert original-text)))
+         (restore-buffer-modified-p
+          (plist-get ollama-buddy--rewrite-state :was-modified))
          (set-marker start-marker nil)
          (set-marker end-marker nil)
          (setq ollama-buddy--rewrite-state nil)

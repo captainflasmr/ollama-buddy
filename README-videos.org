@@ -408,7 +408,7 @@ Demonstrating manual web search commands in ollama-buddy.
 - Show the org-mode formatted results with collapsible headings
 - Use =C-c / a= to search and attach results to context
 - Ask the LLM to analyze the attached search results
-- Open the transient menu with =C-c O /= to show web search options
+- Open the Context menu with =C-c C= and press =w= to show web search options
 
 https://melpa.org/#/ollama-buddy
 https://github.com/captainflasmr/ollama-buddy

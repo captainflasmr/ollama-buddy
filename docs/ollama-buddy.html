@@ -99,7 +99,10 @@ allowing you to leverage powerful large language models (LLMs) directly within y
   </ul></li>
   <li><a id="toc-Core-Features" href="#Core-Features">5 Core Features</a>
   <ul class="toc-numbered-mark">
-    <li><a id="toc-Chat-Interface" href="#Chat-Interface-1">5.1 Chat Interface</a></li>
+    <li><a id="toc-Chat-Interface" href="#Chat-Interface-1">5.1 Chat Interface</a>
+    <ul class="toc-numbered-mark">
+      <li><a id="toc-Chat-Key-Bindings" href="#Chat-Key-Bindings">5.1.1 Chat Key Bindings</a></li>
+    </ul></li>
     <li><a id="toc-Pre_002dbuilt-Commands" href="#Pre_002dbuilt-Commands">5.2 Pre-built Commands</a></li>
     <li><a id="toc-Model-Management" href="#Model-Management">5.3 Model Management</a></li>
     <li><a id="toc-Parameter-Control" href="#Parameter-Control-1">5.4 Parameter Control</a></li>
@@ -228,21 +231,22 @@ allowing you to leverage powerful large language models (LLMs) directly within y
   <ul class="toc-numbered-mark">
     <li><a id="toc-Understanding-Sessions" href="#Understanding-Sessions">12.1 Understanding Sessions</a></li>
     <li><a id="toc-Creating-a-New-Session" href="#Creating-a-New-Session">12.2 Creating a New Session</a></li>
-    <li><a id="toc-Saving-a-Session" href="#Saving-a-Session">12.3 Saving a Session</a></li>
-    <li><a id="toc-Loading-a-Session" href="#Loading-a-Session">12.4 Loading a Session</a></li>
-    <li><a id="toc-Exiting-a-Session" href="#Exiting-a-Session">12.5 Exiting a Session</a></li>
-    <li><a id="toc-Managing-Sessions" href="#Managing-Sessions">12.6 Managing Sessions</a></li>
-    <li><a id="toc-Session-Naming" href="#Session-Naming">12.7 Session Naming</a></li>
-    <li><a id="toc-Renaming-a-Session" href="#Renaming-a-Session">12.8 Renaming a Session</a></li>
-    <li><a id="toc-Session-Directory-Persistence" href="#Session-Directory-Persistence">12.9 Session Directory Persistence</a></li>
-    <li><a id="toc-Autosave-Transcript" href="#Autosave-Transcript">12.10 Autosave Transcript</a></li>
-    <li><a id="toc-Conversation-History" href="#Conversation-History">12.11 Conversation History</a></li>
-    <li><a id="toc-Rewinding-a-Conversation" href="#Rewinding-a-Conversation">12.12 Rewinding a Conversation</a></li>
+    <li><a id="toc-Switching-Sessions" href="#Switching-Sessions">12.3 Switching Sessions</a></li>
+    <li><a id="toc-Saving-a-Session" href="#Saving-a-Session">12.4 Saving a Session</a></li>
+    <li><a id="toc-Loading-a-Session" href="#Loading-a-Session">12.5 Loading a Session</a></li>
+    <li><a id="toc-Closing-the-Chat-Buffer" href="#Closing-the-Chat-Buffer">12.6 Closing the Chat Buffer</a></li>
+    <li><a id="toc-Managing-Sessions" href="#Managing-Sessions">12.7 Managing Sessions</a></li>
+    <li><a id="toc-Session-Naming" href="#Session-Naming">12.8 Session Naming</a></li>
+    <li><a id="toc-Renaming-a-Session" href="#Renaming-a-Session">12.9 Renaming a Session</a></li>
+    <li><a id="toc-Session-Directory-Persistence" href="#Session-Directory-Persistence">12.10 Session Directory Persistence</a></li>
+    <li><a id="toc-Autosave-Transcript" href="#Autosave-Transcript">12.11 Autosave Transcript</a></li>
+    <li><a id="toc-Conversation-History" href="#Conversation-History">12.12 Conversation History</a></li>
+    <li><a id="toc-Rewinding-a-Conversation" href="#Rewinding-a-Conversation">12.13 Rewinding a Conversation</a></li>
   </ul></li>
   <li><a id="toc-User-System-Prompts" href="#User-System-Prompts">13 User System Prompts</a>
   <ul class="toc-numbered-mark">
     <li><a id="toc-Overview-2" href="#Overview-2">13.1 Overview</a></li>
-    <li><a id="toc-Accessing-the-System-Prompts-Menu" href="#Accessing-the-System-Prompts-Menu">13.2 Accessing the System Prompts Menu</a></li>
+    <li><a id="toc-Accessing-the-Prompt-Library" href="#Accessing-the-Prompt-Library">13.2 Accessing the Prompt Library</a></li>
     <li><a id="toc-Saving-System-Prompts" href="#Saving-System-Prompts">13.3 Saving System Prompts</a></li>
     <li><a id="toc-Loading-Saved-Prompts" href="#Loading-Saved-Prompts">13.4 Loading Saved Prompts</a></li>
     <li><a id="toc-Managing-Your-Prompt-Library" href="#Managing-Your-Prompt-Library">13.5 Managing Your Prompt Library</a>
@@ -656,7 +660,7 @@ the power of local LLMs right into your Emacs workflow.
 <div class="example">
 <pre class="example-preformatted">(use-package ollama-buddy
   :ensure t
-  :bind (&quot;C-c o&quot; . ollama-buddy-role-transient-menu))
+  :bind (&quot;C-c R&quot; . ollama-buddy-role-transient-menu))
 </pre></div>
 
 <p>With a default model:
@@ -664,7 +668,7 @@ the power of local LLMs right into your Emacs workflow.
 <div class="example">
 <pre class="example-preformatted">(use-package ollama-buddy
   :ensure t
-  :bind (&quot;C-c o&quot; . ollama-buddy-role-transient-menu)
+  :bind (&quot;C-c R&quot; . ollama-buddy-role-transient-menu)
   :custom (ollama-buddy-default-model &quot;llama3:latest&quot;))
 </pre></div>
 
@@ -684,7 +688,7 @@ the power of local LLMs right into your Emacs workflow.
 <div class="example">
 <pre class="example-preformatted">(add-to-list 'load-path &quot;/path/to/ollama-buddy&quot;)
 (require 'ollama-buddy)
-(global-set-key (kbd &quot;C-c o&quot;) #'ollama-buddy-role-transient-menu)
+(global-set-key (kbd &quot;C-c R&quot;) #'ollama-buddy-role-transient-menu)
 </pre></div>
 </li></ol>
 
@@ -722,8 +726,7 @@ the power of local LLMs right into your Emacs workflow.
 </p><div class="example">
 <pre class="example-preformatted">M-x ollama-buddy-switch-communication-backend
 </pre></div>
-<p>or press <code class="code">C-c e</code> in the chat buffer.  Also available from the transient
-menu (<kbd class="kbd">C-c O</kbd>, <kbd class="kbd">e</kbd>) and via the <code class="code">/backend</code> slash command.
+<p>or press <code class="code">C-c + e</code> in the chat buffer.  Also available via the <code class="code">/backend</code> slash command.
 </p>
 <p>When the curl backend is active, the header line shows a <code class="code">⇄</code> indicator.
 </p>
@@ -1060,15 +1063,17 @@ machine ollama-buddy-codestral login apikey password YOUR_KEY
 <div class="section-level-extent" id="Cloud-Model-Configuration">
 <h3 class="section"><span>3.10 Cloud Model Configuration<a class="copiable-link" href="#Cloud-Model-Configuration"> &para;</a></span></h3>
 
-<p>Configure Ollama cloud models:
+<p>Ollama cloud models are discovered automatically from
+<code class="code">ollama-buddy-cloud-models-url</code> (default:
+<a class="url" href="https://ollama.com/api/tags">https://ollama.com/api/tags</a>) on first access.  No static list
+is maintained; the fetch is session-cached and skipped in airplane
+mode.  Use <code class="code">M-x ollama-buddy-cloud-sync-models</code> or the
+<code class="code">/sync</code> slash command to force a refresh.
 </p>
 <dl class="table">
 <dt><code class="code">ollama-buddy-cloud-models-url</code></dt>
-<dd><p>URL for fetching available cloud models (default: &quot;https://ollama.com/api/tags&quot;).
-The model list is populated automatically on first access; use
-<code class="code">M-x ollama-buddy-cloud-sync-models</code> or <code class="code">/sync</code> to force a refresh.
+<dd><p>URL for fetching available cloud models (default: <code class="code">&quot;https://ollama.com/api/tags&quot;</code>).
 </p>
-
 </dd>
 <dt><code class="code">ollama-buddy-ollama-executable</code></dt>
 <dd><p>Path to the ollama CLI (default: &quot;ollama&quot;).
@@ -1096,13 +1101,13 @@ The model list is populated automatically on first access; use
 <div class="example">
 <pre class="example-preformatted">M-x ollama-buddy-role-transient-menu
 </pre></div>
-<p>or use your configured keybinding (e.g., <code class="code">C-c o</code>).
+<p>or use your configured keybinding (e.g., <code class="code">C-c R</code>).
 </p>
 </li><li> The menu will show available options. Press the corresponding key for the action you want.
 
 </li><li> To open the chat interface, press <code class="code">o</code> or select &quot;Open Chat&quot;.
 
-</li><li> In the chat buffer, type your prompt and press <code class="code">C-c C-c</code> to send it.
+</li><li> In the chat buffer, type your prompt and press <code class="code">C-c C-c</code> (or <code class="code">C-c RET</code>) to send it.
 
 </li><li> The AI will respond in the chat buffer.
 </li></ol>
@@ -1113,37 +1118,39 @@ The model list is populated automatically on first access; use
 
 <dl class="table">
 <dt>Sending text from a file</dt>
-<dd><p>Select text in any buffer, then press <code class="code">C-c o</code> and choose &quot;Send Region&quot; (or press <code class="code">l</code>).
+<dd><p>Select text in any buffer, or place point on a symbol, then press <code class="code">C-c R</code> and choose &quot;Send Region&quot; (or press <code class="code">l</code>).
 </p>
 </dd>
 <dt>Refactoring code</dt>
-<dd><p>Select code, press <code class="code">C-c o</code>, then choose &quot;Refactor Code&quot; (or press <code class="code">r</code>).
+<dd><p>Select code, press <code class="code">C-c R</code>, then choose &quot;Refactor Code&quot; (or press <code class="code">r</code>).
 </p>
 </dd>
 <dt>Generating a commit message</dt>
-<dd><p>Select your changes, press <code class="code">C-c o</code>, then choose &quot;Git Commit Message&quot; (or press <code class="code">g</code>).
+<dd><p>Select your changes, press <code class="code">C-c R</code>, then choose &quot;Git Commit Message&quot; (or press <code class="code">g</code>).
 </p>
 </dd>
-<dt>C-c m</dt>
-<dd><p>Change model
-</p></dd>
-<dt>C-c l</dt>
-<dd><p>Pull new model
-Press <code class="code">C-c m</code> to switch between available models.  Press <code class="code">C-c l</code> to
-pull new models from Ollama Hub.  Cloud models appear in the list marked
-with <code class="code">☁</code>.
+<dt>Model menu</dt>
+<dd><p>Press <code class="code">C-c M</code> to open the Model menu, then <code class="code">m</code> to switch between
+available models.  Press <code class="code">p</code> in the same menu to pull new models from
+Ollama Hub, or <code class="code">l</code> to launch a model in an external agent terminal.
+Cloud models appear in the list marked with <code class="code">☁</code>.
 </p>
 </dd>
 <dt>Using the transient menu</dt>
-<dd><p>Press <code class="code">C-c O</code> for the main transient menu with all features organized by category.
+<dd><p>Press <code class="code">C-c O</code> for the transient menu.  The top level keeps direct
+open/switch and new-session actions (switch role is inside Chat &amp; Sessions,
+<code class="code">S R</code>) and opens the top-level menus: Chat &amp; Sessions, Model,
+Parameters, Prompts &amp; History, Context, RAG, Tools &amp; Settings, and
+Authentication, plus Roles.
 </p>
 </dd>
 <dt>Attaching files</dt>
-<dd><p>Press <code class="code">C-c C-a</code> to attach a file, or use the transient menu &ldquo;Project&rdquo; section.
+<dd><p>Open the Context sub-menu (<code class="code">C-c C</code>) and choose <code class="code">a</code> for attachments, then <code class="code">j</code> to attach a file.
 </p>
 </dd>
 <dt>Project Integration</dt>
-<dd><p>Press <code class="code">C-c P</code> for the Project sub-menu. Access project-specific file attachment and context.
+<dd><p>Press <code class="code">C-c C p</code> for the Project sub-menu.  Access project-specific file
+attachment and context.
 </p>
 </dd>
 <dt>Peeking at thinking blocks</dt>
@@ -1151,15 +1158,15 @@ with <code class="code">☁</code>.
 </p>
 </dd>
 <dt>Toggling Org/Markdown conversion</dt>
-<dd><p>Press <code class="code">C-c C-o</code> to switch between Org-mode and Markdown output. Also available from the transient menu under &ldquo;Settings&rdquo;.
+<dd><p>Press <code class="code">C-c + m</code> to switch between Org-mode and Markdown output from the Settings sub-menu.
 </p>
 </dd>
 <dt>Toggling Global System Prompt</dt>
-<dd><p>Press <code class="code">C-c &lt;</code> to toggle the global system prompt on or off. The header line shows <code class="code">&lt;</code> when disabled.
+<dd><p>Press <code class="code">C-c P &lt;</code> to toggle the global system prompt on or off. The header line shows <code class="code">&lt;</code> when disabled.
 </p>
 </dd>
 <dt>Getting help</dt>
-<dd><p>In the chat buffer, press <code class="code">C-c h</code> to display the help screen with available commands and models.
+<dd><p>In the chat buffer, press <code class="code">?</code> then <code class="code">i</code> to open the Info manual.
 </p></dd>
 </dl>
 
@@ -1201,6 +1208,79 @@ with <code class="code">☁</code>.
 </li><li>File attachment support
 </li></ul>
 
+
+<ul class="mini-toc">
+<li><a href="#Chat-Key-Bindings">Chat Key Bindings</a></li>
+</ul>
+<div class="subsection-level-extent" id="Chat-Key-Bindings">
+<h4 class="subsection"><span>5.1.1 Chat Key Bindings<a class="copiable-link" href="#Chat-Key-Bindings"> &para;</a></span></h4>
+
+<p>The chat buffer keeps the familiar send, cancel, and transient-menu keys even
+though they overlap Org mode.  Everything else mostly uses Org-free bindings;
+Settings keeps the legacy <code class="code">C-c +</code> key.
+</p>
+<dl class="table">
+<dt><kbd class="kbd">C-c C-c</kbd> / <kbd class="kbd">C-c RET</kbd></dt>
+<dd><p>Send the prompt.
+</p></dd>
+<dt><kbd class="kbd">C-c C-k</kbd></dt>
+<dd><p>Cancel the current request.
+</p></dd>
+<dt><kbd class="kbd">?</kbd></dt>
+<dd><p>Open the transient menu.  The transient menu&rsquo;s <kbd class="kbd">O</kbd> opens the user-defined
+Roles menu.
+</p></dd>
+<dt><kbd class="kbd">? O</kbd> / <kbd class="kbd">C-c O O</kbd></dt>
+<dd><p>Open the user-defined Roles menu in the chat buffer or globally.  <kbd class="kbd">C-c R</kbd>
+remains an optional direct global shortcut.
+</p></dd>
+<dt><kbd class="kbd">C-c m</kbd> / <kbd class="kbd">C-c M</kbd></dt>
+<dd><p>Open the Model sub-menu.  <kbd class="kbd">C-c m</kbd> is the everyday shortcut and
+<kbd class="kbd">C-c M</kbd> is an alias.
+</p></dd>
+<dt><kbd class="kbd">C-c P</kbd></dt>
+<dd><p>Open the Prompts sub-menu.
+</p></dd>
+<dt><kbd class="kbd">C-c C</kbd></dt>
+<dd><p>Open the Context sub-menu.  Attachments are under <kbd class="kbd">a</kbd>.
+</p></dd>
+<dt><kbd class="kbd">C-c H</kbd></dt>
+<dd><p>Open the History sub-menu.
+</p></dd>
+<dt><kbd class="kbd">C-c S</kbd></dt>
+<dd><p>Open the Sessions sub-menu.
+</p></dd>
+<dt><kbd class="kbd">C-c T</kbd></dt>
+<dd><p>Open the Tools sub-menu.
+</p></dd>
+<dt><kbd class="kbd">C-c G</kbd></dt>
+<dd><p>Open the Parameters sub-menu.
+</p></dd>
+<dt><kbd class="kbd">C-c +</kbd></dt>
+<dd><p>Open the Settings sub-menu.
+</p></dd>
+<dt><kbd class="kbd">C-c A</kbd></dt>
+<dd><p>Open the Authentication sub-menu.
+</p></dd>
+<dt><kbd class="kbd">M-p</kbd> / <kbd class="kbd">M-n</kbd></dt>
+<dd><p>Move through prompt history.
+</p></dd>
+<dt><kbd class="kbd">M-r</kbd></dt>
+<dd><p>Search prompt history.
+</p></dd>
+<dt><kbd class="kbd">@</kbd> / <kbd class="kbd">/</kbd></dt>
+<dd><p>Inline command and slash-command completion in the prompt area.
+Outside the prompt these insert the literal character.
+</p></dd>
+</dl>
+
+<p>Prompt turns are indexed for imenu, so <code class="code">M-x imenu</code> (or your imenu
+front-end) gives a quick jump list.
+</p>
+<p>The previous, larger keymap is available by setting
+<code class="code">ollama-buddy-legacy-keybindings</code> to a non-nil value.
+</p>
+</div>
 </div>
 <div class="section-level-extent" id="Pre_002dbuilt-Commands">
 <h3 class="section"><span>5.2 Pre-built Commands<a class="copiable-link" href="#Pre_002dbuilt-Commands"> &para;</a></span></h3>
@@ -1238,11 +1318,11 @@ with <code class="code">☁</code>.
 <h3 class="section"><span>5.3 Model Management<a class="copiable-link" href="#Model-Management"> &para;</a></span></h3>
 
 <ul class="itemize mark-bullet">
-<li>Switch between any model available in Ollama
-</li><li>Use ChatGPT and Claude models with API keys
-</li><li>Pull new models directly from the interface
+<li>Switch between any model available in Ollama or a configured external provider
+</li><li>Provider-grouped list: <code class="code">* Providers</code>, then <code class="code">** Ollama</code> with <code class="code">*** o: Local</code> and <code class="code">*** u: Cloud</code>, followed by one section per external provider
+</li><li>Local and cloud models keep Pull, Copy, Delete, Unload, and Launch where available
+</li><li>External models expose Select and Info only
 </li><li>View model information and statistics
-</li><li>Delete models you no longer need
 </li><li>Import GGUF files to create new models
 </li></ul>
 
@@ -1261,7 +1341,7 @@ with <code class="code">☁</code>.
 <div class="section-level-extent" id="Role-Transient-Menu">
 <h3 class="section"><span>5.5 Role Transient Menu<a class="copiable-link" href="#Role-Transient-Menu"> &para;</a></span></h3>
 
-<p>The role menu (<code class="code">ollama-buddy-role-transient-menu</code>) provides a dynamic transient popup built from the current role&rsquo;s <code class="code">ollama-buddy-command-definitions</code>. It rebuilds each time it opens, so switching roles immediately changes the menu.
+<p>The role menu (<code class="code">ollama-buddy-role-transient-menu</code>) provides a dynamic transient popup built from the current role&rsquo;s <code class="code">ollama-buddy-command-definitions</code>.  It is the transient menu&rsquo;s <kbd class="kbd">O</kbd> entry (<kbd class="kbd">? O</kbd> in the chat buffer, <kbd class="kbd">C-c O O</kbd> globally); <kbd class="kbd">C-c R</kbd> is an optional direct global shortcut.  When no region is active, the role-menu header shows the symbol under point so you can see what a command will operate on.  The header also names the default model that commands without a <code class="code">:model</code> override will use.  Commands annotated <code class="code">:destination in-buffer</code> are labelled &lsquo;<samp class="samp">[in-buffer]</samp>&rsquo; in the role menu, so in-place rewrites are identifiable before running them.  The minibuffer prompt (<kbd class="kbd">i</kbd>) uses the active region or symbol at point when one is available: it rewrites the selection in place when in-buffer is forced, and otherwise appends it to the prompt sent to the chat buffer.  With no selection it sends the prompt alone.  The role menu&rsquo;s fixed bottom row provides <kbd class="kbd">D</kbd> for the roles directory. It rebuilds each time it opens, so switching roles immediately changes the menu.
 </p>
 <ul class="itemize mark-bullet">
 <li>Full transient UX with persistent display, help, and discoverability
@@ -1393,17 +1473,17 @@ with <code class="code">☁</code>.
 </p>
 <ol class="enumerate">
 <li> Type your message in the prompt area (after &quot;&gt;&gt; PROMPT:&quot;)
-</li><li> Press <code class="code">C-c C-c</code> to send
+</li><li> Press <code class="code">C-c C-c</code> (or <code class="code">C-c RET</code>) to send
 </li><li> Wait for the AI to generate a response
 </li></ol>
 
 <p>You can also:
 </p><ul class="itemize mark-bullet">
-<li>Use <code class="code">C-u C-c C-c</code> (or <code class="code">C-u C-c RET</code>) to send &ldquo;continue&rdquo; without
+<li>Use <code class="code">M-x ollama-buddy-send-continue</code> to send &ldquo;continue&rdquo; without
 typing anything &mdash; useful when a model stops mid-response or after tool results
-</li><li>Use <code class="code">C-u C-u C-c C-c</code> to rewind the conversation to a previous prompt
+</li><li>Use <code class="code">M-x ollama-buddy-rewind</code> (or <code class="code">/rewind</code>) to rewind the conversation to a previous prompt
 </li><li>Use <code class="code">M-p</code> and <code class="code">M-n</code> to navigate through prompt history
-</li><li>Press <code class="code">C-c k</code> to cancel a request if it&rsquo;s taking too long
+</li><li>Press <code class="code">C-c C-k</code> to cancel a request if it&rsquo;s taking too long
 </li><li>Press <code class="code">C-a</code> for smart beginning-of-line: first press jumps to the start of the prompt text (after &ldquo;&gt;&gt; PROMPT:&rdquo;), second press goes to column 0
 </li></ul>
 
@@ -1508,10 +1588,6 @@ Requires <code class="code">ollama-buddy-tools</code>.
 <dd><p>Show current attachments (<code class="code">ollama-buddy-show-attachments</code>).
 </p>
 </dd>
-<dt><code class="code">help</code></dt>
-<dd><p>Open the help assistant (<code class="code">ollama-buddy--menu-help-assistant</code>).
-</p>
-</dd>
 <dt><code class="code">copy</code></dt>
 <dd><p>Copy the last assistant response to the kill ring (<code class="code">ollama-buddy-copy-last-response</code>).
 </p>
@@ -1542,12 +1618,8 @@ for faster responses.  Header shows <code class="code">✦</code> (enabled) or <
 <dd><p>Start a new session (<code class="code">ollama-buddy-sessions-new</code>).
 </p>
 </dd>
-<dt><code class="code">exit</code></dt>
-<dd><p>Close the chat buffer (<code class="code">ollama-buddy-exit</code>).
-</p>
-</dd>
 <dt><code class="code">bye</code></dt>
-<dd><p>Close the chat buffer (<code class="code">ollama-buddy-exit</code>), alias for <code class="code">exit</code>.
+<dd><p>Close the chat buffer (<code class="code">ollama-buddy-quit</code>).
 </p>
 </dd>
 <dt><code class="code">unload</code></dt>
@@ -1682,15 +1754,15 @@ Marks it <code class="code">DOING</code> and sends it to the LLM.
 </p>
 <dl class="table">
 <dt>Setting a system prompt</dt>
-<dd><p>Type your system prompt, then press <code class="code">C-c s</code>
+<dd><p>Type your system prompt, then choose &ldquo;Set from current prompt&rdquo; from the Prompts menu (<code class="code">C-c P S</code>)
 </p>
 </dd>
 <dt>Viewing the current system prompt</dt>
-<dd><p>Press <code class="code">C-c C-s</code>
+<dd><p>Press <code class="code">s</code> in the top-level transient (or <code class="code">C-c O s</code> globally)
 </p>
 </dd>
 <dt>Resetting the system prompt</dt>
-<dd><p>Press <code class="code">C-c C-r</code>, or use the main transient menu (<kbd class="kbd">C-c O</kbd>) under System Prompts <code class="code">p</code> then <code class="code">r</code>
+<dd><p>Press <code class="code">C-c P R</code>
 </p>
 </dd>
 </dl>
@@ -1718,7 +1790,7 @@ Provide concise, efficient solutions with explanations.
 </p><div class="example">
 <pre class="example-preformatted">M-x ollama-buddy-toggle-markdown-conversion
 </pre></div>
-<p>or press <code class="code">C-c C-o</code> in the chat buffer.
+<p>or press <code class="code">C-c + m</code> in the chat buffer.
 </p>
 </div>
 <div class="section-level-extent" id="Reasoning-Visibility-Control">
@@ -1761,7 +1833,7 @@ Provide concise, efficient solutions with explanations.
 </p><div class="example">
 <pre class="example-preformatted">M-x ollama-buddy-show-model-status
 </pre></div>
-<p>or use the transient menu (<kbd class="kbd">C-c O</kbd> &rArr; <kbd class="kbd">+</kbd>).
+<p>or use the Model menu (<kbd class="kbd">C-c M i</kbd>).
 </p>
 </div>
 <div class="section-level-extent" id="Switching-Models">
@@ -1770,7 +1842,7 @@ Provide concise, efficient solutions with explanations.
 <p>To change the current model:
 </p>
 <ol class="enumerate">
-<li> Press <code class="code">C-c m</code> in the chat buffer
+<li> Press <code class="code">C-c M m</code> in the chat buffer
 </li><li> Select a model from the completion list
 </li><li> The new model will be used for future requests
 </li></ol>
@@ -1799,7 +1871,7 @@ Provide concise, efficient solutions with explanations.
 </p><div class="example">
 <pre class="example-preformatted">M-x ollama-buddy-manage-models
 </pre></div>
-<p>or press <code class="code">C-c M</code> in the chat buffer.
+<p>or press <code class="code">C-c M g</code> in the chat buffer.
 </p>
 <p>From this interface, you can:
 </p><ul class="itemize mark-bullet">
@@ -1811,7 +1883,7 @@ Provide concise, efficient solutions with explanations.
 </li><li>Browse cloud models (<code class="code">u:</code> prefix) with Select and Pull Manifest actions
 </li></ul>
 
-<p>Recommended models are available in a separate buffer via <code class="code">C-c L</code>
+<p>Recommended models are available in a separate buffer via <code class="code">C-c M r</code>
 (<code class="code">ollama-buddy-recommended-models</code>).  This shows categorised models from
 the Ollama Hub that are not yet installed locally, organised by category
 (General Chat, Reasoning, Coding, etc.) with pull buttons and capability
@@ -1824,13 +1896,13 @@ indicators.
 <p>To pull a new model:
 </p>
 <ol class="enumerate">
-<li> Open the model management interface with <code class="code">C-c M</code>
+<li> Open the model management interface with <code class="code">C-c M g</code>
 </li><li> Click &quot;[Custom Pull Model]&quot; at the top of the Actions section
 </li><li> Enter the model name (e.g., &quot;phi:latest&quot;, &quot;codellama:7b&quot;)
 </li><li> Wait for the model to download
 </li></ol>
 
-<p>You can also browse recommended models with <code class="code">C-c L</code>
+<p>You can also browse recommended models with <code class="code">C-c M r</code>
 (<code class="code">ollama-buddy-recommended-models</code>), which shows curated popular models
 that can be pulled with a single click.
 </p>
@@ -1841,7 +1913,7 @@ that can be pulled with a single click.
 <p>You can import custom GGUF model files:
 </p>
 <ol class="enumerate">
-<li> Press <code class="code">C-c M</code> to open the model management interface
+<li> Press <code class="code">C-c M g</code> to open the model management interface
 </li><li> Click &quot;[Import GGUF File]&quot; in the Actions section at the top
 </li><li> Select the GGUF file from your file system
 </li><li> Enter a name for the model
@@ -1913,7 +1985,7 @@ that can be pulled with a single click.
 </p>
 <ol class="enumerate">
 <li> Type your prompt in the chat buffer
-</li><li> Press <code class="code">C-c U</code>
+</li><li> Press <code class="code">C-c M u</code>
 </li><li> Enter the sequence of model letters you want to use (e.g., &quot;a,b,c&quot; to use models a, b, and c)
 </li><li> Note that each item should be separated with a comma
 </li><li> Watch as Ollama Buddy processes your request with each model in sequence
@@ -1931,7 +2003,7 @@ Set <code class="code">ollama-buddy-multishot-timeout</code> to <code class="cod
 <div class="subsection-level-extent" id="Benchmark-All-Models">
 <h4 class="subsection"><span>7.8.1 Benchmark All Models<a class="copiable-link" href="#Benchmark-All-Models"> &para;</a></span></h4>
 
-<p>Use the transient menu (<kbd class="kbd">C-c O</kbd> &rArr; <kbd class="kbd">+</kbd> &rArr; &lsquo;<samp class="samp">u Benchmark All</samp>&rsquo;) to
+<p>Use the Model menu (<kbd class="kbd">C-c M b</kbd>) to
 automatically send a prompt to every available model via multishot.  This
 builds persistent token usage statistics for all accessible models in one
 command.  Embedding models are filtered out.
@@ -2025,7 +2097,7 @@ command.  Embedding models are filtered out.
 <h3 class="section"><span>8.5 Context Management Commands<a class="copiable-link" href="#Context-Management-Commands"> &para;</a></span></h3>
 
 <dl class="table">
-<dt>Show Context Information (<kbd class="kbd">C-c C</kbd>)</dt>
+<dt>Show Context Information (<kbd class="kbd">C-c C i</kbd>)</dt>
 <dd><p>Displays a breakdown of current context usage with a pie chart
 (GUI Emacs) or a composite text bar (terminal Emacs).  Each segment
 represents a context category (history, system prompt, attachments,
@@ -2033,11 +2105,11 @@ web search, RAG, current prompt, free space) with a colour-coded
 legend showing token counts and percentages.
 </p>
 </dd>
-<dt>Set Model Context Size (<kbd class="kbd">C-c $</kbd>)</dt>
+<dt>Set Model Context Size (<kbd class="kbd">C-c C $</kbd>)</dt>
 <dd><p>Manually configure the context size for a specific model.
 </p>
 </dd>
-<dt>Toggle Context Display (<kbd class="kbd">C-c %</kbd>)</dt>
+<dt>Toggle Context Display (<kbd class="kbd">C-c C %</kbd>)</dt>
 <dd><p>Show or hide the context percentage in the status bar.
 </p></dd>
 </dl>
@@ -2083,11 +2155,11 @@ legend showing token counts and percentages.
 <h4 class="subsubsection"><span>8.7.1.2 Preemptive Checking<a class="copiable-link" href="#Preemptive-Checking"> &para;</a></span></h4>
 <ol class="enumerate">
 <li> Paste your content
-</li><li> Use <kbd class="kbd">C-c C</kbd> to check context usage
+</li><li> Use <kbd class="kbd">C-c C i</kbd> to check context usage
 </li><li> If too high:
   <ul class="itemize mark-bullet">
 <li>Trim your current prompt
-  </li><li>Edit conversation history (<kbd class="kbd">C-c H</kbd>)
+  </li><li>Edit conversation history (<kbd class="kbd">C-c H e</kbd>)
   </li><li>Switch to a larger context model
   </li><li>Adjust system prompt length
   </li><li>Remove or reduce file attachments
@@ -2111,7 +2183,7 @@ legend showing token counts and percentages.
 
 <p>The <code class="code">num_ctx</code> parameter allows you to set a specific context size:
 </p><ol class="enumerate">
-<li> Access the parameter menu with <kbd class="kbd">C-c p</kbd>
+<li> Access the parameter menu with <kbd class="kbd">C-c G</kbd>
 </li><li> Select <code class="code">num_ctx</code>
 </li><li> Enter your desired context size
 </li><li> Ollama Buddy will respect this limit
@@ -2168,7 +2240,7 @@ legend showing token counts and percentages.
 <dt>Model responses are truncated</dt>
 <dd><ul class="itemize mark-bullet">
 <li>Increase the <code class="code">num_ctx</code> parameter
-</li><li>Reduce history length with <kbd class="kbd">C-c Y</kbd>
+</li><li>Reduce history length with <kbd class="kbd">C-c H m</kbd>
 </li><li>Clear some conversation history
 </li><li>Remove large file attachments
 </li></ul>
@@ -2178,7 +2250,7 @@ legend showing token counts and percentages.
 <dd><ul class="itemize mark-bullet">
 <li>Remember that token estimation is approximate
 </li><li>Different models may tokenize text differently
-</li><li>Use <kbd class="kbd">C-c C</kbd> to see detailed breakdowns
+</li><li>Use <kbd class="kbd">C-c C i</kbd> to see detailed breakdowns
 </li></ul>
 </dd>
 </dl>
@@ -2260,13 +2332,13 @@ legend showing token counts and percentages.
 <p>To attach a single file:
 </p>
 <ol class="enumerate">
-<li> Press <code class="code">C-c a</code> to open the attachment menu
+<li> Press <code class="code">C-c C a</code> to open the attachment menu
 </li><li> Press <code class="code">j</code> for &quot;Attach file&quot;
 </li><li> Select the file from the file browser
 </li><li> The file will be attached and its contents included in future prompts
 </li></ol>
 
-<p>Alternatively, you can use <code class="code">C-c C-a</code> directly.
+<p>Alternatively, choose <code class="code">j</code> in the attachment menu to attach a file directly.
 </p>
 </div>
 <div class="subsection-level-extent" id="Dired-Integration">
@@ -2318,7 +2390,7 @@ legend showing token counts and percentages.
 </p><div class="example">
 <pre class="example-preformatted">M-x ollama-buddy-detach-file
 </pre></div>
-<p>or press <code class="code">C-c C-d</code>.
+<p>or press <code class="code">C-c C a d</code>.
 </p>
 <p>You&rsquo;ll be prompted to select which file to detach from the list of currently attached files.
 </p>
@@ -2330,7 +2402,7 @@ legend showing token counts and percentages.
 </p><div class="example">
 <pre class="example-preformatted">M-x ollama-buddy-clear-attachments
 </pre></div>
-<p>or press <code class="code">C-c 0</code>.
+<p>or press <code class="code">C-c C 0</code>.
 </p>
 </div>
 </div>
@@ -2378,8 +2450,8 @@ legend showing token counts and percentages.
 <p>File attachments are preserved across sessions:
 </p>
 <ul class="itemize mark-bullet">
-<li>Saving a session (<code class="code">C-c S</code>) includes all attached files
-</li><li>Loading a session (<code class="code">C-c f</code>) restores attachments
+<li>Saving a session (<code class="code">C-c S s</code>) includes all attached files
+</li><li>Loading a session (<code class="code">C-c S l</code>) restores attachments
 </li><li>Session files store both file paths and content
 </li><li>Attachment metadata is preserved (size, type, attachment time)
 </li></ul>
@@ -2398,7 +2470,7 @@ legend showing token counts and percentages.
 <h4 class="subsection"><span>9.7.1 Code Review Workflow<a class="copiable-link" href="#Code-Review-Workflow"> &para;</a></span></h4>
 
 <ol class="enumerate">
-<li> Attach source files using <code class="code">C-c C-a</code>
+<li> Attach source files using the Context sub-menu (<code class="code">C-c C a</code>)
 </li><li> Set a system prompt for code review: &quot;You are an expert code reviewer&quot;
 </li><li> Ask questions about the code: &quot;What potential issues do you see in this code?&quot;
 </li><li> The AI can reference all attached files in its analysis
@@ -2435,7 +2507,7 @@ legend showing token counts and percentages.
 <ul class="itemize mark-bullet">
 <li>Each attached file counts toward the total token limit
 </li><li>Large files can quickly fill available context
-</li><li>Monitor context usage with <code class="code">C-c C</code> when using attachments
+</li><li>Monitor context usage with <code class="code">C-c C i</code> when using attachments
 </li><li>Consider detaching unnecessary files to free up context
 </li></ul>
 
@@ -2466,7 +2538,7 @@ legend showing token counts and percentages.
 </dd>
 <dt>Context errors with attachments</dt>
 <dd><ul class="itemize mark-bullet">
-<li>Remove some attachments with <code class="code">C-c C-d</code>
+<li>Remove some attachments with <code class="code">C-c C a d</code>
 </li><li>Switch to a model with larger context
 </li><li>Reduce conversation history length
 </li></ul>
@@ -2627,11 +2699,11 @@ You no longer need to explicitly <code class="code">(require 'ollama-buddy-web-s
 <h4 class="subsection"><span>10.4.2 Manual Search Commands<a class="copiable-link" href="#Manual-Search-Commands"> &para;</a></span></h4>
 
 <dl class="table">
-<dt><kbd class="kbd">C-c / s</kbd></dt>
+<dt><kbd class="kbd">C-c C w s</kbd></dt>
 <dd><p>Search and display results in a buffer (<code class="code">ollama-buddy-web-search</code>)
 </p>
 </dd>
-<dt><kbd class="kbd">C-c / a</kbd></dt>
+<dt><kbd class="kbd">C-c C w j</kbd></dt>
 <dd><p>Search and attach results to conversation context (<code class="code">ollama-buddy-web-search-attach</code>)
 </p></dd>
 </dl>
@@ -2640,26 +2712,68 @@ You no longer need to explicitly <code class="code">(require 'ollama-buddy-web-s
 <div class="subsection-level-extent" id="Transient-Menu">
 <h4 class="subsection"><span>10.4.3 Transient Menu<a class="copiable-link" href="#Transient-Menu"> &para;</a></span></h4>
 
-<p>Access the main transient menu via <code class="code">C-c O</code>, which is organized into a compact 4x2 grid for efficient access. From here you can access:
+<p>Access the transient menu globally via <code class="code">C-c O</code> (or with <code class="code">?</code> in the chat
+buffer).  Its header shows the
+Ollama Buddy and Ollama versions.  It is organized as a compact launcher
+rather than a list of every command.  From here you can access:
 </p>
 <ul class="itemize mark-bullet">
-<li><strong class="strong">Chat Operations</strong>: Open chat, manage attachments, web search, RAG, and authentication.
-</li><li><strong class="strong">Model Management</strong>: Switch models, manage installed models, view info, and multishot/benchmark.
-</li><li><strong class="strong">AI Actions</strong>: Quick access to refactoring, describing code, git commits, and proofreading.
-</li><li><strong class="strong">Tools</strong>: Ollama tool-calling.
-</li><li><strong class="strong">History &amp; Sessions</strong>: Toggle/clear history and save/load sessions.
-</li><li><strong class="strong">Sub-menus</strong>: Specialized menus for Settings, System Prompts, Parameters, and Roles.
-</li><li><strong class="strong">General</strong>: Help, intro screen, and version information.
+<li><strong class="strong">Chat &amp; Sessions</strong> (<code class="code">S</code>): Open or switch chat, switch role, roles directory, new/load/save/rename session, sessions directory, and rewind.
+</li><li><strong class="strong">Chat actions</strong> (<code class="code">o/n/g/r/j/l/~s</code>): Open or switch chat, start a new session, manage models, browse recommended models, set a saved prompt as the system prompt, list all prompts, choose a response tone, and show the current system prompt.
+</li><li><strong class="strong">Toggles</strong> (<code class="code">t/e/u/G/!</code>): Stateful toggles for tools, auto-execute, unguarded mode, auto-scroll, and airplane mode.
+</li><li><strong class="strong">Model</strong> (<code class="code">M</code>): Model selection, management, pull, recommended models, information, multishot, unload, keepalive, benchmark, thinking and thinking level.
+</li><li><strong class="strong">Parameters</strong> (<code class="code">P</code>): All parameters, default/creative/precise profiles, reset, help, and the params-in-header toggle.
+</li><li><strong class="strong">Prompts &amp; History</strong> (<code class="code">H</code>): Set/reset the system prompt, global prompt toggle, prompt library actions, and history controls.
+</li><li><strong class="strong">Context</strong> (<code class="code">C</code>): Attachments, web search, project context, context display settings, and annotation.
+</li><li><strong class="strong">RAG</strong> (<code class="code">R</code>): Index, search, and attach retrieval-augmented context.
+</li><li><strong class="strong">Tools &amp; Settings</strong> (<code class="code">T</code>): Tool list, in-buffer replacement, completion mode, debug, token statistics, Markdown conversion, history indicator, params-in-header, streaming, and backend.
+</li><li><strong class="strong">Authentication</strong> (<code class="code">A</code>): Ollama Cloud and GitHub Copilot.
+</li><li><strong class="strong">Roles</strong> (<code class="code">O</code>): User-defined role commands.
 </li></ul>
 
-<p>Access lower-level sub-menus for more specific tasks:
-</p><ul class="itemize mark-bullet">
-<li><strong class="strong">Settings (S)</strong>: Buffer options, display toggles, and interface level.
-</li><li><strong class="strong">System Prompts (p)</strong>: Manage your saved system prompt library.
-</li><li><strong class="strong">Parameters (P)</strong>: Fine-tune model generation and resource settings.
-</li><li><strong class="strong">Roles (R)</strong>: Switch between predefined AI personas.
+<ul class="itemize mark-bullet">
+<li><code class="code">o</code> :: Open or switch chat; <code class="code">n</code> :: New session; <code class="code">g</code> :: Manage models; <code class="code">r</code> :: Recommended models; <code class="code">j</code> :: Set as System Prompt; <code class="code">l</code> :: List All Prompts; <code class="code">~</code> :: Set tone; <code class="code">s</code> :: Show current system prompt (switch role is inside Chat &amp; Sessions: <code class="code">S R</code>)
+</li><li><code class="code">t</code> :: Tools
+</li><li><code class="code">e</code> :: Auto-execute
+</li><li><code class="code">u</code> :: Unguarded
+</li><li><code class="code">G</code> :: Auto-scroll
+</li><li><code class="code">!</code> :: Airplane mode
+</li><li><code class="code">S</code> :: Chat &amp; sessions
+</li><li><code class="code">M</code> :: Model
+</li><li><code class="code">P</code> :: Parameters
+</li><li><code class="code">H</code> :: Prompts &amp; history
+</li><li><code class="code">C</code> :: Context
+</li><li><code class="code">R</code> :: RAG
+</li><li><code class="code">T</code> :: Tools &amp; settings
+</li><li><code class="code">A</code> :: Authentication
+</li><li><code class="code">O</code> :: Roles
 </li></ul>
 
+<p>The top-level toggles (<code class="code">t/e/u/G/!</code>) show live <code class="code">[on]</code>/<code class="code">[off]</code> state and keep the transient open; the in-buffer destination and backend labels also show live state.
+</p>
+<p>These chat-buffer shortcuts remain available; the top-level transient uses the merged menus above:
+</p>
+<ul class="itemize mark-bullet">
+<li><code class="code">C-c m</code> (or <code class="code">C-c M</code>) &mdash; Model
+</li><li><code class="code">C-c P</code> &mdash; Prompts
+</li><li><code class="code">C-c C</code> &mdash; Context
+</li><li><code class="code">C-c H</code> &mdash; History
+</li><li><code class="code">C-c S</code> &mdash; Sessions
+</li><li><code class="code">C-c N</code> &mdash; New session
+</li><li><code class="code">C-c T</code> &mdash; Tools
+</li><li><code class="code">C-c G</code> &mdash; Parameters
+</li><li><code class="code">C-c +</code> &mdash; Settings
+</li><li><code class="code">C-c A</code> &mdash; Authentication
+</li></ul>
+
+<p>Parameters can be opened directly with <code class="code">C-c G</code>, or from the
+transient menu with <code class="code">P</code>.  The user-defined Roles menu is the transient&rsquo;s
+<code class="code">O</code> entry (<code class="code">C-c O O</code> globally, <code class="code">? O</code> in chat); <code class="code">C-c R</code> is an
+optional direct global shortcut.
+</p>
+<p>The previous, larger chat keymap remains available by setting
+<code class="code">ollama-buddy-legacy-keybindings</code> to a non-nil value.
+</p>
 </div>
 </div>
 <div class="section-level-extent" id="Viewing-Web-Search-Results">
@@ -2700,7 +2814,7 @@ Full content from this URL...
 </p>
 <ul class="itemize mark-bullet">
 <li>Status line shows <code class="code">♁N</code> when N web searches are attached
-</li><li><code class="code">C-c 0</code> clears all attachments including web searches
+</li><li><code class="code">C-c C 0</code> clears all attachments including web searches
 </li><li>Web search context is automatically included in prompts to all LLM providers
 </li></ul>
 
@@ -2806,9 +2920,9 @@ Full content from this URL...
 </p><div class="example">
 <pre class="example-preformatted">M-x ollama-buddy-params-display
 </pre></div>
-<p>or press <code class="code">D</code> in the parameter transient menu (<kbd class="kbd">C-c p</kbd>).
+<p>or press <code class="code">D</code> in the parameter transient menu (<kbd class="kbd">C-c G</kbd>).
 </p>
-<p>You can also press <kbd class="kbd">C-c t</kbd> in the chat buffer to open the display
+<p>You can also press <kbd class="kbd">C-c G l</kbd> in the chat buffer to open the display
 directly.
 </p>
 <p>The display shows each parameter as a foldable org heading.  Modified
@@ -2824,7 +2938,7 @@ changes, or <kbd class="kbd">0</kbd> to reset all parameters to defaults.
 <p>To edit parameters:
 </p>
 <ol class="enumerate">
-<li> Press <code class="code">C-c p</code> to open the parameter menu
+<li> Press <code class="code">C-c G</code> to open the parameter menu
 </li><li> Select the parameter you want to modify
 </li><li> Enter the new value
 </li></ol>
@@ -2851,7 +2965,7 @@ changes, or <kbd class="kbd">0</kbd> to reset all parameters to defaults.
 </p></dd>
 </dl>
 
-<p>To apply a profile, press <code class="code">C-c p</code> to open the parameter menu and
+<p>To apply a profile, press <code class="code">C-c G</code> to open the parameter menu and
 select one of the profile keys (<kbd class="kbd">d</kbd> Default, <kbd class="kbd">a</kbd> Creative,
 <kbd class="kbd">e</kbd> Precise).
 </p>
@@ -2875,7 +2989,7 @@ select one of the profile keys (<kbd class="kbd">d</kbd> Default, <kbd class="kb
 </p><div class="example">
 <pre class="example-preformatted">M-x ollama-buddy-params-reset
 </pre></div>
-<p>or press <code class="code">0</code> in the parameter transient menu (<kbd class="kbd">C-c p</kbd>).
+<p>or press <code class="code">0</code> in the parameter transient menu (<kbd class="kbd">C-c G</kbd>).
 </p>
 </div>
 <div class="section-level-extent" id="Displaying-Parameters-in-Header">
@@ -2885,7 +2999,7 @@ select one of the profile keys (<kbd class="kbd">d</kbd> Default, <kbd class="kb
 </p><div class="example">
 <pre class="example-preformatted">M-x ollama-buddy-toggle-params-in-header
 </pre></div>
-<p>or press <code class="code">F</code> in the parameter transient menu (<kbd class="kbd">C-c p</kbd>).
+<p>or press <code class="code">F</code> in the parameter transient menu (<kbd class="kbd">C-c G</kbd>).
 </p>
 <hr>
 </div>
@@ -2898,9 +3012,10 @@ select one of the profile keys (<kbd class="kbd">d</kbd> Default, <kbd class="kb
 <ul class="mini-toc">
 <li><a href="#Understanding-Sessions">Understanding Sessions</a></li>
 <li><a href="#Creating-a-New-Session">Creating a New Session</a></li>
+<li><a href="#Switching-Sessions">Switching Sessions</a></li>
 <li><a href="#Saving-a-Session">Saving a Session</a></li>
 <li><a href="#Loading-a-Session">Loading a Session</a></li>
-<li><a href="#Exiting-a-Session">Exiting a Session</a></li>
+<li><a href="#Closing-the-Chat-Buffer">Closing the Chat Buffer</a></li>
 <li><a href="#Managing-Sessions">Managing Sessions</a></li>
 <li><a href="#Session-Naming">Session Naming</a></li>
 <li><a href="#Renaming-a-Session">Renaming a Session</a></li>
@@ -2914,7 +3029,9 @@ select one of the profile keys (<kbd class="kbd">d</kbd> Default, <kbd class="kb
 
 <p>Sessions in Ollama Buddy allow you to:
 </p><ul class="itemize mark-bullet">
-<li>Save the entire conversation history
+<li>Run several chat sessions concurrently in separate buffers
+</li><li>Keep a different model, history, attachments, and request per session
+</li><li>Save the entire conversation history
 </li><li>Save the current model selection
 </li><li>Save RAG attachments (embedding vectors are stripped for compactness)
 </li><li>Restore previous conversations later
@@ -2929,65 +3046,81 @@ select one of the profile keys (<kbd class="kbd">d</kbd> Default, <kbd class="kb
 </p><div class="example">
 <pre class="example-preformatted">M-x ollama-buddy-sessions-new
 </pre></div>
-<p>or press <code class="code">C-c N</code> in the chat buffer.
+<p>or press <code class="code">C-c S n</code> (or <code class="code">C-c N</code>) in the chat buffer.
 </p>
-<p>This clears the conversation history, file and web search attachments, RAG
-context, and resets tool calling and auto-execute to disabled.
+<p>This opens a new chat buffer and leaves the current session running.  The new
+session inherits the current model, tone, and tool settings but starts with
+empty history, attachments, and RAG/web-search context.
+</p>
+</div>
+<div class="section-level-extent" id="Switching-Sessions">
+<h3 class="section"><span>12.3 Switching Sessions<a class="copiable-link" href="#Switching-Sessions"> &para;</a></span></h3>
+
+<p>Opening chat is the single entry point.  The transient&rsquo;s <code class="code">o</code> (or
+<code class="code">M-x ollama-buddy--open-chat</code>) creates the first session, opens the
+sole session directly, and reads which session to open when several are
+live; the current or most recent session is the default.
+</p>
+<p>Requests in other sessions keep streaming in the background while you
+work in the selected session.
+</p>
+<p>Role-menu queries &mdash; region commands and free-form prompts &mdash; run in a
+disposable scratch session (<code class="code">*Ollama Buddy Scratch*</code>) so they never
+disturb a longer conversation.  Kill the buffer freely; the next query
+recreates it.
 </p>
 </div>
 <div class="section-level-extent" id="Saving-a-Session">
-<h3 class="section"><span>12.3 Saving a Session<a class="copiable-link" href="#Saving-a-Session"> &para;</a></span></h3>
+<h3 class="section"><span>12.4 Saving a Session<a class="copiable-link" href="#Saving-a-Session"> &para;</a></span></h3>
 
 <p>To save the current session:
 </p><div class="example">
 <pre class="example-preformatted">M-x ollama-buddy-sessions-save
 </pre></div>
-<p>or press <code class="code">C-c S</code> in the chat buffer.
+<p>or press <code class="code">C-c S s</code> in the chat buffer.
 </p>
 <p>You&rsquo;ll be prompted to enter a name for the session.
 </p>
 </div>
 <div class="section-level-extent" id="Loading-a-Session">
-<h3 class="section"><span>12.4 Loading a Session<a class="copiable-link" href="#Loading-a-Session"> &para;</a></span></h3>
+<h3 class="section"><span>12.5 Loading a Session<a class="copiable-link" href="#Loading-a-Session"> &para;</a></span></h3>
 
 <p>To load a previously saved session:
 </p><div class="example">
 <pre class="example-preformatted">M-x ollama-buddy-sessions-load
 </pre></div>
-<p>or press <code class="code">C-c f</code> in the chat buffer.
+<p>or press <code class="code">C-c S l</code> in the chat buffer.
 </p>
 <p>You&rsquo;ll be presented with a list of saved sessions to choose from.  When the
 session is loaded, any <code class="code">*** Think</code> headings are automatically folded and
 any saved RAG attachments are restored.
 </p>
 </div>
-<div class="section-level-extent" id="Exiting-a-Session">
-<h3 class="section"><span>12.5 Exiting a Session<a class="copiable-link" href="#Exiting-a-Session"> &para;</a></span></h3>
+<div class="section-level-extent" id="Closing-the-Chat-Buffer">
+<h3 class="section"><span>12.6 Closing the Chat Buffer<a class="copiable-link" href="#Closing-the-Chat-Buffer"> &para;</a></span></h3>
 
-<p>To close the chat buffer and clear the session:
-</p><div class="example">
-<pre class="example-preformatted">M-x ollama-buddy-exit
-</pre></div>
-<p>or press <code class="code">C-c K</code> in the chat buffer, or use <code class="code">/exit</code> or <code class="code">/bye</code>
-in the prompt area.  You will be prompted for confirmation before closing.
-Exiting clears conversation history, attachments, RAG context, and resets
-tool calling to disabled.
+<p>To close the current chat session, use <code class="code">/bye</code> or simply kill its buffer
+with <code class="code">C-x k</code> (or <code class="code">M-x kill-buffer</code>).  Closing a session ends its
+in-flight request and removes it from the live session list, so save it first
+if you want to keep the conversation.  Use <code class="code">/new</code> or
+<code class="code">M-x ollama-buddy-sessions-new</code> to open an additional session without
+closing the current one.
 </p>
 </div>
 <div class="section-level-extent" id="Managing-Sessions">
-<h3 class="section"><span>12.6 Managing Sessions<a class="copiable-link" href="#Managing-Sessions"> &para;</a></span></h3>
+<h3 class="section"><span>12.7 Managing Sessions<a class="copiable-link" href="#Managing-Sessions"> &para;</a></span></h3>
 
 <p>To open the sessions directory in Dired for direct file management:
 </p><div class="example">
 <pre class="example-preformatted">M-x ollama-buddy-sessions-directory
 </pre></div>
-<p>or press <code class="code">C-c Z</code> in the chat buffer.
+<p>or press <code class="code">C-c S d</code> in the chat buffer.
 </p>
 <p>From Dired, you can browse, rename, delete, or otherwise manage your session files using standard Emacs file operations.
 </p>
 </div>
 <div class="section-level-extent" id="Session-Naming">
-<h3 class="section"><span>12.7 Session Naming<a class="copiable-link" href="#Session-Naming"> &para;</a></span></h3>
+<h3 class="section"><span>12.8 Session Naming<a class="copiable-link" href="#Session-Naming"> &para;</a></span></h3>
 
 <p>When saving a session, Ollama Buddy generates a default name from the first
 user message.  The name is created by filtering out common English stop words
@@ -3001,7 +3134,7 @@ exploration&rdquo; would generate the session name
 </p>
 </div>
 <div class="section-level-extent" id="Renaming-a-Session">
-<h3 class="section"><span>12.8 Renaming a Session<a class="copiable-link" href="#Renaming-a-Session"> &para;</a></span></h3>
+<h3 class="section"><span>12.9 Renaming a Session<a class="copiable-link" href="#Renaming-a-Session"> &para;</a></span></h3>
 
 <p>Use <code class="code">/rename</code> in the prompt area to set a display name for the current
 session.  If no name has been set, an auto-generated one from the first prompt
@@ -3013,7 +3146,7 @@ produces distinct files without duplicate timestamps.
 </p>
 </div>
 <div class="section-level-extent" id="Session-Directory-Persistence">
-<h3 class="section"><span>12.9 Session Directory Persistence<a class="copiable-link" href="#Session-Directory-Persistence"> &para;</a></span></h3>
+<h3 class="section"><span>12.10 Session Directory Persistence<a class="copiable-link" href="#Session-Directory-Persistence"> &para;</a></span></h3>
 
 <p>Sessions save the chat buffer&rsquo;s <code class="code">default-directory</code>.  When a session is
 loaded, the directory is restored (provided it still exists on disk).  This
@@ -3023,17 +3156,17 @@ auto-loading, and file-relative commands all work correctly.
 </p>
 </div>
 <div class="section-level-extent" id="Autosave-Transcript">
-<h3 class="section"><span>12.10 Autosave Transcript<a class="copiable-link" href="#Autosave-Transcript"> &para;</a></span></h3>
+<h3 class="section"><span>12.11 Autosave Transcript<a class="copiable-link" href="#Autosave-Transcript"> &para;</a></span></h3>
 
 <p>Ollama Buddy automatically saves the chat buffer to a recovery file after each completed response. The file is saved as <samp class="file">~autosave.org</samp> in the sessions directory (<code class="code">ollama-buddy-sessions-directory</code>).
 </p>
 <p>This provides crash protection &mdash; if Emacs exits unexpectedly, you can recover the conversation from the autosave file.
 </p>
-<p>The autosave file is automatically deleted when you perform a proper session save with <code class="code">C-c S</code>.
+<p>The autosave file is automatically deleted when you perform a proper session save with <code class="code">C-c S s</code>.
 </p>
 </div>
 <div class="section-level-extent" id="Conversation-History">
-<h3 class="section"><span>12.11 Conversation History<a class="copiable-link" href="#Conversation-History"> &para;</a></span></h3>
+<h3 class="section"><span>12.12 Conversation History<a class="copiable-link" href="#Conversation-History"> &para;</a></span></h3>
 
 <p>Sessions save the conversation history for each model separately.
 </p>
@@ -3041,35 +3174,35 @@ auto-loading, and file-relative commands all work correctly.
 </p><div class="example">
 <pre class="example-preformatted">M-x ollama-buddy-history-edit
 </pre></div>
-<p>or press <code class="code">C-c H</code> in the chat buffer.
+<p>or press <code class="code">C-c H e</code> in the chat buffer.
 </p>
 <p>To clear the history:
 </p><div class="example">
 <pre class="example-preformatted">M-x ollama-buddy-clear-history
 </pre></div>
-<p>or press <code class="code">C-c X</code> in the chat buffer.
+<p>or press <code class="code">C-c H x</code> in the chat buffer.
 </p>
 <p>To toggle whether history is used in requests:
 </p><div class="example">
 <pre class="example-preformatted">M-x ollama-buddy-toggle-history
 </pre></div>
-<p>or press <code class="code">C-c J</code> in the chat buffer.
+<p>or press <code class="code">C-c H t</code> in the chat buffer.
 </p>
 </div>
 <div class="section-level-extent" id="Rewinding-a-Conversation">
-<h3 class="section"><span>12.12 Rewinding a Conversation<a class="copiable-link" href="#Rewinding-a-Conversation"> &para;</a></span></h3>
+<h3 class="section"><span>12.13 Rewinding a Conversation<a class="copiable-link" href="#Rewinding-a-Conversation"> &para;</a></span></h3>
 
 <p>You can rewind a conversation to a previous prompt in several ways:
 </p>
 <ul class="itemize mark-bullet">
-<li><code class="code">C-u C-u C-c C-c</code> &mdash; when point is on a prompt heading, rewinds
+<li><code class="code">M-x ollama-buddy-rewind</code> &mdash; when point is on a prompt heading, rewinds
 directly to that prompt.  Otherwise falls back to <code class="code">completing-read</code>.
 </li><li><code class="code">/rewind</code> &mdash; slash command that always presents <code class="code">completing-read</code>.
-</li><li><code class="code">C-c O</code> &rArr; <code class="code">u</code> &mdash; transient menu &ldquo;Rewind&rdquo;, always presents
+</li><li><code class="code">b</code> in the top-level Chat &amp; Sessions menu (<code class="code">S b</code>) &mdash; always presents
 <code class="code">completing-read</code>.
 </li></ul>
 
-<p>When using <code class="code">C-u C-u C-c C-c</code> on a heading, you can navigate there with:
+<p>When using <code class="code">M-x ollama-buddy-rewind</code> on a heading, you can navigate there with:
 </p>
 <ul class="itemize mark-bullet">
 <li>Fold the buffer to show only prompt headings (<code class="code">S-TAB</code> to cycle global visibility).
@@ -3091,7 +3224,7 @@ in a fresh prompt area so you can edit and resend it.
 
 <ul class="mini-toc">
 <li><a href="#Overview-2">Overview</a></li>
-<li><a href="#Accessing-the-System-Prompts-Menu">Accessing the System Prompts Menu</a></li>
+<li><a href="#Accessing-the-Prompt-Library">Accessing the Prompt Library</a></li>
 <li><a href="#Saving-System-Prompts">Saving System Prompts</a></li>
 <li><a href="#Loading-Saved-Prompts">Loading Saved Prompts</a></li>
 <li><a href="#Managing-Your-Prompt-Library">Managing Your Prompt Library</a></li>
@@ -3119,51 +3252,47 @@ in a fresh prompt area so you can edit and resend it.
 <p>System prompts play a crucial role in guiding AI behavior and response quality. A well-crafted system prompt can dramatically improve the relevance, accuracy, and style of AI responses.
 </p>
 </div>
-<div class="section-level-extent" id="Accessing-the-System-Prompts-Menu">
-<h3 class="section"><span>13.2 Accessing the System Prompts Menu<a class="copiable-link" href="#Accessing-the-System-Prompts-Menu"> &para;</a></span></h3>
+<div class="section-level-extent" id="Accessing-the-Prompt-Library">
+<h3 class="section"><span>13.2 Accessing the Prompt Library<a class="copiable-link" href="#Accessing-the-Prompt-Library"> &para;</a></span></h3>
 
-<p>To access the system prompts menu:
+<p>The prompt library actions live directly in the Prompts &amp; History menu:
 </p><div class="example">
-<pre class="example-preformatted">M-x ollama-buddy-transient-user-prompts-menu
+<pre class="example-preformatted">M-x ollama-buddy-transient-prompts-menu
 </pre></div>
-<p>or press <code class="code">C-c s</code> in the chat buffer.
+<p>or press <code class="code">C-c P</code> in the chat buffer.
 </p>
-<p>This opens a transient menu with the following options:
+<p>The prompt library entries are:
 </p>
 <dl class="table">
-<dt>Save current (S)</dt>
+<dt>Save current (a)</dt>
 <dd><p>Save your active system prompt for future reuse
 </p>
 </dd>
-<dt>Load prompt (L)</dt>
-<dd><p>Select a previously saved prompt to apply
-</p>
-</dd>
-<dt>Create new (N)</dt>
+<dt>Create new (n)</dt>
 <dd><p>Start fresh with a new prompt
 </p>
 </dd>
-<dt>List all Prompts (l)</dt>
-<dd><p>View your entire prompt collection
-</p>
-</dd>
-<dt>Edit prompt (e)</dt>
+<dt>Edit prompt (E)</dt>
 <dd><p>Modify an existing prompt
-</p>
-</dd>
-<dt>Set with current prompt (s)</dt>
-<dd><p>Set the current text as a system prompt
 </p>
 </dd>
 <dt>Delete prompt (d)</dt>
 <dd><p>Remove prompts you no longer need
 </p>
 </dd>
-<dt>Reset prompt (r)</dt>
-<dd><p>Clear the system prompt setting
+<dt>Set from current prompt (S)</dt>
+<dd><p>Set the current text as a system prompt
 </p></dd>
 </dl>
 
+<p>The same menu also contains system-prompt set/reset (<code class="code">S</code> / <code class="code">R</code> / <code class="code">&lt;</code>)
+and history controls (<code class="code">t</code> / <code class="code">x</code> / <code class="code">e</code> / <code class="code">m</code>).  Show current system
+prompt is at the top level on <code class="code">s</code>, and Set tone is at the top level on <code class="code">~</code>.
+</p>
+<p>From the top-level transient, <code class="code">j</code> loads a saved prompt as the system
+prompt and <code class="code">l</code> lists the whole collection.  The same commands are available
+as <code class="code">M-x ollama-buddy-user-prompts-load</code> and <code class="code">M-x ollama-buddy-user-prompts-list</code>.
+</p>
 </div>
 <div class="section-level-extent" id="Saving-System-Prompts">
 <h3 class="section"><span>13.3 Saving System Prompts<a class="copiable-link" href="#Saving-System-Prompts"> &para;</a></span></h3>
@@ -3171,9 +3300,8 @@ in a fresh prompt area so you can edit and resend it.
 <p>To save a system prompt:
 </p>
 <ol class="enumerate">
-<li> Set a system prompt by typing it and pressing <code class="code">C-c s s</code>
-</li><li> Open the system prompts menu with <code class="code">C-c s</code>
-</li><li> Press <code class="code">S</code> to save the current system prompt
+<li> Type the prompt and press <code class="code">C-c P S</code> to set it as the current system prompt
+</li><li> Press <code class="code">C-c P a</code> to save the current system prompt
 </li><li> Enter a category (from predefined options or create your own)
 </li><li> Enter a descriptive title for your prompt
 </li><li> The prompt will be saved to your prompts directory
@@ -3186,8 +3314,7 @@ in a fresh prompt area so you can edit and resend it.
 <p>To load a previously saved prompt:
 </p>
 <ol class="enumerate">
-<li> Press <code class="code">C-c s</code> to open the system prompts menu
-</li><li> Press <code class="code">j</code> to set as system prompt
+<li> Press <code class="code">j</code> in the top-level transient (or run <code class="code">M-x ollama-buddy-user-prompts-load</code>)
 </li><li> Select a prompt from the completion interface
 </li><li> The prompt will be loaded and set as your current system prompt
 </li></ol>
@@ -3208,7 +3335,7 @@ in a fresh prompt area so you can edit and resend it.
 </p><div class="example">
 <pre class="example-preformatted">M-x ollama-buddy-user-prompts-list
 </pre></div>
-<p>or press <code class="code">C-c s l</code>.
+<p>or press <code class="code">l</code> in the top-level transient.
 </p>
 </div>
 </div>
@@ -3266,7 +3393,7 @@ in a fresh prompt area so you can edit and resend it.
 </p><div class="example">
 <pre class="example-preformatted">M-x ollama-buddy-user-prompts-edit
 </pre></div>
-<p>or press <code class="code">C-c s e</code>.
+<p>or press <code class="code">C-c P E</code>.
 </p>
 <p>This opens the prompt file in an Org mode buffer where you can make changes and save.
 </p>
@@ -3278,7 +3405,7 @@ in a fresh prompt area so you can edit and resend it.
 </p><div class="example">
 <pre class="example-preformatted">M-x ollama-buddy-user-prompts-create-new
 </pre></div>
-<p>or press <code class="code">C-c s N</code>.
+<p>or press <code class="code">C-c P n</code>.
 </p>
 <p>This opens a template with Org headers where you can enter your prompt content.
 </p>
@@ -3290,7 +3417,7 @@ in a fresh prompt area so you can edit and resend it.
 </p><div class="example">
 <pre class="example-preformatted">M-x ollama-buddy-user-prompts-delete
 </pre></div>
-<p>or press <code class="code">C-c s d</code>.
+<p>or press <code class="code">C-c P d</code>.
 </p>
 <p>You&rsquo;ll be asked to confirm before the prompt is deleted.
 </p>
@@ -3450,7 +3577,7 @@ Balance constructive criticism with acknowledgment of well-written code.
 <h4 class="subsection"><span>13.11.1 Python Code Assistance<a class="copiable-link" href="#Python-Code-Assistance"> &para;</a></span></h4>
 
 <ol class="enumerate">
-<li> Load your &quot;Python Expert&quot; system prompt with <code class="code">C-c s L</code>
+<li> Load your &quot;Python Expert&quot; system prompt with <code class="code">j</code> in the top-level transient (or <code class="code">M-x ollama-buddy-user-prompts-load</code>)
 </li><li> Ask coding questions or paste code for analysis
 </li><li> The AI responds with Python-specific expertise
 </li><li> Save the conversation as a session for future reference
@@ -3461,7 +3588,7 @@ Balance constructive criticism with acknowledgment of well-written code.
 <h4 class="subsection"><span>13.11.2 Technical Writing Help<a class="copiable-link" href="#Technical-Writing-Help"> &para;</a></span></h4>
 
 <ol class="enumerate">
-<li> Create a new system prompt for technical writing (<code class="code">C-c s N</code>)
+<li> Create a new system prompt for technical writing (<code class="code">C-c P n</code>)
 </li><li> Define the AI&rsquo;s role as a technical writing assistant
 </li><li> Save the prompt in the &quot;writing&quot; category
 </li><li> Load this prompt whenever you need help with documentation
@@ -3515,6 +3642,7 @@ Balance constructive criticism with acknowledgment of well-written code.
 </li><li>Commands can use specific models
 </li><li>Commands can have specialized system prompts
 </li><li>Commands can have specialized parameters
+</li><li>Commands that operate on text use the active region, or the symbol at point when no region is active
 </li></ul>
 
 <p>This allows you to create specialized assistants for different workflows.
@@ -3551,7 +3679,7 @@ Balance constructive criticism with acknowledgment of well-written code.
 <pre class="example-preformatted">ollama-buddy--preset__ROLE-NAME.el → Defines ollama-buddy-command-definitions → Controls menu content
 </pre></div>
 
-<p>When creating roles using the interactive role creator (<code class="code">C-c E</code>), this naming convention is automatically handled for you. When creating roles manually, you must follow this pattern for Ollama Buddy to recognize your role files correctly.
+<p>When creating roles using the interactive role creator (<code class="code">M-x ollama-buddy-role-creator-create-new-role</code>), this naming convention is automatically handled for you. When creating roles manually, you must follow this pattern for Ollama Buddy to recognize your role files correctly.
 </p>
 </div>
 <div class="section-level-extent" id="Built_002din-Commands">
@@ -3601,7 +3729,7 @@ Balance constructive criticism with acknowledgment of well-written code.
 <p>The most user-friendly approach:
 </p>
 <ol class="enumerate">
-<li> Press <code class="code">C-c E</code> or run <code class="code">M-x ollama-buddy-role-creator-create-new-role</code>
+<li> Run <code class="code">M-x ollama-buddy-role-creator-create-new-role</code>
 </li><li> Enter a name for your role (e.g., &quot;programmer&quot;)
 </li><li> Enter the number of menu columns (default: 2)
 </li><li> For each command you want to add:
@@ -3675,13 +3803,6 @@ Balance constructive criticism with acknowledgment of well-written code.
      :system &quot;You are a version control expert who creates clear commit messages.&quot;
      :action (lambda () (ollama-buddy--send-with-command 'git-commit))
      :destination chat)
-
-    ;; System commands
-    (custom-prompt
-     :key ?e
-     :description &quot;Custom prompt&quot;
-     :group &quot;System&quot;
-     :action ollama-buddy--menu-custom-prompt)
     ))
 </pre></div>
 
@@ -3715,25 +3836,29 @@ Balance constructive criticism with acknowledgment of well-written code.
 <div class="section-level-extent" id="Per_002dCommand-Response-Destination">
 <h3 class="section"><span>14.6 Per-Command Response Destination<a class="copiable-link" href="#Per_002dCommand-Response-Destination"> &para;</a></span></h3>
 
-<p>The optional <code class="code">:destination</code> property on a command definition overrides the global
-<code class="code">ollama-buddy-in-buffer-replace</code> toggle for that specific command:
+<p>The optional <code class="code">:destination</code> property on a command definition selects where
+the response goes when the global destination override is nil:
 </p>
 <dl class="table">
 <dt><code class="code">in-buffer</code></dt>
-<dd><p>Always stream the response back into the source buffer, replacing the selected region
-(requires <code class="code">ollama-buddy-rewrite</code> to be loaded).  The global toggle is ignored.
+<dd><p>Stream the response back into the source buffer, replacing the selected region
+(requires <code class="code">ollama-buddy-rewrite</code> to be loaded).
 </p>
 </dd>
 <dt><code class="code">chat</code></dt>
-<dd><p>Always open the chat buffer, regardless of the global toggle.
+<dd><p>Open the chat buffer.
 </p>
 </dd>
 <dt><code class="code">nil (or absent)</code></dt>
-<dd><p>Honour <code class="code">ollama-buddy-in-buffer-replace</code> as before &mdash; this is the default and
-preserves full backwards compatibility.
+<dd><p>Use the chat buffer; this is the default.
 </p></dd>
 </dl>
 
+<p>The global override <code class="code">ollama-buddy-in-buffer-replace</code> is tri-state: nil honours
+the annotations above, <code class="code">chat</code> forces every region command to the chat buffer,
+and <code class="code">in-buffer</code> forces every region command in-buffer.  The role menu&rsquo;s
+<kbd class="kbd">W</kbd> entry cycles these states and keeps the menu open with a live label.
+</p>
 <p>Use <code class="code">:destination in-buffer</code> for commands that <em class="emph">transform</em> selected text
 (refactoring, proofreading, translation, style rewrites) and <code class="code">:destination chat</code>
 for commands that <em class="emph">analyse or generate new content</em> about the selection (code
@@ -3777,7 +3902,7 @@ explanations, commit messages, dictionary lookups).
 </p><div class="example">
 <pre class="example-preformatted">M-x ollama-buddy-roles-switch-role
 </pre></div>
-<p>or use the transient menu (<kbd class="kbd">C-c O</kbd> &rArr; <kbd class="kbd">R</kbd>).
+<p>or use the transient menu&rsquo;s Chat group (<kbd class="kbd">C-c O R</kbd> globally, or <kbd class="kbd">? R</kbd> in the chat buffer).
 </p>
 <p>You&rsquo;ll be presented with a list of available roles to choose from.
 </p>
@@ -3802,7 +3927,7 @@ explanations, commit messages, dictionary lookups).
 </p><div class="example">
 <pre class="example-preformatted">M-x ollama-buddy-roles-open-directory
 </pre></div>
-<p>or press <code class="code">C-c D</code> in the chat buffer.
+<p>or press <code class="code">? O D</code> in the chat buffer.
 </p>
 </div>
 <div class="section-level-extent" id="Advanced-Role-Customization">
@@ -3985,7 +4110,7 @@ explanations, commit messages, dictionary lookups).
 <li> Group related commands: Create roles around specific workflows or tasks
 </li><li> Match models to tasks: Use lightweight models for simple tasks and more powerful models for complex ones
 </li><li> Customize system prompts: Craft specific system prompts to guide the model for each command
-</li><li> Use the roles directory: Press <code class="code">C-c D</code> to quickly access and manage your role files
+</li><li> Use the roles directory: Press <code class="code">? O D</code> in the chat buffer to quickly access and manage your role files
 </li><li> Create specialized roles: Consider roles for programming, writing, translation, or domain-specific knowledge
 </li></ol>
 
@@ -4185,7 +4310,7 @@ machine ollama-buddy-openrouter login apikey password YOUR_OPENROUTER_API_KEY
 </p><div class="example">
 <pre class="example-preformatted">M-x ollama-buddy--swap-model
 </pre></div>
-<p>or press <code class="code">C-c m</code>.
+<p>or press <code class="code">C-c M m</code>.
 </p>
 <p>Models will appear like: <code class="code">a:gpt-4</code>, <code class="code">c:claude-3-opus</code>, <code class="code">g:gemini-pro</code>, etc.
 </p>
@@ -4418,13 +4543,12 @@ session-cached; use <code class="code">M-x ollama-buddy-cloud-sync-models</code>
 
 <p>To select a cloud model:
 </p><ul class="itemize mark-bullet">
-<li>Use <code class="code">C-c m</code> and search for the cloud model name (marked with <code class="code">☁</code>)
-</li><li>Select from the <code class="code">☁ Cloud Models</code> section in Model Management (<code class="code">C-c M</code>)
+<li>Use <code class="code">C-c M m</code> and search for the cloud model name (marked with <code class="code">☁</code>)
+</li><li>Select from the <code class="code">*** u: Cloud</code> section in Model Management (<code class="code">C-c M g</code>)
 </li></ul>
 
 <p>Cloud models are displayed with a <code class="code">u:</code> prefix (e.g. <code class="code">u:deepseek-v3.1:671b-cloud</code>)
-to distinguish them from local models.  The Model Management page also shows the
-current cloud authentication status next to the section heading.
+to distinguish them from local models.
 </p>
 </div>
 <div class="section-level-extent" id="Cloud-Authentication">
@@ -4469,7 +4593,7 @@ and the request is not sent.
 <div class="section-level-extent" id="Cloud-Usage-Stats">
 <h3 class="section"><span>16.7 Cloud Usage Stats<a class="copiable-link" href="#Cloud-Usage-Stats"> &para;</a></span></h3>
 
-<p>The Model Management page (<code class="code">C-c M</code>) displays your Ollama cloud usage
+<p>The Model Management page (<code class="code">C-c M g</code>) displays your Ollama cloud usage
 (session and weekly percentages) as pie charts in the Cloud Models section
 (falling back to text bars in terminal Emacs).  The header line also shows
 compact pie chart indicators (e.g. session and weekly) when a cloud model
@@ -4517,6 +4641,12 @@ have changed.  Re-copy the fresh value from your browser and update
 <p><code class="code">ollama-buddy-opencode.el</code> provides integration with the OpenCode Go
 flat-rate subscription.
 </p>
+<p>Requests carry a stable <code class="code">x-opencode-session</code> identifier (required by
+the Go API for routing and prompt caching) and an identifying
+<code class="code">User-Agent</code>.  The ID is generated once per Emacs session; set
+<code class="code">ollama-buddy-opencode-session-id</code> to use a fixed value, or run
+<kbd class="kbd">M-x ollama-buddy-opencode-new-session</kbd> to rotate it.
+</p>
 <ul class="mini-toc">
 <li><a href="#OpenCode-Go-Usage-Stats">OpenCode Go Usage Stats</a></li>
 </ul>
@@ -4524,7 +4654,7 @@ flat-rate subscription.
 <h4 class="subsection"><span>16.8.1 OpenCode Go Usage Stats<a class="copiable-link" href="#OpenCode-Go-Usage-Stats"> &para;</a></span></h4>
 
 <p>If <code class="code">ollama-buddy-opencode</code> is loaded, the Model Management page
-(<code class="code">C-c M</code>) can also display your Go subscription usage.  To enable
+(<code class="code">C-c M g</code>) can also display your Go subscription usage.  To enable
 this, you must set your unique workspace URL and your session cookie:
 </p>
 <ol class="enumerate">
@@ -4546,7 +4676,7 @@ value from your browser.
 
 <dl class="table">
 <dt><code class="code">ollama-buddy-cloud-models-url</code></dt>
-<dd><p>URL for fetching available Ollama cloud models (default: &quot;https://ollama.com/api/tags&quot;).
+<dd><p>URL for fetching available Ollama cloud models (default: <code class="code">&quot;https://ollama.com/api/tags&quot;</code>).
 </p>
 </dd>
 <dt><code class="code">ollama-buddy-ollama-executable</code></dt>
@@ -4614,7 +4744,7 @@ a model, then a frontend (if more than one is configured).
 </p>
 </dd>
 <dt>Model Management</dt>
-<dd><p>Each model in the <code class="code">C-c M</code> Model Management buffer has a <code class="code">Launch</code>
+<dd><p>Each model in the <code class="code">C-c M g</code> Model Management buffer has a <code class="code">Launch</code>
 button (when frontends are detected on PATH).
 </p>
 </dd>
@@ -4623,8 +4753,8 @@ button (when frontends are detected on PATH).
 </p>
 </dd>
 <dt>Standalone (from anywhere)</dt>
-<dd><p><code class="code">M-x ollama-buddy-launch-external</code> or press <kbd class="kbd">v</kbd> in the main
-transient menu (<kbd class="kbd">C-c O</kbd>).  This does not require the Ollama Buddy
+<dd><p><code class="code">M-x ollama-buddy-launch-external</code> or press <kbd class="kbd">l</kbd> in the transient menu
+(<kbd class="kbd">C-c O</kbd>).  This does not require the Ollama Buddy
 chat buffer &mdash; it launches an agent directly from the current directory.
 In Dired, the terminal opens in the displayed directory.  The model
 prompt shows the target directory for confirmation.
@@ -4895,7 +5025,7 @@ post-response hook, and clears the queue.
 </p>
 </dd>
 <dt><code class="code">M-x ollama-buddy-annotate-apply-last-response</code></dt>
-<dd><p>Or <kbd class="kbd">C-c A</kbd> in the chat buffer, or <code class="code">/annotate</code>.  Applies
+<dd><p>Or <kbd class="kbd">C-c C n</kbd> in the chat buffer, or <code class="code">/annotate</code>.  Applies
 the JSON from the last response in the chat buffer to the
 annotation database for a file you pick.  Used both manually and
 internally by the batch loop.
@@ -4932,11 +5062,11 @@ array whose items have <code class="code">sl</code>, <code class="code">el</code
 Structured output guarantees the model returns exactly this shape,
 which makes unattended batching reliable.
 </p>
-<p>You can inspect the active schema at any time with
-<kbd class="kbd">C-c C-s</kbd> (<code class="code">ollama-buddy-show-system-prompt-info</code>) &ndash;
-the system-prompt buffer now shows the loaded <code class="code">#+FORMAT:</code>
-schema alongside the prompt content when structured output is
-armed.
+<p>You can inspect the active schema at any time with <code class="code">s</code> in the
+top-level transient, <code class="code">C-c O s</code> globally, or
+<code class="code">M-x ollama-buddy-show-system-prompt-info</code> &mdash; the system-prompt
+buffer now shows the loaded <code class="code">#+FORMAT:</code> schema alongside the prompt
+content when structured output is armed.
 </p>
 </div>
 <div class="section-level-extent" id="Database-shape">
@@ -5026,7 +5156,7 @@ for structured information.&quot;)
 </p><div class="example">
 <pre class="example-preformatted">M-x ollama-buddy-toggle-global-system-prompt
 </pre></div>
-<p>or press <code class="code">C-c &lt;</code> in the chat buffer. Also available from the transient menu under &quot;Display Toggle&quot;.
+<p>or press <code class="code">C-c P &lt;</code> in the chat buffer. Also available from the Prompts &amp; History menu.
 </p>
 </div>
 <div class="section-level-extent" id="How-It-Works-1">
@@ -5071,7 +5201,7 @@ for structured information.&quot;)
 </p><div class="example">
 <pre class="example-preformatted">M-x ollama-buddy-set-tone
 </pre></div>
-<p>or press <code class="code">C-c ~</code> in the chat buffer. Also available from the transient menu under &ldquo;Display Toggle&rdquo; with the <code class="code">~</code> key.
+<p>or press <code class="code">?</code> then <code class="code">~</code> in the chat buffer (or <code class="code">C-c O ~</code> globally).
 </p>
 </div>
 <div class="section-level-extent" id="Built_002din-Tones">
@@ -5217,7 +5347,7 @@ the project root and the number of indexed files.
 </div>
 <div class="section-level-extent" id="Project-Commands">
 <h3 class="section"><span>22.2 Project Commands<a class="copiable-link" href="#Project-Commands"> &para;</a></span></h3>
-<p>The Project sub-menu (<kbd class="kbd">C-c P</kbd>) provides the following commands:
+<p>The Project sub-menu (<kbd class="kbd">C-c C p</kbd>) provides the following commands:
 </p>
 <dl class="table">
 <dt>Attach File (<kbd class="kbd">p</kbd>)</dt>
@@ -5281,8 +5411,8 @@ the very first prompt, without any manual steps.
 <div class="subsection-level-extent" id="Clean-project-switching">
 <h4 class="subsection"><span>22.4.3 Clean project switching<a class="copiable-link" href="#Clean-project-switching"> &para;</a></span></h4>
 
-<p>Using <code class="code">/exit</code> (or <code class="code">/bye</code>) clears all attachments&mdash;files, web
-searches, and RAG context.  When you then open a chat in a different project,
+<p>Using <code class="code">/new</code> clears all attachments&mdash;files, web searches, and RAG
+context.  When you then open a chat in a different project,
 only that project&rsquo;s summary is loaded, preventing cross-project contamination.
 </p>
 </div>
@@ -5326,48 +5456,70 @@ Default: <samp class="file">.ollama-buddy-project.org</samp>.
 <h3 class="section"><span>23.1 Overview<a class="copiable-link" href="#Overview-10"> &para;</a></span></h3>
 
 <p>In-buffer replace streams LLM output directly into the source buffer rather than the
-chat buffer.  When active, commands that operate on a selected region (Refactor, Proofread,
-Git Commit, Dictionary Lookup, Synonym, Describe Code, or any custom role command) replace
-the selection in-place with the model&rsquo;s response, shown with a green highlight pending
-your decision.
+chat buffer.  Commands annotated <code class="code">:destination in-buffer</code> (or all region commands
+when the global override is <code class="code">in-buffer</code>) replace the selection &mdash; or the symbol at
+point when no region is active &mdash; in-place with the model&rsquo;s response, shown with a green
+highlight pending your decision.
 </p>
-<p>The existing chat buffer workflow is completely unchanged when the toggle is off (the
-default).  All existing commands, prompts, system prompts, and model selection logic are
-unaffected &mdash; only the output destination changes.
+<p>The existing chat buffer workflow is unchanged in the default <code class="code">nil</code> state for
+un-annotated commands.  All existing commands, prompts, system prompts, and model
+selection logic are unaffected &mdash; only the output destination changes.
 </p>
-<p><strong class="strong">Per-command override:</strong> individual commands can pin their destination regardless of
-the global toggle by setting the <code class="code">:destination</code> property in
-<code class="code">ollama-buddy-command-definitions</code>.  A command with <code class="code">:destination in-buffer</code>
-always rewrites in-buffer; one with <code class="code">:destination chat</code> always opens the chat buffer.
-Commands without a <code class="code">:destination</code> property continue to honour the global toggle.
+<p><strong class="strong">Global override:</strong> <code class="code">ollama-buddy-in-buffer-replace</code> is tri-state: <code class="code">nil</code>
+honours command annotations, <code class="code">chat</code> forces every region command to the chat buffer,
+and <code class="code">in-buffer</code> forces every region command in-buffer.
 See <a class="xref" href="#Roles-and-Commands">Per-Command Response Destination</a>, for details.
+</p>
+<p><strong class="strong">Scratch chat:</strong> in-buffer replacements stay entirely in the source buffer
+and never open the scratch chat.  Role-menu commands that use the chat path append
+their turn to the scratch chat buffer (<samp class="file">*Ollama Buddy Scratch*</samp>), which is
+narrowed to the response while it streams in and stays narrowed to the
+current response body.  Widen with
+<kbd class="kbd">C-x n w</kbd> to reveal earlier turns, or set
+<code class="code">ollama-buddy-narrow-scratch-response</code> to <code class="code">nil</code> to disable the narrowing.
+Role-menu requests are stateless by default: each request sends only its own
+prompt, without earlier conversation history, attachments, RAG or web-search
+results, or a one-off session system prompt.  The visible transcript is kept
+for reference.  Set <code class="code">ollama-buddy-scratch-share-context</code> to <code class="code">t</code> to
+reuse context between scratch queries.
+</p>
+<p>In-buffer replace works with local Ollama models and with any registered
+remote provider.  When the selected model (or a command&rsquo;s <code class="code">:model</code>
+property) carries a provider prefix such as <code class="code">n:</code>, the rewrite streams
+directly from that provider&rsquo;s API instead of the local Ollama server, so
+models like <code class="code">n:deepseek-v4.1-flash</code> work with Proofread and the other
+transformation commands.  If the provider returns an HTTP or transport
+error, the original text is restored and the error is reported.
 </p>
 </div>
 <div class="section-level-extent" id="Enabling-In_002dBuffer-Replace">
 <h3 class="section"><span>23.2 Enabling In-Buffer Replace<a class="copiable-link" href="#Enabling-In_002dBuffer-Replace"> &para;</a></span></h3>
 
-<p>Toggle via the transient Actions menu (<kbd class="kbd">C-c O</kbd>, key <kbd class="kbd">W</kbd>) or:
+<p>Cycle the destination override via the Tools menu (<kbd class="kbd">C-c T i</kbd>) or:
 </p>
 <div class="example">
 <pre class="example-preformatted">M-x ollama-buddy-toggle-in-buffer-replace
 </pre></div>
 
-<p>The <code class="code">✎</code> symbol appears in the header line and prompt line while the mode is active.
-The custom role menu footer shows a live &lsquo;<samp class="samp">In-Buffer Replace [ON] / [OFF]</samp>&rsquo; toggle.
+<p>The states cycle <code class="code">nil</code> (honour <code class="code">:destination</code>) &rArr; <code class="code">chat</code> (force
+chat) &rArr; <code class="code">in-buffer</code> (force in-buffer).  The <code class="code">✎</code> symbol appears in the
+header line and prompt line while all region commands are forced in-buffer, and <code class="code">⇢</code>
+while they are forced to chat.  The custom role menu footer shows a live label; pressing
+<kbd class="kbd">W</kbd> cycles the state and keeps the role menu open.
 </p>
 </div>
 <div class="section-level-extent" id="Basic-Workflow">
 <h3 class="section"><span>23.3 Basic Workflow<a class="copiable-link" href="#Basic-Workflow"> &para;</a></span></h3>
 
 <ol class="enumerate">
-<li> Toggle in-buffer replace on (<kbd class="kbd">C-c O</kbd> &rArr; <kbd class="kbd">W</kbd>).
-</li><li> In any source buffer, select a region of text (e.g. a function body, a paragraph).
+<li> Optionally cycle the destination override (<kbd class="kbd">C-c T i</kbd>); the default honours each command&rsquo;s <code class="code">:destination</code> annotation.
+</li><li> In any source buffer, select a region of text (e.g. a function body, a paragraph), or place point on a symbol to rewrite just that symbol.
 </li><li> Invoke a role command (e.g. Refactor from the Developer role).
 </li><li> A dimmed &lsquo;<samp class="samp">[Rewriting...]</samp>&rsquo; placeholder replaces the selection while connecting.
 </li><li> The model&rsquo;s response streams in with a green highlight.
 </li><li> When streaming finishes, the mode line shows &lsquo;<samp class="samp"> [Rewrite?]</samp>&rsquo;.
 </li><li> Press <kbd class="kbd">C-c C-c</kbd> to <strong class="strong">accept</strong> (keep new text, remove highlight).
-</li><li> Press <kbd class="kbd">C-c C-k</kbd> to <strong class="strong">reject</strong> (discard new text and restore the original).
+</li><li> Press <kbd class="kbd">C-c C-k</kbd> to <strong class="strong">reject</strong> (discard new text and restore the original); rejecting also restores the buffer&rsquo;s pre-rewrite modified state.
 </li></ol>
 
 <p>Cancelling mid-stream with <kbd class="kbd">C-c C-k</kbd> stops the network process and restores the
@@ -5377,8 +5529,8 @@ original selection immediately.
 <div class="section-level-extent" id="Inline-Diff-View">
 <h3 class="section"><span>23.4 Inline Diff View<a class="copiable-link" href="#Inline-Diff-View"> &para;</a></span></h3>
 
-<p>After streaming completes, press <kbd class="kbd">C-c d</kbd> to open an inline diff view inside the
-same buffer:
+<p>After streaming completes, the inline diff is shown automatically by default inside
+the same buffer.  Press <kbd class="kbd">C-c d</kbd> to hide it, or to show it again after hiding it:
 </p>
 <div class="example">
 <pre class="example-preformatted">[new text — green background]
@@ -5394,9 +5546,9 @@ same buffer:
 mark added or changed words in the new text; red strikethrough overlays mark words present
 in the original but absent from the rewrite.
 </p>
-<p>Press <kbd class="kbd">C-c d</kbd> again to hide the diff block without accepting or rejecting.
-Accepting (<kbd class="kbd">C-c C-c</kbd>) or rejecting (<kbd class="kbd">C-c C-k</kbd>) automatically removes the diff
-block.
+<p>Press <kbd class="kbd">C-c d</kbd> to hide the automatically shown diff block, or to toggle it back on,
+without accepting or rejecting.  Accepting (<kbd class="kbd">C-c C-c</kbd>) or rejecting
+(<kbd class="kbd">C-c C-k</kbd>) automatically removes the diff block.
 </p>
 </div>
 <div class="section-level-extent" id="Key-Bindings-_0028while-rewrite-is-pending_0029">
@@ -5409,12 +5561,13 @@ block.
 </dd>
 <dt><kbd class="kbd">C-c C-k</kbd></dt>
 <dd><p>Reject the rewrite &mdash; stop streaming (if still in progress) and restore the original
-selected text.
+selected text and the buffer&rsquo;s pre-rewrite modified state.
 </p>
 </dd>
 <dt><kbd class="kbd">C-c d</kbd></dt>
-<dd><p>Toggle the inline diff view.  Shows the original text below the new text with
-word-level smerge highlighting.  Press again to hide.
+<dd><p>Toggle the inline diff view.  The diff is shown automatically when the rewrite
+completes; use <kbd class="kbd">C-c d</kbd> to hide or show it.  Shows the original text below
+the new text with word-level smerge highlighting.
 </p></dd>
 </dl>
 
@@ -5425,7 +5578,7 @@ word-level smerge highlighting.  Press again to hide.
 <p>Two automatic adjustments help keep in-buffer results clean:
 </p>
 <ul class="itemize mark-bullet">
-<li><strong class="strong">Clean-output tone</strong> &mdash; when in-buffer replace is active a
+<li><strong class="strong">Clean-output tone</strong> &mdash; when a command streams in-buffer a
 &ldquo;Return only the requested content&rdquo; instruction is automatically prepended to the
 effective system prompt, suppressing introductory phrases and commentary.
 
@@ -5757,7 +5910,7 @@ options to <code class="code">(p)roceed</code>, <code class="code">(t)runcate</c
 <h3 class="section"><span>24.8 Interactive Commands<a class="copiable-link" href="#Interactive-Commands"> &para;</a></span></h3>
 
 <dl class="table">
-<dt><code class="code">ollama-buddy-tools-toggle (<kbd class="kbd">C-c SPC</kbd>)</code></dt>
+<dt><code class="code">ollama-buddy-tools-toggle (<kbd class="kbd">t</kbd> at the top level)</code></dt>
 <dd><p>Toggle tool calling on or off. When toggled, the header line updates to show/hide the <code class="code">⚒</code> indicator.
 </p>
 </dd>
@@ -5772,7 +5925,7 @@ enabled, no confirmation is asked for any tool (including unsafe ones like
 overridden.  The header line turns red and shows <code class="code">☠</code>.
 </p>
 </dd>
-<dt><code class="code">ollama-buddy-tools-info (<kbd class="kbd">C-c Q</kbd>)</code></dt>
+<dt><code class="code">ollama-buddy-tools-info (<kbd class="kbd">C-c T l</kbd>)</code></dt>
 <dd><p>Display information about all registered tools in a dedicated org-mode buffer, showing status table, safe mode settings, and each tool&rsquo;s description with parameters.
 </p>
 </dd>
@@ -5785,7 +5938,7 @@ overridden.  The header line turns red and shows <code class="code">☠</code>.
 </p></dd>
 </dl>
 
-<p>These commands are also available from the transient menu (<kbd class="kbd">C-c O</kbd>) under the &ldquo;Tools&rdquo; section:
+<p>These commands are also available from the Tools menu (<kbd class="kbd">C-c T</kbd>):
 </p><ul class="itemize mark-bullet">
 <li><kbd class="kbd">SPC</kbd> - Toggle Tools
 </li><li><kbd class="kbd">E</kbd> - Auto-Execute
@@ -5801,7 +5954,7 @@ overridden.  The header line turns red and shows <code class="code">☠</code>.
 </p>
 <dl class="table">
 <dt>Header line</dt>
-<dd><p>Shows <code class="code">⚒</code> when tool calling is currently <em class="emph">enabled</em> (toggled on with <kbd class="kbd">C-c SPC</kbd>). This indicates that tool calls will be sent to the model.
+<dd><p>Shows <code class="code">⚒</code> when tool calling is currently <em class="emph">enabled</em> (toggled on with <kbd class="kbd">t</kbd> at the top level). This indicates that tool calls will be sent to the model.
 </p>
 </dd>
 <dt>Prompt line</dt>
@@ -5812,13 +5965,13 @@ overridden.  The header line turns red and shows <code class="code">☠</code>.
 <p>For example, with a tool-capable model like <code class="code">qwen3:8b</code>:
 </p><ul class="itemize mark-bullet">
 <li>The prompt always shows: <code class="code">* *qwen3:8b* ⚒ &gt;&gt; PROMPT:</code>
-</li><li>The header line shows <code class="code">⚒</code> only when you&rsquo;ve enabled tools with <kbd class="kbd">C-c SPC</kbd>
+</li><li>The header line shows <code class="code">⚒</code> only when you&rsquo;ve enabled tools with <kbd class="kbd">t</kbd> at the top level
 </li></ul>
 
 <p>Additional places showing tool capability:
 </p><ul class="itemize mark-bullet">
-<li>The <code class="code">C-c m</code> completing-read model selector (alongside <code class="code">⊙</code> for vision models)
-</li><li>The model management buffer (<code class="code">C-c M</code>) next to model names
+<li>The <code class="code">C-c M m</code> completing-read model selector (alongside <code class="code">⊙</code> for vision models)
+</li><li>The model management buffer (<code class="code">C-c M g</code>) next to model names
 </li></ul>
 
 <p>The list of tool-capable models is configured via <code class="code">ollama-buddy-tools-models</code>. Cloud model variants (e.g. <code class="code">u:qwen3-coder:480b-cloud</code>) are automatically matched against their base names.
@@ -6014,7 +6167,7 @@ pulled:
 </pre></div>
 
 <p>Other Ollama embedding models include <code class="code">mxbai-embed-large</code> and
-<code class="code">all-minilm</code>.  You can pull these from Model Management (<kbd class="kbd">C-c M</kbd>)
+<code class="code">all-minilm</code>.  You can pull these from Model Management (<kbd class="kbd">C-c M g</kbd>)
 under the &ldquo;Embedding (RAG)&rdquo; category.
 </p>
 <p>Alternatively, you can point RAG at any OpenAI-compatible embedding server
@@ -6028,7 +6181,7 @@ model is needed.
 
 <ol class="enumerate">
 <li> Pull an embedding model: <code class="code">ollama pull nomic-embed-text</code>
-</li><li> Open the RAG menu: <kbd class="kbd">C-c O</kbd> then <kbd class="kbd">r</kbd>
+</li><li> Open the RAG menu: <kbd class="kbd">C-c C r</kbd>
 </li><li> Index a directory: select <kbd class="kbd">i</kbd> and choose a directory
 </li><li> Wait for indexing to complete (progress shown in status line); press <kbd class="kbd">c</kbd> to pause if needed, <kbd class="kbd">r</kbd> to resume later
 </li><li> Search your index: select <kbd class="kbd">s</kbd> and enter a query
@@ -6170,7 +6323,7 @@ brew install poppler
 <div class="section-level-extent" id="Interactive-Commands-1">
 <h3 class="section"><span>26.7 Interactive Commands<a class="copiable-link" href="#Interactive-Commands-1"> &para;</a></span></h3>
 
-<p>These commands are available from the RAG transient menu (<kbd class="kbd">C-c O</kbd> then <kbd class="kbd">r</kbd>):
+<p>These commands are available from the RAG sub-menu (<kbd class="kbd">C-c C r</kbd>):
 </p>
 <dl class="table">
 <dt><code class="code">ollama-buddy-rag-index-or-update-directory (<kbd class="kbd">i</kbd>)</code></dt>
@@ -6328,10 +6481,10 @@ index exists, it is used automatically.
 </p>
 <div class="example">
 <pre class="example-preformatted">;; 1. Index the book
-C-c O r i  -&gt;  ~/books/
+C-c C r i  -&gt;  ~/books/
 
 ;; 2a. Attach via transient menu
-C-c O r a  -&gt;  &quot;giant squid attack&quot;
+C-c C r a  -&gt;  &quot;giant squid attack&quot;
 
 ;; 2b. Or use inline syntax -- no separate step needed
 &quot;Describe the @rag(giant squid encounter) in detail, referencing the text.&quot;
@@ -6385,7 +6538,7 @@ session.  The data survives session save/load since it is in the buffer text.
 </p><div class="example">
 <pre class="example-preformatted">M-x ollama-buddy-display-token-stats
 </pre></div>
-<p>or press <code class="code">C-c #</code> in the chat buffer.
+<p>or press <code class="code">C-c + #</code> in the chat buffer.
 </p>
 <p>This displays a combined view with token usage graphs by model, average token rates, and recent interactions.
 </p>
@@ -6427,7 +6580,7 @@ session.  The data survives session save/load since it is in the buffer text.
 </p><div class="example">
 <pre class="example-preformatted">M-x ollama-buddy-toggle-debug-mode
 </pre></div>
-<p>or press <code class="code">C-c B</code> in the chat buffer.
+<p>or press <code class="code">C-c + d</code> in the chat buffer.
 </p>
 <p>This shows raw JSON messages in a debug buffer.
 </p>
@@ -6440,11 +6593,11 @@ session.  The data survives session save/load since it is in the buffer text.
 </p><div class="example">
 <pre class="example-preformatted">M-x ollama-buddy-history-edit
 </pre></div>
-<p>or press <code class="code">C-c H</code> in the chat buffer.
+<p>or press <code class="code">C-c H e</code> in the chat buffer.
 </p>
 <p>This opens an editable buffer with the conversation history. You can modify it and press <code class="code">C-c C-c</code> to save or <code class="code">C-c C-k</code> to cancel.
 </p>
-<p>To edit history for a specific model, use <code class="code">C-u C-c H</code>.
+<p>To edit history for a specific model, use <code class="code">C-c H e</code>.
 </p>
 </div>
 <div class="section-level-extent" id="Advanced-System-Prompt-Management">
@@ -6460,7 +6613,7 @@ session.  The data survives session save/load since it is in the buffer text.
 <div class="example">
 <pre class="example-preformatted">(ollama-buddy-set-system-prompt)
 </pre></div>
-<p>Enter your system prompt, then press <code class="code">C-c s</code>.
+<p>Enter your system prompt, then choose &ldquo;Set from current prompt&rdquo; from the Prompts menu (<code class="code">C-c P S</code>).
 </p>
 </div>
 </div>
@@ -6795,7 +6948,7 @@ session.  The data survives session save/load since it is in the buffer text.
 <p>Cloud models require authentication:
 </p><ol class="enumerate">
 <li> Run <code class="code">M-x ollama-buddy-cloud-signin</code> to sign in
-</li><li> Select cloud models with <code class="code">C-c m</code> (they appear marked with <code class="code">☁</code>)
+</li><li> Select cloud models with <code class="code">C-c M m</code> (they appear marked with <code class="code">☁</code>)
 </li><li> The <code class="code">☁</code> symbol in the header indicates cloud model usage
 </li></ol>
 
@@ -6840,27 +6993,27 @@ session.  The data survives session save/load since it is in the buffer text.
 </ul>
 <div class="subsection-level-extent" id="How-do-I-cancel-a-request-that_0027s-taking-too-long_003f">
 <h4 class="subsection"><span>29.2.1 How do I cancel a request that&rsquo;s taking too long?<a class="copiable-link" href="#How-do-I-cancel-a-request-that_0027s-taking-too-long_003f"> &para;</a></span></h4>
-<p>Press <code class="code">C-c k</code> in the chat buffer or select &quot;Kill Request&quot; from the menu.
+<p>Press <code class="code">C-c C-k</code> in the chat buffer.
 </p>
 </div>
 <div class="subsection-level-extent" id="How-can-I-save-my-conversations_003f">
 <h4 class="subsection"><span>29.2.2 How can I save my conversations?<a class="copiable-link" href="#How-can-I-save-my-conversations_003f"> &para;</a></span></h4>
-<p>Use <code class="code">C-c S</code> to save the current session, giving it a name. You can restore it later with <code class="code">C-c f</code>.
+<p>Use <code class="code">C-c S s</code> to save the current session, giving it a name. You can restore it later with <code class="code">C-c S l</code>.
 </p>
 </div>
 <div class="subsection-level-extent" id="Can-I-use-multiple-models-in-the-same-conversation_003f">
 <h4 class="subsection"><span>29.2.3 Can I use multiple models in the same conversation?<a class="copiable-link" href="#Can-I-use-multiple-models-in-the-same-conversation_003f"> &para;</a></span></h4>
-<p>Yes, you can switch models at any time with <code class="code">C-c m</code>. Each model maintains its own conversation history.
+<p>Yes, you can switch models at any time with <code class="code">C-c M m</code>. Each model maintains its own conversation history.
 </p>
 </div>
 <div class="subsection-level-extent" id="How-do-I-clear-the-conversation-history_003f">
 <h4 class="subsection"><span>29.2.4 How do I clear the conversation history?<a class="copiable-link" href="#How-do-I-clear-the-conversation-history_003f"> &para;</a></span></h4>
-<p>Press <code class="code">C-c X</code> to clear history, or <code class="code">C-c N</code> to start a completely new session.
+<p>Press <code class="code">C-c H x</code> to clear history, or <code class="code">C-c S n</code> to start a completely new session.
 </p>
 </div>
 <div class="subsection-level-extent" id="How-can-I-create-a-custom-command_003f">
 <h4 class="subsection"><span>29.2.5 How can I create a custom command?<a class="copiable-link" href="#How-can-I-create-a-custom-command_003f"> &para;</a></span></h4>
-<p>The easiest way is through the role creator: press <code class="code">C-c E</code> and follow the prompts to create commands with specific prompts, models, and parameters.
+<p>The easiest way is through the role creator: run <code class="code">M-x ollama-buddy-role-creator-create-new-role</code> and follow the prompts to create commands with specific prompts, models, and parameters.
 </p>
 </div>
 <div class="subsection-level-extent" id="How-can-I-manage-context-windows_003f">
@@ -6868,9 +7021,9 @@ session.  The data survives session save/load since it is in the buffer text.
 <p>Ollama Buddy provides several options:
 </p><ul class="itemize mark-bullet">
 <li>Enable context monitoring with <code class="code">(setq ollama-buddy-show-context-percentage t)</code>
-</li><li>Use <kbd class="kbd">C-c C</kbd> to check current context usage
-</li><li>Limit history length with <kbd class="kbd">C-c Y</kbd>
-</li><li>Set model-specific context sizes with <kbd class="kbd">C-c $</kbd>
+</li><li>Use <kbd class="kbd">C-c C i</kbd> to check current context usage
+</li><li>Limit history length with <kbd class="kbd">C-c H m</kbd>
+</li><li>Set model-specific context sizes with <kbd class="kbd">C-c C $</kbd>
 </li></ul>
 
 </div>
@@ -7055,7 +7208,7 @@ session.  The data survives session save/load since it is in the buffer text.
 <dl class="table">
 <dt>Symptom: Chat buffer becomes unresponsive</dt>
 <dd><ul class="itemize mark-bullet">
-<li>Cancel any running requests with <code class="code">C-c k</code>
+<li>Cancel any running requests with <code class="code">C-c C-k</code>
 </li><li>Check if Emacs is using high CPU
 </li><li>Try disabling token statistics display
 </li><li>Close and reopen the chat buffer
@@ -7064,7 +7217,7 @@ session.  The data survives session save/load since it is in the buffer text.
 </dd>
 <dt>Symptom: Markdown conversion issues</dt>
 <dd><ul class="itemize mark-bullet">
-<li>Toggle markdown conversion off with <code class="code">C-c C-o</code>
+<li>Toggle markdown conversion off with <code class="code">C-c + m</code>
 </li><li>Check if the response contains complex formatting
 </li><li>Try editing the history to fix formatting issues
 </li></ul>

@@ -19,15 +19,7 @@
          :key ?l
          :description "Send region"
          :group "General"
-         :action (lambda ()
-                   (let* ((selected-text (when (use-region-p)
-                                           (buffer-substring-no-properties
-                                            (region-beginning) (region-end)))))
-                     (when (not selected-text)
-                       (user-error "This command requires selected text"))
-
-                     (ollama-buddy--open-chat)
-                     (insert selected-text))))
+         :action ollama-buddy-send-region)
 
         (switch-role
          :key ?R
@@ -109,12 +101,6 @@
          :destination chat)
 
         ;; System Commands
-        (custom-prompt
-         :key ?C
-         :description "Custom prompt"
-         :group "System"
-         :action ollama-buddy--menu-custom-prompt)
-
         (minibuffer-prompt
          :key ?m
          :description "Minibuffer Prompt"

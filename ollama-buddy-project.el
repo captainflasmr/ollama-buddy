@@ -98,7 +98,7 @@ the current project root."
   :type 'string
   :group 'ollama-buddy-project)
 
-(declare-function ollama-buddy--open-chat "ollama-buddy")
+(declare-function ollama-buddy--ensure-chat-session "ollama-buddy")
 (declare-function ollama-buddy--send-backend "ollama-buddy-core")
 
 (defvar-local ollama-buddy-project--pending-save-path nil
@@ -172,7 +172,7 @@ completes, the user is prompted to save the result."
                      (mapconcat #'identity key-file-contents "\n\n"))))))
     ;; Open chat and send (skip inline @file/@search/@rag processing
     ;; since the prompt embeds raw file contents that may contain those patterns)
-    (ollama-buddy--open-chat)
+    (ollama-buddy--ensure-chat-session)
     (with-current-buffer (get-buffer-create ollama-buddy--chat-buffer)
       (let ((inhibit-read-only t))
         (setq ollama-buddy-project--pending-save-path summary-path)

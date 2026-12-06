@@ -366,7 +366,7 @@ are loaded, so the real model name is returned without the prefix."
     (should (equal '() (ollama-buddy--get-enabled-external-providers)))))
 
 (ert-deftest ollama-buddy-test-provider-summary-compact ()
-  "Provider summary is one line and omits providers with no models."
+  "Provider summary lists one entry per provider and omits empty ones."
   :tags '(core)
   (let ((ollama-buddy--models-cache (make-list 18 nil))
         (ollama-buddy-cloud-models (make-list 10 nil)))
@@ -375,30 +375,125 @@ are loaded, so the real model name is returned without the prefix."
               ((symbol-function 'ollama-buddy--get-enabled-external-providers)
                (lambda ()
                  '("a: OpenAI (9)" "c: Claude (0)" "g: Gemini (7)"))))
-      (should (equal "Providers: Ollama 18 · OpenAI 9 · Gemini 7 · Cloud 10"
+      (should (equal (concat "** Ollama\n"
+                             "*** o: Local [18]\n"
+                             "*** u: Cloud [10]\n"
+                             "** a: OpenAI [9]\n"
+                             "** c: Claude [0]\n"
+                             "** g: Gemini [7]")
                      (ollama-buddy--format-provider-summary))))))
 
-(ert-deftest ollama-buddy-test-provider-summary-no-external ()
-  "No provider summary is shown when only local models are in use."
+(ert-deftest ollama-buddy-test-provider-summary-local-only ()
+  "Local Ollama models appear even when no external providers are loaded."
   :tags '(core)
-  (cl-letf (((symbol-function 'ollama-buddy--ensure-cloud-models)
-             (lambda () nil))
-            ((symbol-function 'ollama-buddy--get-enabled-external-providers)
+  (let ((ollama-buddy--models-cache (make-list 3 nil))
+        (ollama-buddy-cloud-models nil))
+    (cl-letf (((symbol-function 'ollama-buddy--ensure-cloud-models)
+               (lambda () nil))
+              ((symbol-function 'ollama-buddy--get-enabled-external-providers)
+               (lambda () nil)))
+      (should (equal (concat "** Ollama\n"
+                             "*** o: Local [3]")
+                     (ollama-buddy--format-provider-summary))))))
+
+(ert-deftest ollama-buddy-test-provider-refresh-preserves-intro ()
+  "Refreshing provider counts leaves later intro sections intact."
+  :tags '(core)
+  (let ((ollama-buddy--chat-buffer "*OB-provider-refresh*")
+        (ollama-buddy--models-cache '("local-1"))
+        (ollama-buddy-cloud-models nil))
+    (cl-letf (((symbol-function 'ollama-buddy--check-status) (lambda () t))
+              ((symbol-function 'ollama-buddy--ensure-cloud-models)
+               (lambda () nil))
+              ((symbol-function 'ollama-buddy--get-enabled-external-providers)
+               (lambda () nil))
+              ((symbol-function 'featurep) (lambda (&rest _) nil)))
+      (unwind-protect
+          (progn
+            (with-current-buffer (get-buffer-create ollama-buddy--chat-buffer)
+              (org-mode)
+              (insert (ollama-buddy--create-intro-message)))
+            (cl-letf (((symbol-function 'ollama-buddy--format-provider-summary)
+                       (lambda ()
+                         (concat "** Ollama\n"
+                                 "*** o: Local [2]\n"
+                                 "*** u: Cloud [1]"))))
+              (ollama-buddy--refresh-intro-provider-summary))
+            (with-current-buffer ollama-buddy--chat-buffer
+              (should (string-match-p
+                       "\\*\\* Ollama\n\\*\\*\\* o: Local \\[2\\]\n\\*\\*\\* u: Cloud \\[1\\]\n\n\\* Press \\*\\?\\* for the transient"
+                       (buffer-string)))
+              (should (string-match-p
+                       "^\\* Press \\*\\?\\* for the transient$"
+                       (buffer-string)))))
+        (when (get-buffer ollama-buddy--chat-buffer)
+          (kill-buffer ollama-buddy--chat-buffer))))))
+
+(ert-deftest ollama-buddy-test-version-summary ()
+  "The transient header shows the package and Ollama versions."
+  :tags '(core)
+  (cl-letf (((symbol-function 'ollama-buddy--package-version)
+             (lambda () "7.8.0"))
+            ((symbol-function 'ollama-buddy--get-version)
+             (lambda () "0.40.19")))
+    (should (equal "Ollama Buddy v7.8.0  ·  Ollama v0.40.19"
+                   (ollama-buddy--version-summary))))
+  (cl-letf (((symbol-function 'ollama-buddy--package-version)
+             (lambda () "7.8.0"))
+            ((symbol-function 'ollama-buddy--get-version)
              (lambda () nil)))
-    (should-not (ollama-buddy--format-provider-summary))))
+    (should (equal "Ollama Buddy v7.8.0"
+                   (ollama-buddy--version-summary)))))
+
+(ert-deftest ollama-buddy-test-intro-visibility-uses-org-properties ()
+  "Org startup visibility folds the bindings subtree from its property."
+  :tags '(core)
+  (cl-letf (((symbol-function 'ollama-buddy--check-status) (lambda () t))
+            ((symbol-function 'ollama-buddy--format-provider-summary)
+             (lambda () nil))
+            ((symbol-function 'featurep) (lambda (&rest _) nil)))
+    (with-temp-buffer
+      (org-mode)
+      (insert (ollama-buddy--create-intro-message))
+      (ollama-buddy--apply-intro-visibility)
+      (goto-char (point-min))
+      (re-search-forward "^| C-c C-c" nil t)
+      (should (eq (get-char-property (point) 'invisible)
+                  'org-fold-outline)))))
 
 (ert-deftest ollama-buddy-test-intro-points-to-menu ()
   "The welcome screen points to the transient menu without listing commands."
   :tags '(core)
   (cl-letf (((symbol-function 'ollama-buddy--check-status) (lambda () t))
+            ((symbol-function 'ollama-buddy--get-version) (lambda () "0.0.0"))
             ((symbol-function 'ollama-buddy--format-provider-summary)
-             (lambda () nil))
-            ((symbol-function 'ollama-buddy--create-logo-image)
-             (lambda (&rest _) nil))
+             (lambda () "** Ollama\n*** Local [1]\n*** Cloud [2]"))
             ((symbol-function 'featurep) (lambda (&rest _) nil)))
     (let ((intro (ollama-buddy--create-intro-message)))
       (should (string-match-p (regexp-quote ollama-buddy--welcome-menu-hint)
                               intro))
+      (should (string-match-p "\\`#\\+TITLE: Ollama Buddy$" intro))
+      (should (string-match-p "#\\+OPTIONS: toc:nil author:t title:t" intro))
+      (should (string-match-p "#\\+STARTUP: content" intro))
+      (should-not (string-match-p "\\* Info" intro))
+      (should-not (string-match-p "Ollama Buddy v7\\.8\\.0" intro))
+      (should-not (string-match-p "Ollama v0\\.0\\.0" intro))
+      (should-not (string-match-p "#\\+BEGIN_SRC" intro))
+      (should-not (string-match-p (regexp-quote "|o(Y)o|") intro))
+      (should (string-match-p "\\* Providers" intro))
+      (should (string-match-p "\\*\\* Ollama\n\\*\\*\\* Local \\[1\\]" intro))
+      (should (string-match-p "\\* Press \\*\\?\\* for the transient\n\\*\\* bindings" intro))
+      (should (< (string-match-p "\\* Providers" intro)
+                 (string-match-p "\\* Press" intro)))
+      (should (string-match-p "\\*\\* bindings" intro))
+      (should (string-match-p
+               (regexp-quote "| C-c C-c / C-c RET | Send prompt")
+               intro))
+      (should-not (string-match-p (regexp-quote "| ? / C-c O") intro))
+      (should (string-match-p (regexp-quote "| @ OR /") intro))
+      (should (string-match-p "\\*\\* bindings\n:PROPERTIES:\n:VISIBILITY: folded" intro))
+      (should-not (string-match-p ":VISIBILITY: all" intro))
+      (should-not (string-match-p "^\\* Ollama Buddy" intro))
       (should-not (string-match-p "More Commands" intro))
       (should-not (string-match-p "Browse prompt history" intro)))))
 
@@ -523,6 +618,148 @@ are loaded, so the real model name is returned without the prefix."
       (ollama-buddy--ensure-cloud-models)
       (should-not fetch-called)
       (should-not ollama-buddy-cloud-models))))
+
+(ert-deftest ollama-buddy-test-validate-model-uses-cache ()
+  "Cached models validate without a live probe."
+  :tags '(core)
+  (let ((ollama-buddy--models-cache '("llama3.2:1b"))
+        (ollama-buddy-remote-models nil)
+        (ollama-buddy-cloud-models nil))
+    (cl-letf (((symbol-function 'ollama-buddy--ollama-running)
+               (lambda () nil)))
+      (should (equal "llama3.2:1b"
+                     (ollama-buddy--validate-model "llama3.2:1b"))))))
+
+(ert-deftest ollama-buddy-test-get-models-returns-cache-on-probe-failure ()
+  "A failed status probe does not discard the cached model list."
+  :tags '(core)
+  (let ((ollama-buddy--models-cache '("llama3.2:1b"))
+        (ollama-buddy--models-cache-timestamp (- (float-time) 100)))
+    (cl-letf (((symbol-function 'ollama-buddy--ollama-running)
+               (lambda () nil)))
+      (should (equal '("llama3.2:1b") (ollama-buddy--get-models))))))
+
+(ert-deftest ollama-buddy-test-get-valid-model-uses-requested-from-list ()
+  "A requested model in the fetched list is used without prompting."
+  :tags '(core)
+  (let ((ollama-buddy--current-model nil))
+    (cl-letf (((symbol-function 'ollama-buddy--validate-model)
+               (lambda (&rest _) nil))
+              ((symbol-function 'ollama-buddy--get-models-with-others)
+               (lambda () '("llama3.2:1b")))
+              ((symbol-function 'completing-read)
+               (lambda (&rest _) (error "should not prompt"))))
+      (should (equal '("llama3.2:1b" . "llama3.2:1b")
+                     (ollama-buddy--get-valid-model "llama3.2:1b"))))))
+
+(ert-deftest ollama-buddy-test-get-valid-model-trusts-request-when-list-empty ()
+  "With no model list available, the requested model is used as-is."
+  :tags '(core)
+  (cl-letf (((symbol-function 'ollama-buddy--validate-model)
+             (lambda (&rest _) nil))
+            ((symbol-function 'ollama-buddy--get-models-with-others)
+             (lambda () nil))
+            ((symbol-function 'completing-read)
+             (lambda (&rest _) (error "should not prompt"))))
+    (should (equal '("llama3.2:1b" . "llama3.2:1b")
+                   (ollama-buddy--get-valid-model "llama3.2:1b")))))
+
+(ert-deftest ollama-buddy-test-validate-model-accepts-registered-prefix ()
+  "Models with a registered provider prefix validate before discovery lands."
+  :tags '(core)
+  (let ((ollama-buddy--models-cache nil)
+        (ollama-buddy-remote-models nil)
+        (ollama-buddy-cloud-models nil)
+        (ollama-buddy--model-handlers
+         (let ((table (make-hash-table :test 'equal)))
+           (puthash "n:" (lambda (&rest _) nil) table)
+           table)))
+    (cl-letf (((symbol-function 'ollama-buddy--ollama-running)
+               (lambda () nil)))
+      (should (equal "n:deepseek-v4.1-flash"
+                     (ollama-buddy--validate-model
+                      "n:deepseek-v4.1-flash"))))))
+
+(ert-deftest ollama-buddy-test-get-valid-model-retries-and-trusts-on-first-open ()
+  "A specified model is trusted without prompting while the local
+list has never loaded, after one retry of the fetch."
+  :tags '(core)
+  (let ((ollama-buddy--models-cache nil)
+        (ollama-buddy--models-cache-timestamp nil)
+        (fetch-calls 0))
+    (cl-letf (((symbol-function 'ollama-buddy--validate-model)
+               (lambda (&rest _) nil))
+              ((symbol-function 'ollama-buddy--get-models-with-others)
+               (lambda ()
+                 (setq fetch-calls (1+ fetch-calls))
+                 '("n:some-remote")))
+              ((symbol-function 'completing-read)
+               (lambda (&rest _) (error "should not prompt"))))
+      (should (equal '("llama3.2:1b" . "llama3.2:1b")
+                     (ollama-buddy--get-valid-model "llama3.2:1b")))
+      (should (= 2 fetch-calls)))))
+
+(ert-deftest ollama-buddy-test-default-or-first-model ()
+  "The resolver prefers default, then current, then the first model."
+  :tags '(core)
+  (should (equal "configured-default"
+                 (let ((ollama-buddy-default-model "configured-default")
+                       (ollama-buddy--current-model "current-model"))
+                   (ollama-buddy--default-or-first-model))))
+  (should (equal "current-model"
+                 (let ((ollama-buddy-default-model nil)
+                       (ollama-buddy--current-model "current-model"))
+                   (ollama-buddy--default-or-first-model))))
+  (cl-letf (((symbol-function 'ollama-buddy--get-models)
+             (lambda () '("llama3.2:1b" "qwen3:8b"))))
+    (should (equal "llama3.2:1b"
+                   (let ((ollama-buddy-default-model nil)
+                         (ollama-buddy--current-model nil))
+                     (ollama-buddy--default-or-first-model))))))
+
+(ert-deftest ollama-buddy-test-get-valid-model-auto-picks-when-unspecified ()
+  "With no requested model and no default, the first model is used."
+  :tags '(core)
+  (let ((ollama-buddy-default-model nil)
+        (ollama-buddy--current-model nil))
+    (cl-letf (((symbol-function 'ollama-buddy--validate-model)
+               (lambda (&rest _) nil))
+              ((symbol-function 'ollama-buddy--get-models-with-others)
+               (lambda () '("llama3.2:1b" "qwen3:8b")))
+              ((symbol-function 'completing-read)
+               (lambda (&rest _) (error "should not prompt"))))
+      (should (equal '("llama3.2:1b" . nil)
+                     (ollama-buddy--get-valid-model nil)))
+      (should (equal "llama3.2:1b" ollama-buddy--current-model)))))
+
+(ert-deftest ollama-buddy-test-get-valid-model-still-prompts-for-bad-default ()
+  "A configured but unavailable default with nothing specified still prompts."
+  :tags '(core)
+  (let ((ollama-buddy-default-model "missing-model")
+        (ollama-buddy--current-model nil)
+        (prompted nil))
+    (cl-letf (((symbol-function 'ollama-buddy--validate-model)
+               (lambda (&rest _) nil))
+              ((symbol-function 'ollama-buddy--get-models-with-others)
+               (lambda () '("llama3.2:1b")))
+              ((symbol-function 'completing-read)
+               (lambda (&rest _) (setq prompted t) "llama3.2:1b")))
+      (should (equal '("llama3.2:1b" . nil)
+                     (ollama-buddy--get-valid-model nil)))
+      (should prompted))))
+
+(ert-deftest ollama-buddy-test-attachment-context-block ()
+  "Attachment blocks use correctly ordered Org source markers."
+  (let ((attachment '(:file "/tmp/example.el"
+                     :content "(message \"hi\")"
+                     :type "elisp")))
+    (let ((block (ollama-buddy--attachment-context-block attachment)))
+      (should (string-match-p
+               "\\`### File: example\\.el\n\n#\\+begin_src elisp\n" block))
+      (should (string-match-p "\n#\\+end_src\n\n\\'" block))
+      (should-not (string-match-p "#\\+end_src elisp" block)))
+    (let ((block (ollama-buddy--attachment-context-block attachment t)))
+      (should (string-match-p "### Path: /tmp/example\\.el" block)))))
 
 (provide 'ollama-buddy-core-test)
 ;;; ollama-buddy-core-test.el ends here

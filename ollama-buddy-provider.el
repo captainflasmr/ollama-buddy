@@ -365,7 +365,7 @@ TOOLS-SCHEMA is an optional Claude-format tools vector."
                (url-mime-language-string nil)
                (url-mime-encoding-string nil)
                (url-mime-accept-string "application/json"))
-          (url-retrieve
+          (ollama-buddy--url-retrieve-in-session
            (ollama-buddy-provider--resolve-endpoint
             provider ollama-buddy--current-model)
            (lambda (status)
@@ -574,7 +574,7 @@ TOOLS-SCHEMA is an optional Gemini-format tools vector."
                (url-mime-language-string nil)
                (url-mime-encoding-string nil)
                (url-mime-accept-string "application/json"))
-          (url-retrieve
+          (ollama-buddy--url-retrieve-in-session
            api-endpoint-with-key
            (lambda (status)
              (if (plist-get status :error)
@@ -707,7 +707,7 @@ Falls back to the static :models list on failure."
     (let ((fetching-status (format "Fetching %s models..." provider-name)))
       (ollama-buddy--update-status fetching-status)
       (condition-case err
-          (url-retrieve
+          (ollama-buddy--url-retrieve-in-session
            models-ep
            (lambda (status)
              (if (plist-get status :error)
@@ -870,7 +870,8 @@ Optional:
 
 Either :models or :models-endpoint (or both) should be provided.
 When both are set, :models-endpoint is tried first with :models as
-the fallback if discovery fails.
+the fallback if discovery fails.  The send handler is registered
+immediately; only the model-list fetch is deferred.
 
 Returns the provider struct."
   (let* ((name (or (plist-get args :name)
@@ -914,7 +915,16 @@ Returns the provider struct."
                         ollama-buddy--provider-labels))
     (push (cons prefix name) ollama-buddy--provider-labels)
 
-    ;; Fetch/register models (deferred to avoid blocking init)
+    ;; Register the send handler immediately: it is a pure closure over
+    ;; the prefix, and dispatch/validation need it before the deferred
+    ;; model discovery has landed, otherwise provider-prefixed models
+    ;; fail validation on the very first command.
+    (when (fboundp 'ollama-buddy-register-model-handler)
+      (ollama-buddy-register-model-handler
+       prefix (ollama-buddy-provider--make-send-fn provider)))
+
+    ;; Fetch the model list (deferred to avoid blocking init); the
+    ;; fetch re-registers the handler with the discovered models.
     (run-with-idle-timer
      0.5 nil #'ollama-buddy-provider--fetch-models provider)
 
