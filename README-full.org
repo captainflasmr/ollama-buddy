@@ -169,7 +169,7 @@ The transient menu leverages Emacs’ =transient.el= package (the same technolog
 ** Main Menu Layout
 
 The main menu is a transient menu: it keeps the direct Chat actions at the
-top and opens six larger sub-menus for everything else.  The transient menu
+top and opens seven larger sub-menus for everything else.  The transient menu
 also shows the Ollama Buddy and Ollama software versions at the top.
 
 #+begin_src
@@ -177,19 +177,20 @@ Ollama Buddy v7.8.0  ·  Ollama v0.40.19
 
 [Chat]                 [Menus]                [Help]
 o  Open/switch chat    S  Chat & sessions     i  Info manual
-R  Switch role         M  Model & parameters  I  Install extras
-n  New session         P  Prompts & history
+n  New session         M  Model & parameters  I  Install extras
+                       P  Prompts & history
                        C  Context
+                       R  RAG
                        T  Tools & settings
                        A  Authentication
                        O  Roles
 #+end_src
 
-- *Switch role (R)*: Choose a role preset (also in Chat & Sessions, =S R=).
+- *Switch role (S R)*: Choose a role preset.  The top-level =R= opens RAG.
 
 ** Accessing Sub-menus
 
-The top-level transient now groups these into six larger menus; these direct =C-c= bindings remain available in the chat buffer.
+The top-level transient now groups these into seven larger menus; these direct =C-c= bindings remain available in the chat buffer.
 
 Each sub-menu can be opened directly from the chat buffer, or by pressing
 its key in the transient menu.
@@ -198,7 +199,7 @@ its key in the transient menu.
 |---------+--------------------------+-------------------------------------------------------|
 | C-c m   | Model & Parameters       | Switch/manage/pull models, info, multishot, thinking, parameters, profiles |
 | C-c P   | Prompts & History        | System prompts, prompt library, prompt history, history controls, tone |
-| C-c C   | Context                  | Attachments, RAG, web search, project, context display|
+| C-c C   | Context                  | Attachments, web search, project, context display    |
 | C-c H   | History (specialized)    | History controls                                      |
 | C-c S   | Sessions (specialized)   | New, load, save, rename, browse sessions              |
 | C-c T   | Tools & Settings         | Tool calling, in-buffer replace, completion, display/behaviour toggles |
@@ -207,7 +208,7 @@ its key in the transient menu.
 | C-c A   | Authentication           | Ollama Cloud and GitHub Copilot                       |
 
 These chat-buffer shortcuts remain available; the top-level transient uses
-the six consolidated menus, and the specialized historical menus are marked.
+the seven consolidated menus, and the specialized historical menus are marked.
 
 =C-c m= is kept as the everyday Model menu shortcut; =C-c M= is an alias.
 The other direct sub-menu keys mostly use uppercase =C-c= sequences;
@@ -261,10 +262,11 @@ Context sub-menu (=C-c C a=).
 - *Attachments (a/d/l/0)*: Attach file, detach file, show attachments, and clear attachments.
 - *Web search (w/j)*: Search and display results, or search and attach results.
 - *Project (p/c/D)*: Attach a project file, attach project context, or switch the project directory.
-- *RAG (r)*: Index, search, and attach retrieval-augmented context.
 - *Context display (i/$/%/&)*: Show context information, set the context size,
   toggle the percentage display, and toggle the display type.
 - *Annotate last response (n)*: Apply annotations from the last response.
+
+RAG is available from the top-level transient on =R=.
 
 *** Specialized History Sub-menu
 
@@ -448,10 +450,10 @@ The top-level transient uses the consolidated menus above; these direct
 chat-buffer bindings remain available, with the specialized historical
 menus marked.
 
-Transient keys: =o= Open/switch chat, =R= Switch role, =n= New session;
+Transient keys: =o= Open/switch chat, =n= New session;
 =S= Chat & sessions, =M= Model & parameters, =P= Prompts & history,
-=C= Context, =T= Tools & settings, =A= Authentication, =O= Roles, =i= Info manual,
-=I= Install extras.  Toggles show live =[on]/=[off]= state and keep the transient open.
+=C= Context, =R= RAG, =T= Tools & settings, =A= Authentication, =O= Roles,
+=i= Info manual, =I= Install extras.  Toggles show live =[on]/=[off]= state and keep the transient open.
 
 Rewind lives in Chat & Sessions and Prompts & History (=b=), and Launch agent is in the
 Model & Parameters menu (=l=).
@@ -983,7 +985,7 @@ To use multishot mode:
 Roles in Ollama Buddy are essentially profiles tailored to specific tasks:
 
 - Store custom roles in =ollama-buddy-roles-directory= (default: =~/.emacs.d/ollama-buddy-presets/=)
-- Switch between roles with =M-x ollama-buddy-roles-switch-role= or menu option =R=
+- Switch between roles with =M-x ollama-buddy-roles-switch-role= or =S R= in the top-level transient
 - Create custom roles with =M-x ollama-buddy-role-creator-create-new-role= or the role menu's =create-role= entry (=E= where present)
 - Open role directory with =M-x ollama-buddy-roles-open-directory= or menu option =D=
 

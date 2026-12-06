@@ -96,7 +96,7 @@ Submit queries, swap models, view token usage and statistics:
 
 | Version | Summary                                                                                                                                                                                                                   |
 |---------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| *7.8.0* | Chat keymap rationalised - familiar send/cancel keys retained; `C-c m` kept as the Model menu shortcut, other submenu keys use uppercase `C-c` sequences; transient consolidated into six larger menus (Chat & Sessions, Model & Parameters, Prompts & History, Context, Tools & Settings, Authentication) with stateful toggles; `ollama-buddy-legacy-keybindings` restores the old map. |
+| *7.8.0* | Chat keymap rationalised - familiar send/cancel keys retained; `C-c m` kept as the Model menu shortcut, other submenu keys use uppercase `C-c` sequences; transient consolidated into seven larger menus (Chat & Sessions, Model & Parameters, Prompts & History, Context, RAG, Tools & Settings, Authentication) with stateful toggles; `ollama-buddy-legacy-keybindings` restores the old map. |
 | *7.7.0* | Named thinking levels and real =think: false= support; exact final-chunk token metrics; official cloud balance/usage report via API key; cloud structured-output guard; local-first Model Management ordering; refreshed Recommended Models and launch registry; removed cookie-based and OpenCode usage tracking. |
 | *7.6.2* | OpenCode Go requests send the required =x-opencode-session= header (stable UUID plus identifying User-Agent); model discovery clears its "Fetching ... models..." status; in-buffer rewrite supports provider-prefixed models (e.g. =n:=). |
 | *7.6.0* | Dynamic cloud model discovery - =ollama-buddy-cloud-models= auto-fetched from =ollama.com/api/tags=; =/sync= force-refresh; =?= opens transient.                                                                       |
@@ -394,7 +394,7 @@ Configure targets:
 The chat buffer keeps the familiar send (=C-c C-c= / =C-c RET=), cancel
 (=C-c C-k=), and transient-menu (=?=) keys even though they overlap Org mode.
 The remaining direct sub-menu bindings mostly use uppercase =C-c= sequences;
-the top-level transient consolidates them into six larger menus while keeping
+the top-level transient consolidates them into seven larger menus while keeping
 the direct Chat actions at the top.
 
 | Key            | Action                                                     |
@@ -424,18 +424,18 @@ Other transient menu keys:
 | Transient key  | Action                                                     |
 |----------------+------------------------------------------------------------|
 | o              | Open or switch chat                                        |
-| R              | Switch role                                                |
 | n              | New session                                                |
 | S              | Chat & sessions (open chat, roles, sessions, rewind)       |
 | M              | Model & parameters (models, thinking, profiles, parameters) |
 | P              | Prompts & history (system/user prompts, tone, browsing)    |
-| C              | Context (attachments, web search, project, RAG, display)   |
+| C              | Context (attachments, web search, project, display)        |
+| R              | RAG menu                                                  |
 | T              | Tools & settings (tools, in-buffer, completion, toggles)   |
 | A              | Authentication menu (Ollama Cloud, Copilot)                |
 | O              | Roles (user-defined command menu)                          |
 | i / I          | Info manual / Install extras                               |
 
-The transient menu's =O= key opens the user-defined Roles menu; the primary global path is =C-c O O= (or =? O= in the chat buffer), with =C-c R= available as an optional direct global shortcut. Switch role is available directly on =R=, or inside =S= Chat & Sessions, and the roles directory is on =D= inside the role menu.  The six top-level menus consolidate the previous Model/Prompts/Context/History/Sessions/Tools/Parameters/Settings submenus; the chat-buffer direct =C-c= bindings remain available.
+The transient menu's =O= key opens the user-defined Roles menu; the primary global path is =C-c O O= (or =? O= in the chat buffer), with =C-c R= available as an optional direct global shortcut. Switch role is inside =S= Chat & Sessions (=R=), while the top-level =R= opens RAG; the roles directory is on =D= inside the role menu.  The seven top-level menus consolidate the previous Model/Prompts/Context/History/Sessions/Tools/Parameters/Settings submenus; the chat-buffer direct =C-c= bindings remain available.
 
 The previous, larger chat keymap is still available.  Set
 =ollama-buddy-legacy-keybindings= to =t= before opening the chat buffer

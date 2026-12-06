@@ -1048,9 +1048,10 @@ Next: [[#Core-Features][Core Features]], Previous:
   terminal.  Cloud models appear in the list marked with =☁=.
 
 - Using the transient menu :: Press =C-c O= for the transient menu.  The top
-  level keeps direct open/switch, switch-role, and new-session actions and
-  opens six larger menus: Chat & Sessions, Model & Parameters, Prompts &
-  History, Context, Tools & Settings, and Authentication, plus Roles.
+  level keeps direct open/switch and new-session actions (switch role is
+  inside Chat & Sessions, =S R=) and opens seven larger menus: Chat &
+  Sessions, Model & Parameters, Prompts & History, Context, RAG, Tools &
+  Settings, and Authentication, plus Roles.
 
 - Attaching files :: Open the Context sub-menu (=C-c C=), choose
   =a= for attachments, then =j= to attach a file.
@@ -2594,8 +2595,9 @@ list of every command.  From here you can access:
   profiles, reset, help, and the params-in-header toggle.
 - *Prompts & History* (=P=): Show/set/reset the system prompt, global prompt
   toggle, user prompts, tone, prompt browsing, and history controls.
-- *Context* (=C=): Attachments, web search, project context, RAG, context
+- *Context* (=C=): Attachments, web search, project context, context
   display settings, and annotation.
+- *RAG* (=R=): Index, search, and attach retrieval-augmented context.
 - *Tools & Settings* (=T=): Tool calling, auto-execute, unguarded mode, tool
   list, in-buffer replacement, completion mode, debug, token statistics,
   Markdown conversion, history indicator, params-in-header, streaming,
@@ -2603,11 +2605,12 @@ list of every command.  From here you can access:
 - *Authentication* (=A=): Ollama Cloud and GitHub Copilot.
 - *Roles* (=O=): User-defined role commands.
 
-- =o= :: Open or switch chat; =R= :: Switch role; =n= :: New session
+- =o= :: Open or switch chat; =n= :: New session (switch role is inside Chat & Sessions: =S R=)
 - =S= :: Chat & sessions
 - =M= :: Model & parameters
 - =P= :: Prompts & history
 - =C= :: Context
+- =R= :: RAG
 - =T= :: Tools & settings
 - =A= :: Authentication
 - =O= :: Roles

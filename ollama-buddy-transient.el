@@ -226,7 +226,7 @@ PREDICATE is called with no arguments; the label shows [on] or [off]."
     ("m" "Max history length" ollama-buddy-set-max-history-length)]])
 
 (transient-define-prefix ollama-buddy-transient-context-menu ()
-  "Attachments, RAG, web search, project, and context display."
+  "Attachments, web search, project, and context display."
   [["Attachments"
     ("a" "Attach file" ollama-buddy-attach-file)
     ("d" "Detach file" ollama-buddy-detach-file)
@@ -239,8 +239,6 @@ PREDICATE is called with no arguments; the label shows [on] or [off]."
     ("p" "Attach file" ollama-buddy-project-attach-file)
     ("c" "Attach context" ollama-buddy-project-attach-context)
     ("D" "Switch directory" ollama-buddy-project-switch-directory)]
-   ["RAG"
-    ("r" "RAG menu" ollama-buddy-transient-rag-menu)]
    ["Display"
     ("i" "Context information" ollama-buddy-show-context-info)
     ("$" "Set context size" ollama-buddy-set-model-context-size)
@@ -396,13 +394,13 @@ PREDICATE is called with no arguments; the label shows [on] or [off]."
    (lambda () (ollama-buddy--version-summary))
    ["Chat"
     ("o" "Open or switch chat" ollama-buddy--open-chat)
-    ("R" "Switch role" ollama-buddy-roles-switch-role)
     ("n" "New session" ollama-buddy-sessions-new)]
    ["Menus"
     ("S" "Chat & sessions" ollama-buddy-transient-chat-menu)
     ("M" "Model & parameters" ollama-buddy-transient-model-menu)
     ("P" "Prompts & history" ollama-buddy-transient-prompts-menu)
     ("C" "Context" ollama-buddy-transient-context-menu)
+    ("R" "RAG" ollama-buddy-transient-rag-menu)
     ("T" "Tools & settings" ollama-buddy-transient-tools-menu)
     ("A" "Authentication" ollama-buddy-transient-auth-menu)
     ("O" "Roles" ollama-buddy-role-transient-menu)]

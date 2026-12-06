@@ -203,6 +203,9 @@
   (should (eq (ollama-buddy-test--transient-command "o")
               #'ollama-buddy--open-chat))
   (should (eq (ollama-buddy-test--transient-command "R")
+              #'ollama-buddy-transient-rag-menu))
+  (should (eq (ollama-buddy-test--suffix-command
+               'ollama-buddy-transient-chat-menu "R")
               #'ollama-buddy-roles-switch-role))
   (should (eq (ollama-buddy-test--transient-command "n")
               #'ollama-buddy-sessions-new))
@@ -247,10 +250,12 @@
                  "t" "x" "e" "m"))
     (should (ollama-buddy-test--suffix-command
              'ollama-buddy-transient-prompts-menu key)))
-  (dolist (key '("a" "d" "l" "0" "w" "j" "p" "c" "D" "r"
+  (dolist (key '("a" "d" "l" "0" "w" "j" "p" "c" "D"
                  "i" "$" "%" "&" "n"))
     (should (ollama-buddy-test--suffix-command
              'ollama-buddy-transient-context-menu key)))
+  (should-not (ollama-buddy-test--suffix-command
+               'ollama-buddy-transient-context-menu "r"))
   (dolist (key '("t" "e" "u" "l" "i" "c" "d" "#" "m" ">"
                  "F" "s" "g" "b" "!"))
     (should (ollama-buddy-test--suffix-command

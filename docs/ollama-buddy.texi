@@ -541,9 +541,10 @@ Cloud models appear in the list marked with @code{☁}.
 
 @item Using the transient menu
 Press @code{C-c O} for the transient menu.  The top level keeps direct
-open/switch, switch-role, and new-session actions and opens six larger menus:
-Chat & Sessions, Model & Parameters, Prompts & History, Context, Tools &
-Settings, and Authentication, plus Roles.
+open/switch and new-session actions (switch role is inside Chat & Sessions,
+@code{S R}) and opens seven larger menus: Chat & Sessions, Model &
+Parameters, Prompts & History, Context, RAG, Tools & Settings, and
+Authentication, plus Roles.
 
 @item Attaching files
 Open the Context sub-menu (@code{C-c C}) and choose @code{a} for attachments, then @code{j} to attach a file.
@@ -1737,18 +1738,20 @@ rather than a list of every command.  From here you can access:
 @item @strong{Chat & Sessions} (@code{S}): Open or switch chat, switch role, roles directory, new/load/save/rename session, sessions directory, and rewind.
 @item @strong{Model & Parameters} (@code{M}): Model selection, management, pull, recommended models, information, multishot, unload, keepalive, benchmark, thinking and thinking level; all parameters (@code{G}), default/creative/precise profiles, reset, help, and the params-in-header toggle.
 @item @strong{Prompts & History} (@code{P}): Show/set/reset the system prompt, global prompt toggle, user prompts, tone, prompt browsing, and history controls.
-@item @strong{Context} (@code{C}): Attachments, web search, project context, RAG, context display settings, and annotation.
+@item @strong{Context} (@code{C}): Attachments, web search, project context, context display settings, and annotation.
+@item @strong{RAG} (@code{R}): Index, search, and attach retrieval-augmented context.
 @item @strong{Tools & Settings} (@code{T}): Tool calling, auto-execute, unguarded mode, tool list, in-buffer replacement, completion mode, debug, token statistics, Markdown conversion, history indicator, params-in-header, streaming, auto-scroll, backend, and airplane mode.
 @item @strong{Authentication} (@code{A}): Ollama Cloud and GitHub Copilot.
 @item @strong{Roles} (@code{O}): User-defined role commands.
 @end itemize
 
 @itemize @bullet
-@item @code{o} :: Open or switch chat; @code{R} :: Switch role; @code{n} :: New session
+@item @code{o} :: Open or switch chat; @code{n} :: New session (switch role is inside Chat & Sessions: @code{S R})
 @item @code{S} :: Chat & sessions
 @item @code{M} :: Model & parameters
 @item @code{P} :: Prompts & history
 @item @code{C} :: Context
+@item @code{R} :: RAG
 @item @code{T} :: Tools & settings
 @item @code{A} :: Authentication
 @item @code{O} :: Roles

@@ -1138,9 +1138,10 @@ Cloud models appear in the list marked with <code class="code">☁</code>.
 </dd>
 <dt>Using the transient menu</dt>
 <dd><p>Press <code class="code">C-c O</code> for the transient menu.  The top level keeps direct
-open/switch, switch-role, and new-session actions and opens six larger menus:
-Chat &amp; Sessions, Model &amp; Parameters, Prompts &amp; History, Context, Tools &amp;
-Settings, and Authentication, plus Roles.
+open/switch and new-session actions (switch role is inside Chat &amp; Sessions,
+<code class="code">S R</code>) and opens seven larger menus: Chat &amp; Sessions, Model &amp;
+Parameters, Prompts &amp; History, Context, RAG, Tools &amp; Settings, and
+Authentication, plus Roles.
 </p>
 </dd>
 <dt>Attaching files</dt>
@@ -2720,18 +2721,20 @@ rather than a list of every command.  From here you can access:
 <li><strong class="strong">Chat &amp; Sessions</strong> (<code class="code">S</code>): Open or switch chat, switch role, roles directory, new/load/save/rename session, sessions directory, and rewind.
 </li><li><strong class="strong">Model &amp; Parameters</strong> (<code class="code">M</code>): Model selection, management, pull, recommended models, information, multishot, unload, keepalive, benchmark, thinking and thinking level; all parameters (<code class="code">G</code>), default/creative/precise profiles, reset, help, and the params-in-header toggle.
 </li><li><strong class="strong">Prompts &amp; History</strong> (<code class="code">P</code>): Show/set/reset the system prompt, global prompt toggle, user prompts, tone, prompt browsing, and history controls.
-</li><li><strong class="strong">Context</strong> (<code class="code">C</code>): Attachments, web search, project context, RAG, context display settings, and annotation.
+</li><li><strong class="strong">Context</strong> (<code class="code">C</code>): Attachments, web search, project context, context display settings, and annotation.
+</li><li><strong class="strong">RAG</strong> (<code class="code">R</code>): Index, search, and attach retrieval-augmented context.
 </li><li><strong class="strong">Tools &amp; Settings</strong> (<code class="code">T</code>): Tool calling, auto-execute, unguarded mode, tool list, in-buffer replacement, completion mode, debug, token statistics, Markdown conversion, history indicator, params-in-header, streaming, auto-scroll, backend, and airplane mode.
 </li><li><strong class="strong">Authentication</strong> (<code class="code">A</code>): Ollama Cloud and GitHub Copilot.
 </li><li><strong class="strong">Roles</strong> (<code class="code">O</code>): User-defined role commands.
 </li></ul>
 
 <ul class="itemize mark-bullet">
-<li><code class="code">o</code> :: Open or switch chat; <code class="code">R</code> :: Switch role; <code class="code">n</code> :: New session
+<li><code class="code">o</code> :: Open or switch chat; <code class="code">n</code> :: New session (switch role is inside Chat &amp; Sessions: <code class="code">S R</code>)
 </li><li><code class="code">S</code> :: Chat &amp; sessions
 </li><li><code class="code">M</code> :: Model &amp; parameters
 </li><li><code class="code">P</code> :: Prompts &amp; history
 </li><li><code class="code">C</code> :: Context
+</li><li><code class="code">R</code> :: RAG
 </li><li><code class="code">T</code> :: Tools &amp; settings
 </li><li><code class="code">A</code> :: Authentication
 </li><li><code class="code">O</code> :: Roles
