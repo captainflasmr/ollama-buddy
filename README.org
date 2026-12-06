@@ -11,7 +11,7 @@
 
 * Ollama Buddy
 
-An Emacs package for interacting with local LLMs via [[https://ollama.ai/][Ollama]], with support for remote providers (OpenAI, Claude, Gemini, Grok, Copilot, Codestral, DeepSeek, OpenRouter, OpenCode Go) and Ollama Cloud models. Requires Emacs 29.1+.
+An Emacs package for interacting with local LLMs via [[https://ollama.ai/][Ollama]], with support for Ollama Cloud models and remote providers registered through the generic provider system: OpenAI, Claude, Gemini, Grok, GitHub Copilot, Codestral, DeepSeek, OpenRouter, OpenCode Go, and any OpenAI-compatible server. Requires Emacs 29.1+.
 
 #+begin_src elisp
 (use-package ollama-buddy
@@ -77,18 +77,18 @@ Submit queries, swap models, view token usage and statistics:
 
 - *Plan Mode* -- Structured task planning with org-mode TODO integration.  =/plan= generates a step-by-step plan as TODO headings; cycle states with =S-<right>=; execute steps with =/plan-next= (with full tool calling support)
 - *Tool Calling* -- LLMs can invoke registered Emacs functions (file ops, shell commands, buffer search, calculations). Safe mode restricts to read-only tools; unguarded mode (=☠=) bypasses all prompts for uninterrupted execution.
-- *Multiple Providers* -- Local Ollama, Ollama Cloud, OpenAI, Claude, Gemini, Grok, GitHub Copilot, Codestral, DeepSeek, OpenRouter, OpenCode Go, and any generic OpenAI-compatible server (LM Studio, llama.cpp, vLLM, Jan…)
+- *Multiple Providers* -- Local Ollama and Ollama Cloud; OpenAI-compatible providers (OpenAI, Grok, GitHub Copilot, Codestral, DeepSeek, OpenRouter, OpenCode Go) and any OpenAI-compatible server (LM Studio, llama.cpp, vLLM, Jan…); Claude via the Anthropic Messages API; and Gemini.  Providers are registered through the generic provider system.
 - *Web Search* -- Inline =@search(query)= syntax for real-time web search via Ollama's API
 - *Interactive Menus* -- Transient popup menus with role-based command grouping
 - *Roles & Presets* -- Switchable command configurations (developer, writer, tutor, documenter, custom); each command carries a =:destination= hint (=chat= or =in-buffer=) so rewrites go to the right place automatically
 - *Sessions & History* -- Run several chat sessions concurrently, each with its own model, history, attachments, and in-flight request; save/load conversations and navigate prompt history; role-menu queries go to a disposable scratch session narrowed to the response while it streams (=ollama-buddy-narrow-scratch-response=) and requests are stateless unless =ollama-buddy-scratch-share-context= is set
-- *Thinking Block Folding* -- Reasoning model output (=<think>= tags, DeepSeek API) rendered as collapsible org headings; =TAB= on the heading to peek mid-stream
-- *File Attachments* -- Attach files and images (vision models) to conversations
+- *Thinking Block Folding* -- Reasoning output from local Ollama models (=<think>= tags and API thinking fields) rendered as collapsible org headings; =TAB= on the heading to peek mid-stream
+- *File Attachments* -- Attach files to conversations; native image input is supported for local Ollama vision models.
 - *Model Management* -- Provider-grouped Ollama local/cloud and external model lists; local/cloud pull, copy, delete, unload, and launch actions; external models select/info only; categorized recommendations; cloud model support
 - *Multishot & Benchmark* -- Send the same prompt to multiple models simultaneously; benchmark all models in one command with per-model timeout
 - *Parameters* -- Full control over temperature, top_k, top_p, and all Ollama API options
 - *Token Tracking* -- Real-time token usage statistics with graphs
-- *Skills* -- Specialized AI personas and task-specific instructions integrated into the User Prompts library; use `/skill` slash command or `@skill(name)` for inline expansion
+- *Skills* -- Specialized AI personas and task-specific instructions integrated into the User Prompts library; use =/skill= slash command or =@skill(name)= for inline expansion
 - *RAG* -- Index local documents and source code; retrieve relevant context via semantic search; inline =@rag(query)= syntax; configurable embedding backend (Ollama =/api/embed= or any OpenAI-compatible =/v1/embeddings= service, e.g. LM Studio)
 - *In-Buffer Replace* -- Stream LLM output directly into the source buffer, replacing the selected region (or the symbol at point when no region is selected) in-place; tri-state destination override (honour =:destination=, force chat, or force in-buffer; role menu =W= cycles while staying open); accept/reject confirmation; inline diff view (shown automatically on completion; =C-c d= toggles) with word-level smerge highlighting; automatic code-fence stripping
 
@@ -136,38 +136,6 @@ Submit queries, swap models, view token usage and statistics:
 
 See [[file:CHANGELOG.org]] for full history.
 
-* Alternative LLM Feature Comparison Matrix
-
-A cross-cutting view of key features across the major chat clients, to the best of my knowledge, I will try and keep up-to-date, but things are moving quickly!
-
-| Feature                     | [[https://github.com/karthink/gptel][gptel]] | [[https://github.com/xenodium/chatgpt-shell][chatgpt-shell]] | [[https://github.com/s-kostyaev/ellama][ellama]] | [[https://github.com/rksm/org-ai][org-ai]] | [[https://github.com/captainflasmr/ollama-buddy][ollama-buddy]] |
-|-----------------------------+-------+---------------+--------+--------+--------------|
-| Zero-config Ollama          | No    | No            | No     | No     | Yes          |
-| Works in any buffer         | Yes   | Yes           | Yes    | Yes    | Yes          |
-| Dedicated chat buffer       | Yes   | Yes           | Yes    | Yes    | Yes          |
-| Org-mode native output      | Yes   | Yes           | Yes    | Yes    | Yes          |
-| Streaming                   | Yes   | Yes           | Yes    | Yes    | Yes          |
-| Vision / image input        | Yes   | Yes           | Yes    | No     | Yes          |
-| Thinking block support      | Yes   | Yes           | Yes    | No     | Yes          |
-| Tool calling                | Yes   | Yes           | Yes    | No     | Yes          |
-| MCP support                 | Yes   | No            | Yes    | No     | No           |
-| RAG / document indexing     | No    | No            | Yes    | No     | Yes          |
-| Web search integration      | No    | No            | No     | No     | Yes          |
-| In-buffer replace / rewrite | Yes   | No            | Yes    | No     | Yes          |
-| Inline code completion      | No    | No            | No     | No     | Yes          |
-| Session save/load           | Yes   | Yes           | Yes    | Yes    | Yes          |
-| Transient menu              | Yes   | No            | Yes    | No     | Yes          |
-| Prompt history              | No    | Yes           | No     | No     | Yes          |
-| Multi-model comparison      | No    | No            | No     | No     | Yes          |
-| Slash commands              | No    | No            | No     | No     | Yes          |
-| Image generation            | No    | Yes           | No     | Yes    | No           |
-| Speech input/output         | No    | No            | No     | Yes    | No           |
-| Project integration         | No    | No            | No     | No     | Yes          |
-| Ollama Cloud models         | No    | No            | No     | No     | Yes          |
-| Curl backend fallback       | No    | No            | No     | No     | Yes          |
-| MELPA                       | Yes   | Yes           | Yes    | Yes    | Yes          |
-| Emacs requirement           | 27.1  | 28.1          | 28.1   | 27.1   | 29.1         |
-
 * Installation
 
 ** MELPA Simple
@@ -180,7 +148,7 @@ A cross-cutting view of key features across the major chat clients, to the best 
   ("C-c O" . ollama-buddy-transient-menu))
 #+end_src
 
-On first launch, press =C-c O= → =I= to install the bundled presets and user prompts for the full experience (see [[*Installing Presets and User Prompts][Installing Presets and User Prompts]]).
+On first launch, press =?= → =I= in the chat buffer (or =C-c O= → =I= from anywhere) to install the bundled presets and user prompts for the full experience (see [[*Installing Presets and User Prompts][Installing Presets and User Prompts]]).
 
 ** With Remote Providers (v4.0+ recommended)
 
@@ -268,7 +236,7 @@ Role presets and user prompts ship with the package but need to be copied into y
 
 *** From Emacs (recommended)
 
-Press =C-c O= → =I= (or =M-x ollama-buddy-install-extras=).  This copies the bundled directories from the installed package, or downloads them from GitHub if the package was installed without them.
+Press =?= → =I= in the chat buffer, or =C-c O= → =I= globally (or =M-x ollama-buddy-install-extras=).  This copies the bundled directories from the installed package, or downloads them from GitHub if the package was installed without them.
 
 *** Manual (shell)
 
@@ -277,10 +245,10 @@ cd ~/.emacs.d
 
 # extract out the ollama-buddy-presets and ollama-buddy-user-prompts
 curl -sL https://api.github.com/repos/captainflasmr/ollama-buddy/tarball/main | \
-    tar -xzf - --transform=’s|[^/]*/||’ \
+    tar -xzf - --transform='s|[^/]*/||' \
         --wildcards \
-        ‘*/ollama-buddy-presets/*’ \
-        ‘*/ollama-buddy-user-prompts/*’
+        '*/ollama-buddy-presets/*' \
+        '*/ollama-buddy-user-prompts/*'
 #+end_src
 
 The two directories installed are:
@@ -439,12 +407,12 @@ the direct Chat actions at the top.
 | C-c m / C-c M  | Model & parameters menu (models, thinking, profiles)       |
 | C-c P          | Prompts & history menu (system/user prompts, tone, browsing) |
 | C-c C          | Context menu (attachments, RAG, web search, project)       |
-| C-c H          | History menu                                               |
-| C-c S          | Sessions menu                                              |
+| C-c H          | History menu (specialized)                                 |
+| C-c S          | Sessions menu (specialized)                                |
 | C-c N          | New chat session                                           |
 | C-c T          | Tools & settings menu (tools, in-buffer, completion, toggles) |
-| C-c G          | Parameters menu                                            |
-| C-c +          | Settings menu                                              |
+| C-c G          | Parameters menu (specialized)                              |
+| C-c +          | Settings menu (specialized)                                |
 | C-c A          | Authentication menu (Ollama Cloud, Copilot)                |
 | M-p / M-n      | Previous/next prompt history                               |
 | M-r            | Search prompt history                                      |
@@ -546,13 +514,13 @@ Used by =ollama-buddy-completion.el= for inline ghost-text completions and for m
 | Feature                     | Supported | Notes                                               |
 |-----------------------------+-----------+-----------------------------------------------------|
 | Streaming responses         | Yes       | Default mode, toggleable                            |
-| Tool calling                | Yes       | Built-in tools + custom tool registration (v2.0.0+) |
-| Vision/Images               | Yes       | Base64 image encoding for multimodal models         |
+| Tool calling                | Yes       | Built-in tools + custom registration; all provider API types support the schema, but actual tool support depends on the model/provider |
+| Vision/Images               | Yes       | Native base64 image input for local Ollama vision models |
 | Structured outputs (JSON)   | Yes       | Local models only; Ollama Cloud does not support =format= |
 | Reproducible outputs (seed) | Yes       | Via parameters                                      |
 | Load/Unload models          | Yes       | Via model management buffer                         |
 | Cloud models                | Yes       | Auto-fetched from =ollama.com/api/tags= (v7.6+)     |
-| Thinking/Reasoning models   | Yes       | =think= toggle plus model-defined levels             |
+| Thinking/Reasoning models   | Yes       | =think= toggle and named levels for local Ollama models |
 
 * Roadmap
 
@@ -572,12 +540,11 @@ with a warning; use a local model for schema-constrained responses.
 
 *** Anthropic Messages API Compatibility
 
-Ollama v0.14+ implements =/v1/messages= endpoint compatible with Anthropic's API format.
-
-*Implementation considerations:*
-- Option to route Claude-format requests through local Ollama
-- Could simplify =ollama-buddy-claude.el= or provide fallback
-- Support for tool_use and tool_result content blocks
+Claude models are supported through the generic provider system, including
+tool_use/tool_result content blocks.  Local Ollama also exposes an
+Anthropic-compatible =/v1/messages= endpoint, but routing Claude-format
+requests through local Ollama is not currently implemented; a future
+fallback could use it.
 
 *** Image Generation Support
 
