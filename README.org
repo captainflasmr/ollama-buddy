@@ -452,7 +452,7 @@ package's integration, not to every capability Ollama itself offers.
 | =/api/create=             | POST   | Create a model from Modelfile/GGUF | No        | GGUF import uses the =ollama create= CLI; this endpoint is not used |
 | =/api/ps=                 | GET    | List running models                | Yes       | Running indicators and unload-all              |
 | =/api/embed=              | POST   | Generate embeddings from text      | Yes       | RAG via =ollama-buddy-rag.el=; OpenAI-compatible =/v1/embeddings= also supported |
-| =/api/version=            | GET    | Get Ollama version                 | Yes       | Displayed in the transient header              |
+| =/api/version=            | GET    | Get Ollama version                 | Yes       | Displayed in the welcome screen title          |
 | =HEAD /api/blobs/:digest= | HEAD   | Check if blob exists               | No        | Not needed for current functionality           |
 | =POST /api/blobs/:digest= | POST   | Push a blob                        | No        | Not needed for current functionality           |
 | Cancel requests           | Custom | Terminate ongoing request          | Yes       | =C-c C-k= in chat buffer                      |

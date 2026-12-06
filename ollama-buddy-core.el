@@ -2861,7 +2861,7 @@ following intro sections untouched."
          (message-text
           (concat
            (when (= (buffer-size) 0)
-             (concat "#+TITLE: Ollama Buddy\n"
+             (concat (format "#+TITLE: %s\n" (ollama-buddy--version-summary))
                      "#+OPTIONS: toc:nil author:t title:t\n"
                      "#+STARTUP: content\n\n"))
            info-lines

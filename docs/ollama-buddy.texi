@@ -1730,9 +1730,8 @@ Search and attach results to conversation context (@code{ollama-buddy-web-search
 @subsection Transient Menu
 
 Access the transient menu globally via @code{C-c O} (or with @code{?} in the chat
-buffer).  Its header shows the
-Ollama Buddy and Ollama versions.  It is organized as a compact launcher
-rather than a list of every command.  From here you can access:
+buffer).  It is organized as a compact launcher rather than a list of
+every command.  From here you can access:
 
 @itemize @bullet
 @item @strong{Chat & Sessions} (@code{S}): Open or switch chat, switch role, roles directory, new/load/save/rename session, sessions directory, and rewind.
@@ -3357,6 +3356,8 @@ Each terminal is paired with its correct command-line flag (@code{-e} for
 most, @code{--} for gnome-terminal, @code{start --} for wezterm).
 
 @section Welcome Screen
+
+The welcome screen title includes the Ollama Buddy and Ollama versions.
 
 When frontends are detected, the welcome screen shows an indicator:
 

@@ -2583,9 +2583,8 @@ When you send the prompt, Ollama Buddy will:
 :CLASS: subsection
 :END:
 Access the transient menu globally via =C-c O= (or with =?= in the chat
-buffer).  Its header shows the Ollama Buddy
-and Ollama versions.  It is organized as a compact launcher rather than a
-list of every command.  From here you can access:
+buffer).  It is organized as a compact launcher rather than a list of
+every command.  From here you can access:
 
 - *Chat & Sessions* (=S=): Open or switch chat, switch role, roles
   directory, new/load/save/rename session, sessions directory, and rewind.
@@ -4778,6 +4777,8 @@ most, =--= for gnome-terminal, =start --= for wezterm).
 :CUSTOM_ID: welcome-screen
 :CLASS: section
 :END:
+The welcome screen title includes the Ollama Buddy and Ollama versions.
+
 When frontends are detected, the welcome screen shows an indicator:
 
 #+begin_src example-preformatted
