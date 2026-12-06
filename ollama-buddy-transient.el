@@ -179,9 +179,8 @@ PREDICATE is called with no arguments; the label shows [on] or [off]."
     ("s" "Thinking level" ollama-buddy-set-thinking-level)]])
 
 (transient-define-prefix ollama-buddy-transient-prompts-menu ()
-  "System prompts, prompt library, prompt browsing, and history controls."
+  "System prompts, prompt library, and history controls."
   [["System Prompt"
-    ("s" "Show current" ollama-buddy-show-system-prompt-info)
     ("S" "Set from current prompt" ollama-buddy-set-system-prompt)
     ("R" "Reset current" ollama-buddy-reset-system-prompt)
     ("<" (lambda ()
@@ -189,13 +188,10 @@ PREDICATE is called with no arguments; the label shows [on] or [off]."
                      "Global prompt" (lambda () ollama-buddy-global-system-prompt-enabled))))
      ollama-buddy-toggle-global-system-prompt :transient t)]
    ["Prompt Library"
-    ("u" "User prompts" ollama-buddy-transient-user-prompts-menu)
-    ("~" "Set tone" ollama-buddy-set-tone)]
-   ["Browse Prompts"
-    ("p" "Previous prompt" ollama-buddy-previous-history)
-    ("n" "Next prompt" ollama-buddy-next-history)
-    ("r" "Search prompts" ollama-buddy-history-search)
-    ("b" "Rewind" (lambda () (interactive) (ollama-buddy-rewind t)))]
+    ("a" "Save current prompt" ollama-buddy-user-prompts-save)
+    ("n" "Create new prompt" ollama-buddy-user-prompts-create-new)
+    ("E" "Edit prompt" ollama-buddy-user-prompts-edit)
+    ("d" "Delete prompt" ollama-buddy-user-prompts-delete)]
    ["History"
     ("t" (lambda ()
            (funcall (ollama-buddy-transient--on-off-label
@@ -350,7 +346,13 @@ PREDICATE is called with no arguments; the label shows [on] or [off]."
    (lambda () (ollama-buddy--version-summary))
    ["Chat"
     ("o" "Open or switch chat" ollama-buddy--open-chat)
-    ("n" "New session" ollama-buddy-sessions-new)]
+    ("n" "New session" ollama-buddy-sessions-new)
+    ("g" "Manage models" ollama-buddy-manage-models)
+    ("r" "Recommended models" ollama-buddy-recommended-models)
+    ("j" "Set as System Prompt" ollama-buddy-user-prompts-load)
+    ("l" "List All Prompts" ollama-buddy-user-prompts-list)
+    ("~" "Set tone" ollama-buddy-set-tone)
+    ("s" "Show current system prompt" ollama-buddy-show-system-prompt-info)]
    ["Toggles"
     ("t" (lambda ()
            (funcall (ollama-buddy-transient--on-off-label
@@ -368,7 +370,7 @@ PREDICATE is called with no arguments; the label shows [on] or [off]."
                      "Unguarded"
                      (lambda () (bound-and-true-p ollama-buddy-tools-unguarded)))))
      ollama-buddy-transient--tools-unguarded :transient t)
-    ("g" (lambda ()
+    ("G" (lambda ()
            (funcall (ollama-buddy-transient--on-off-label
                      "Auto-scroll" (lambda () ollama-buddy-auto-scroll))))
      ollama-buddy-toggle-auto-scroll :transient t)
@@ -558,9 +560,7 @@ PREDICATE is called with no arguments; the label shows [on] or [off]."
   "Transient menu for user system prompts."
   ["User System Prompts"
    [("a" "Save Current" ollama-buddy-user-prompts-save)
-    ("j" "Set as System Prompt" ollama-buddy-user-prompts-load)
-    ("n" "Create New" ollama-buddy-user-prompts-create-new)
-    ("l" "List All Prompts" ollama-buddy-user-prompts-list)]
+    ("n" "Create New" ollama-buddy-user-prompts-create-new)]
    [("e" "Edit Prompt" ollama-buddy-user-prompts-edit)
     ("s" "Set with Current Prompt" ollama-buddy-set-system-prompt)
     ("d" "Delete Prompt" ollama-buddy-user-prompts-delete)]])

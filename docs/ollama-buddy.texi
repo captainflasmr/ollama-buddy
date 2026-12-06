@@ -627,7 +627,7 @@ Open the Authentication sub-menu.
 @item @kbd{M-p} / @kbd{M-n}
 Move through prompt history.
 @item @kbd{M-r}
-Search prompt history.  Also available under @kbd{C-c P} @kbd{r}.
+Search prompt history.
 @item @kbd{@@} / @kbd{/}
 Inline @-command and slash-command completion in the prompt area.
 Outside the prompt these insert the literal character.
@@ -797,7 +797,7 @@ You can also:
 @itemize @bullet
 @item Use @code{M-x ollama-buddy-send-continue} to send ``continue'' without
 typing anything --- useful when a model stops mid-response or after tool results
-@item Use @code{C-c P b} (or @code{/rewind}) to rewind the conversation to a previous prompt
+@item Use @code{M-x ollama-buddy-rewind} (or @code{/rewind}) to rewind the conversation to a previous prompt
 @item Use @code{M-p} and @code{M-n} to navigate through prompt history
 @item Press @code{C-c C-k} to cancel a request if it's taking too long
 @item Press @code{C-a} for smart beginning-of-line: first press jumps to the start of the prompt text (after ``>> PROMPT:''), second press goes to column 0
@@ -1014,13 +1014,13 @@ System prompts allow you to define the AI's behavior:
 
 @table @asis
 @item Setting a system prompt
-Type your system prompt, then choose ``Set with Current Prompt'' from the Prompts menu (@code{C-c P u s})
+Type your system prompt, then choose ``Set from current prompt'' from the Prompts menu (@code{C-c P S})
 
 @item Viewing the current system prompt
-Press @code{C-c P s s}
+Press @code{s} in the top-level transient (or @code{C-c O s} globally)
 
 @item Resetting the system prompt
-Press @code{C-c P s r}, or use the System Prompts menu (@kbd{C-c P s}) then @code{r}
+Press @code{C-c P R}
 
 @end table
 
@@ -1736,10 +1736,11 @@ rather than a list of every command.  From here you can access:
 
 @itemize @bullet
 @item @strong{Chat & Sessions} (@code{S}): Open or switch chat, switch role, roles directory, new/load/save/rename session, sessions directory, and rewind.
-@item @strong{Toggles} (@code{t/e/u/g/!}): Stateful toggles for tools, auto-execute, unguarded mode, auto-scroll, and airplane mode.
+@item @strong{Chat actions} (@code{o/n/g/r/j/l/~s}): Open or switch chat, start a new session, manage models, browse recommended models, set a saved prompt as the system prompt, list all prompts, choose a response tone, and show the current system prompt.
+@item @strong{Toggles} (@code{t/e/u/G/!}): Stateful toggles for tools, auto-execute, unguarded mode, auto-scroll, and airplane mode.
 @item @strong{Model} (@code{M}): Model selection, management, pull, recommended models, information, multishot, unload, keepalive, benchmark, thinking and thinking level.
 @item @strong{Parameters} (@code{P}): All parameters, default/creative/precise profiles, reset, help, and the params-in-header toggle.
-@item @strong{Prompts & History} (@code{H}): Show/set/reset the system prompt, global prompt toggle, user prompts, tone, prompt browsing, and history controls.
+@item @strong{Prompts & History} (@code{H}): Set/reset the system prompt, global prompt toggle, prompt library actions, and history controls.
 @item @strong{Context} (@code{C}): Attachments, web search, project context, context display settings, and annotation.
 @item @strong{RAG} (@code{R}): Index, search, and attach retrieval-augmented context.
 @item @strong{Tools & Settings} (@code{T}): Tool list, in-buffer replacement, completion mode, debug, token statistics, Markdown conversion, history indicator, params-in-header, streaming, and backend.
@@ -1748,11 +1749,11 @@ rather than a list of every command.  From here you can access:
 @end itemize
 
 @itemize @bullet
-@item @code{o} :: Open or switch chat; @code{n} :: New session (switch role is inside Chat & Sessions: @code{S R})
+@item @code{o} :: Open or switch chat; @code{n} :: New session; @code{g} :: Manage models; @code{r} :: Recommended models; @code{j} :: Set as System Prompt; @code{l} :: List All Prompts; @code{~} :: Set tone; @code{s} :: Show current system prompt (switch role is inside Chat & Sessions: @code{S R})
 @item @code{t} :: Tools
 @item @code{e} :: Auto-execute
 @item @code{u} :: Unguarded
-@item @code{g} :: Auto-scroll
+@item @code{G} :: Auto-scroll
 @item @code{!} :: Airplane mode
 @item @code{S} :: Chat & sessions
 @item @code{M} :: Model
@@ -1765,7 +1766,7 @@ rather than a list of every command.  From here you can access:
 @item @code{O} :: Roles
 @end itemize
 
-The top-level toggles (@code{t/e/u/g/!}) show live @code{[on]}/@code{[off]} state and keep the transient open; the in-buffer destination and backend labels also show live state.
+The top-level toggles (@code{t/e/u/G/!}) show live @code{[on]}/@code{[off]} state and keep the transient open; the in-buffer destination and backend labels also show live state.
 
 These chat-buffer shortcuts remain available; the top-level transient uses the merged menus above:
 
@@ -2113,14 +2114,14 @@ or press @code{C-c H t} in the chat buffer.
 You can rewind a conversation to a previous prompt in several ways:
 
 @itemize @bullet
-@item @code{C-c P b} (or @code{/rewind}) --- when point is on a prompt heading, rewinds
+@item @code{M-x ollama-buddy-rewind} --- when point is on a prompt heading, rewinds
 directly to that prompt.  Otherwise falls back to @code{completing-read}.
 @item @code{/rewind} --- slash command that always presents @code{completing-read}.
-@item @code{C-c P} @result{} @code{b} --- Prompts menu ``Rewind'', always presents
+@item @code{b} in the top-level Chat & Sessions menu (@code{S b}) --- always presents
 @code{completing-read}.
 @end itemize
 
-When using @code{C-c P b} on a heading, you can navigate there with:
+When using @code{M-x ollama-buddy-rewind} on a heading, you can navigate there with:
 
 @itemize @bullet
 @item Fold the buffer to show only prompt headings (@code{S-TAB} to cycle global visibility).
@@ -2149,50 +2150,48 @@ The User System Prompts feature allows you to save, organize, and reuse effectiv
 
 System prompts play a crucial role in guiding AI behavior and response quality. A well-crafted system prompt can dramatically improve the relevance, accuracy, and style of AI responses.
 
-@section Accessing the System Prompts Menu
+@section Accessing the Prompt Library
 
-To access the system prompts menu:
+The prompt library actions live directly in the Prompts & History menu:
 @example
-M-x ollama-buddy-transient-user-prompts-menu
+M-x ollama-buddy-transient-prompts-menu
 @end example
-or press @code{C-c P u} in the chat buffer.
+or press @code{C-c P} in the chat buffer.
 
-This opens a transient menu with the following options:
+The prompt library entries are:
 
 @table @asis
-@item Save current (S)
+@item Save current (a)
 Save your active system prompt for future reuse
 
-@item Load prompt (L)
-Select a previously saved prompt to apply
-
-@item Create new (N)
+@item Create new (n)
 Start fresh with a new prompt
 
-@item List all Prompts (l)
-View your entire prompt collection
-
-@item Edit prompt (e)
+@item Edit prompt (E)
 Modify an existing prompt
-
-@item Set with current prompt (s)
-Set the current text as a system prompt
 
 @item Delete prompt (d)
 Remove prompts you no longer need
 
-@item Reset prompt (r)
-Clear the system prompt setting
+@item Set from current prompt (S)
+Set the current text as a system prompt
 @end table
+
+The same menu also contains system-prompt set/reset (@code{S} / @code{R} / @code{<})
+and history controls (@code{t} / @code{x} / @code{e} / @code{m}).  Show current system
+prompt is at the top level on @code{s}, and Set tone is at the top level on @code{~}.
+
+From the top-level transient, @code{j} loads a saved prompt as the system
+prompt and @code{l} lists the whole collection.  The same commands are available
+as @code{M-x ollama-buddy-user-prompts-load} and @code{M-x ollama-buddy-user-prompts-list}.
 
 @section Saving System Prompts
 
 To save a system prompt:
 
 @enumerate
-@item Set a system prompt by typing it and pressing @code{C-c P u s}
-@item Open the system prompts menu with @code{C-c P s}
-@item Press @code{S} to save the current system prompt
+@item Type the prompt and press @code{C-c P S} to set it as the current system prompt
+@item Press @code{C-c P a} to save the current system prompt
 @item Enter a category (from predefined options or create your own)
 @item Enter a descriptive title for your prompt
 @item The prompt will be saved to your prompts directory
@@ -2203,8 +2202,7 @@ To save a system prompt:
 To load a previously saved prompt:
 
 @enumerate
-@item Press @code{C-c P s} to open the system prompts menu
-@item Press @code{j} to set as system prompt
+@item Press @code{j} in the top-level transient (or run @code{M-x ollama-buddy-user-prompts-load})
 @item Select a prompt from the completion interface
 @item The prompt will be loaded and set as your current system prompt
 @end enumerate
@@ -2219,7 +2217,7 @@ To view your entire prompt collection:
 @example
 M-x ollama-buddy-user-prompts-list
 @end example
-or press @code{C-c P u l}.
+or press @code{l} in the top-level transient.
 
 @section Unified Skills
 
@@ -2259,7 +2257,7 @@ To edit an existing prompt:
 @example
 M-x ollama-buddy-user-prompts-edit
 @end example
-or press @code{C-c P u e}.
+or press @code{C-c P E}.
 
 This opens the prompt file in an Org mode buffer where you can make changes and save.
 
@@ -2269,7 +2267,7 @@ To create a new prompt from scratch:
 @example
 M-x ollama-buddy-user-prompts-create-new
 @end example
-or press @code{C-c P u n}.
+or press @code{C-c P n}.
 
 This opens a template with Org headers where you can enter your prompt content.
 
@@ -2279,7 +2277,7 @@ To delete a prompt:
 @example
 M-x ollama-buddy-user-prompts-delete
 @end example
-or press @code{C-c P u d}.
+or press @code{C-c P d}.
 
 You'll be asked to confirm before the prompt is deleted.
 
@@ -2403,7 +2401,7 @@ Balance constructive criticism with acknowledgment of well-written code.
 @subsection Python Code Assistance
 
 @enumerate
-@item Load your "Python Expert" system prompt with @code{C-c P u l}
+@item Load your "Python Expert" system prompt with @code{j} in the top-level transient (or @code{M-x ollama-buddy-user-prompts-load})
 @item Ask coding questions or paste code for analysis
 @item The AI responds with Python-specific expertise
 @item Save the conversation as a session for future reference
@@ -2412,7 +2410,7 @@ Balance constructive criticism with acknowledgment of well-written code.
 @subsection Technical Writing Help
 
 @enumerate
-@item Create a new system prompt for technical writing (@code{C-c P u n})
+@item Create a new system prompt for technical writing (@code{C-c P n})
 @item Define the AI's role as a technical writing assistant
 @item Save the prompt in the "writing" category
 @item Load this prompt whenever you need help with documentation
@@ -3590,11 +3588,11 @@ array whose items have @code{sl}, @code{el}, @code{text}, and
 Structured output guarantees the model returns exactly this shape,
 which makes unattended batching reliable.
 
-You can inspect the active schema at any time with
-@kbd{C-c P s s} (@code{ollama-buddy-show-system-prompt-info}) --
-the system-prompt buffer now shows the loaded @code{#+FORMAT:}
-schema alongside the prompt content when structured output is
-armed.
+You can inspect the active schema at any time with @code{s} in the
+top-level transient, @code{C-c O s} globally, or
+@code{M-x ollama-buddy-show-system-prompt-info} --- the system-prompt
+buffer now shows the loaded @code{#+FORMAT:} schema alongside the prompt
+content when structured output is armed.
 
 @section Database shape
 
@@ -3660,7 +3658,7 @@ To toggle the global system prompt on or off:
 @example
 M-x ollama-buddy-toggle-global-system-prompt
 @end example
-or press @code{C-c P <} in the chat buffer. Also available from the Prompts sub-menu.
+or press @code{C-c P <} in the chat buffer. Also available from the Prompts & History menu.
 
 @section How It Works
 
@@ -3688,7 +3686,7 @@ To select a tone:
 @example
 M-x ollama-buddy-set-tone
 @end example
-or press @code{C-c P ~} in the chat buffer. Also available from the Prompts sub-menu.
+or press @code{?} then @code{~} in the chat buffer (or @code{C-c O ~} globally).
 
 @section Built-in Tones
 
@@ -4787,7 +4785,7 @@ For more control over system prompts:
 @example
 (ollama-buddy-set-system-prompt)
 @end example
-Enter your system prompt, then choose ``Set with Current Prompt'' from the Prompts menu (@code{C-c P u s}).
+Enter your system prompt, then choose ``Set from current prompt'' from the Prompts menu (@code{C-c P S}).
 
 @section Using Direct API Access
 

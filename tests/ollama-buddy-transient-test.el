@@ -198,7 +198,6 @@
 (ert-deftest ollama-buddy-test-transient-actions ()
   "The transient provides the chat actions and current sub-menus."
   :tags '(ui)
-  (should-not (ollama-buddy-test--transient-command "s"))
   (should-not (ollama-buddy-test--transient-command "x"))
   (should (eq (ollama-buddy-test--transient-command "o")
               #'ollama-buddy--open-chat))
@@ -209,10 +208,22 @@
               #'ollama-buddy-roles-switch-role))
   (should (eq (ollama-buddy-test--transient-command "n")
               #'ollama-buddy-sessions-new))
+  (should (eq (ollama-buddy-test--transient-command "g")
+              #'ollama-buddy-manage-models))
+  (should (eq (ollama-buddy-test--transient-command "r")
+              #'ollama-buddy-recommended-models))
+  (should (eq (ollama-buddy-test--transient-command "j")
+              #'ollama-buddy-user-prompts-load))
+  (should (eq (ollama-buddy-test--transient-command "l")
+              #'ollama-buddy-user-prompts-list))
+  (should (eq (ollama-buddy-test--transient-command "~")
+              #'ollama-buddy-set-tone))
+  (should (eq (ollama-buddy-test--transient-command "s")
+              #'ollama-buddy-show-system-prompt-info))
   (dolist (pair '(("t" . ollama-buddy-transient--tools-toggle)
                   ("e" . ollama-buddy-transient--tools-auto-execute)
                   ("u" . ollama-buddy-transient--tools-unguarded)
-                  ("g" . ollama-buddy-toggle-auto-scroll)
+                  ("G" . ollama-buddy-toggle-auto-scroll)
                   ("!" . ollama-buddy-toggle-airplane-mode)))
     (should (eq (ollama-buddy-test--transient-command (car pair))
                 (cdr pair)))
@@ -238,14 +249,11 @@
               #'ollama-buddy-role-transient-menu))
   ;; Merged menus replace the old top-level parameter and settings
   ;; entries, while the direct chat actions remain available.
-  (dolist (key '("G" "+"))
-    (should-not (ollama-buddy-test--transient-command key)))
+  (should-not (ollama-buddy-test--transient-command "+"))
   ;; Lowercase sub-menu keys should be gone from the transient.
   (dolist (key '("m" "p" "c" "h"))
     (should-not (ollama-buddy-test--transient-command key)))
-  (should-not (ollama-buddy-test--transient-command "l"))
   ;; Removed entries must stay removed.
-  (should-not (ollama-buddy-test--transient-command "j"))
   (should-not (ollama-buddy-test--transient-command "K")))
 
 (ert-deftest ollama-buddy-test-merged-transient-menus ()
@@ -258,10 +266,11 @@
                  "t" "s"))
     (should (ollama-buddy-test--suffix-command
              'ollama-buddy-transient-model-menu key)))
-  (dolist (key '("s" "S" "R" "<" "u" "~" "p" "n" "r" "b"
-                 "t" "x" "e" "m"))
+  (dolist (key '("S" "R" "<" "a" "n" "E" "d" "t" "x" "e" "m"))
     (should (ollama-buddy-test--suffix-command
              'ollama-buddy-transient-prompts-menu key)))
+  (should-not (ollama-buddy-test--suffix-command
+               'ollama-buddy-transient-prompts-menu "s"))
   (dolist (key '("a" "d" "l" "0" "w" "j" "p" "c" "D"
                  "i" "$" "%" "&" "n"))
     (should (ollama-buddy-test--suffix-command
@@ -319,16 +328,23 @@
               #'ollama-buddy-sessions-rename))
   (should (eq (ollama-buddy-test--suffix-command 'ollama-buddy-transient-sessions-menu "d")
               #'ollama-buddy-sessions-directory))
-  ;; Prompt browsing moved from History to the Prompts menu.
-  (should (eq (ollama-buddy-test--suffix-command 'ollama-buddy-transient-prompts-menu "p")
-              #'ollama-buddy-previous-history))
+  ;; Browse Prompts was removed from the Prompts & History menu.
+  (dolist (key '("p" "r" "b"))
+    (should-not (ollama-buddy-test--suffix-command
+                 'ollama-buddy-transient-prompts-menu key)))
+  ;; Prompt Library actions live directly in the Prompts & History menu.
+  (should-not (ollama-buddy-test--suffix-command
+               'ollama-buddy-transient-prompts-menu "u"))
+  (should (eq (ollama-buddy-test--suffix-command 'ollama-buddy-transient-prompts-menu "a")
+              #'ollama-buddy-user-prompts-save))
   (should (eq (ollama-buddy-test--suffix-command 'ollama-buddy-transient-prompts-menu "n")
-              #'ollama-buddy-next-history))
-  (should (eq (ollama-buddy-test--suffix-command 'ollama-buddy-transient-prompts-menu "r")
-              #'ollama-buddy-history-search))
-  (should (eq (ollama-buddy-test--suffix-command 'ollama-buddy-transient-prompts-menu "u")
-              #'ollama-buddy-transient-user-prompts-menu))
-  (should (functionp (ollama-buddy-test--suffix-command 'ollama-buddy-transient-prompts-menu "b")))
+              #'ollama-buddy-user-prompts-create-new))
+  (should (eq (ollama-buddy-test--suffix-command 'ollama-buddy-transient-prompts-menu "E")
+              #'ollama-buddy-user-prompts-edit))
+  (should (eq (ollama-buddy-test--suffix-command 'ollama-buddy-transient-prompts-menu "d")
+              #'ollama-buddy-user-prompts-delete))
+  (should-not (ollama-buddy-test--suffix-command
+               'ollama-buddy-transient-prompts-menu "~"))
   (dolist (key '("p" "n" "s"))
     (should-not (ollama-buddy-test--suffix-command 'ollama-buddy-transient-history-menu key)))
   (should (eq (ollama-buddy-test--suffix-command 'ollama-buddy-transient-history-menu "t")
@@ -342,7 +358,11 @@
   (should (eq (ollama-buddy-test--suffix-command 'ollama-buddy-transient-user-prompts-menu "a")
               #'ollama-buddy-user-prompts-save))
   (should (eq (ollama-buddy-test--suffix-command 'ollama-buddy-transient-user-prompts-menu "n")
-              #'ollama-buddy-user-prompts-create-new)))
+              #'ollama-buddy-user-prompts-create-new))
+  ;; Set as System Prompt and List All Prompts were removed from the menu.
+  (dolist (key '("j" "l"))
+    (should-not (ollama-buddy-test--suffix-command
+                 'ollama-buddy-transient-user-prompts-menu key))))
 
 (ert-deftest ollama-buddy-test-no-duplicate-submenu-actions ()
   "Actions duplicated across sub-menus are kept in one place only."

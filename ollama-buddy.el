@@ -974,7 +974,8 @@ Everything from the selected prompt onward is removed, the
 conversation history is truncated, and the prompt text is
 pre-filled so you can edit and resend.
 
-Typically invoked via the Prompts menu (=C-c P b=) or =/rewind=."
+Typically invoked via =M-x ollama-buddy-rewind=, =/rewind=, or =b= in
+the top-level Chat & Sessions menu."
   (interactive "P")
   (with-current-buffer (get-buffer-create ollama-buddy--chat-buffer)
     (let ((prompt-text nil)

@@ -1138,7 +1138,7 @@ Settings keeps the legacy =C-c += key.
 - =C-c += :: Open the Settings sub-menu.
 - =C-c A= :: Open the Authentication sub-menu.
 - =M-p= / =M-n= :: Move through prompt history.
-- =M-r= :: Search prompt history.  Also available under =C-c P= then =r=.
+- =M-r= :: Search prompt history.
 - =@= / =/= :: Inline @-command and slash-command completion in the prompt
   area.  Outside the prompt these insert the literal character.
 
@@ -1358,7 +1358,7 @@ You can also:
 - Use =M-x ollama-buddy-send-continue= to send “continue” without typing
   anything --- useful when a model stops mid-response or after tool
   results
-- Use =C-c P b= (or =/rewind=) to rewind the conversation to a previous prompt
+- Use =M-x ollama-buddy-rewind= (or =/rewind=) to rewind the conversation to a previous prompt
 - Use =M-p= and =M-n= to navigate through prompt history
 - Press =C-c C-k= to cancel a request if it's taking too long
 - Press =C-a= for smart beginning-of-line: first press jumps to the
@@ -1574,12 +1574,12 @@ Available =/= commands (filtered by loaded modules):
 :END:
 System prompts allow you to define the AI's behavior:
 
-- Setting a system prompt :: Type your system prompt, then choose “Set with Current Prompt” from the Prompts menu (=C-c P u s=)
+- Setting a system prompt :: Type your system prompt, then choose “Set from current prompt” from the Prompts menu (=C-c P S=)
 
-- Viewing the current system prompt :: Press =C-c P s s=
+- Viewing the current system prompt :: Press =s= in the top-level transient
+  (or =C-c O s= globally)
 
-- Resetting the system prompt :: Press =C-c P s r=, or use the System Prompts
-  menu (=C-c P s=) then =r=
+- Resetting the system prompt :: Press =C-c P R=
 
 Example system prompt:
 
@@ -2589,15 +2589,19 @@ list of every command.  From here you can access:
 
 - *Chat & Sessions* (=S=): Open or switch chat, switch role, roles
   directory, new/load/save/rename session, sessions directory, and rewind.
-- *Toggles* (=t/e/u/g/!=): Stateful toggles for tools, auto-execute,
+- *Chat actions* (=o/n/g/r/j/l/~s=): Open or switch chat, start a new session,
+  manage models, browse recommended models, set a saved prompt as the system
+  prompt, list all prompts, choose a response tone, and show the current
+  system prompt.
+- *Toggles* (=t/e/u/G/!=): Stateful toggles for tools, auto-execute,
   unguarded mode, auto-scroll, and airplane mode.
 - *Model* (=M=): Model selection, management, pull, recommended models,
   information, multishot, unload, keepalive, benchmark, thinking and
   thinking level.
 - *Parameters* (=P=): All parameters, default/creative/precise profiles,
   reset, help, and the params-in-header toggle.
-- *Prompts & History* (=H=): Show/set/reset the system prompt, global prompt
-  toggle, user prompts, tone, prompt browsing, and history controls.
+- *Prompts & History* (=H=): Set/reset the system prompt, global prompt
+  toggle, prompt library actions, and history controls.
 - *Context* (=C=): Attachments, web search, project context, context
   display settings, and annotation.
 - *RAG* (=R=): Index, search, and attach retrieval-augmented context.
@@ -2607,11 +2611,11 @@ list of every command.  From here you can access:
 - *Authentication* (=A=): Ollama Cloud and GitHub Copilot.
 - *Roles* (=O=): User-defined role commands.
 
-- =o= :: Open or switch chat; =n= :: New session (switch role is inside Chat & Sessions: =S R=)
+- =o= :: Open or switch chat; =n= :: New session; =g= :: Manage models; =r= :: Recommended models; =j= :: Set as System Prompt; =l= :: List All Prompts; =~= :: Set tone; =s= :: Show current system prompt (switch role is inside Chat & Sessions: =S R=)
 - =t= :: Tools
 - =e= :: Auto-execute
 - =u= :: Unguarded
-- =g= :: Auto-scroll
+- =G= :: Auto-scroll
 - =!= :: Airplane mode
 - =S= :: Chat & sessions
 - =M= :: Model
@@ -2623,7 +2627,7 @@ list of every command.  From here you can access:
 - =A= :: Authentication
 - =O= :: Roles
 
-The top-level toggles (=t/e/u/g/!=) show live =[on]=/=[off]= state and keep
+The top-level toggles (=t/e/u/G/!=) show live =[on]=/=[off]= state and keep
 the transient open; the in-buffer destination and backend labels also show
 live state.
 
@@ -3118,13 +3122,13 @@ or press =C-c H t= in the chat buffer.
 :END:
 You can rewind a conversation to a previous prompt in several ways:
 
-- =C-c P b= (or =/rewind=) --- when point is on a prompt heading, rewinds
+- =M-x ollama-buddy-rewind= --- when point is on a prompt heading, rewinds
   directly to that prompt. Otherwise falls back to =completing-read=.
 - =/rewind= --- slash command that always presents =completing-read=.
-- =C-c P= ⇒ =b= --- Prompts menu “Rewind”, always presents
+- =b= in the top-level Chat & Sessions menu (=S b=) --- always presents
   =completing-read=.
 
-When using =C-c P b= on a heading, you can navigate there with:
+When using =M-x ollama-buddy-rewind= on a heading, you can navigate there with:
 
 - Fold the buffer to show only prompt headings (=S-TAB= to cycle global
   visibility).
@@ -3188,31 +3192,33 @@ relevance, accuracy, and style of AI responses.
 :CUSTOM_ID: accessing-the-system-prompts-menu
 :CLASS: section
 :END:
-To access the system prompts menu:
+The prompt library actions live directly in the Prompts & History menu:
 
 #+begin_src example-preformatted
-M-x ollama-buddy-transient-user-prompts-menu
+M-x ollama-buddy-transient-prompts-menu
 #+end_src
 
-or press =C-c P u= in the chat buffer.
+or press =C-c P= in the chat buffer.
 
-This opens a transient menu with the following options:
+The prompt library entries are:
 
-- Save current (S) :: Save your active system prompt for future reuse
+- Save current (a) :: Save your active system prompt for future reuse
 
-- Load prompt (L) :: Select a previously saved prompt to apply
+- Create new (n) :: Start fresh with a new prompt
 
-- Create new (N) :: Start fresh with a new prompt
-
-- List all Prompts (l) :: View your entire prompt collection
-
-- Edit prompt (e) :: Modify an existing prompt
-
-- Set with current prompt (s) :: Set the current text as a system prompt
+- Edit prompt (E) :: Modify an existing prompt
 
 - Delete prompt (d) :: Remove prompts you no longer need
 
-- Reset prompt (r) :: Clear the system prompt setting
+- Set from current prompt (S) :: Set the current text as a system prompt
+
+The same menu also contains system-prompt set/reset (=S= / =R= / =<=)
+and history controls (=t= / =x= / =e= / =m=).  Show current system prompt
+is at the top level on =s=, and Set tone is at the top level on =~=.
+
+From the top-level transient, =j= loads a saved prompt as the system
+prompt and =l= lists the whole collection.  The same commands are available
+as =M-x ollama-buddy-user-prompts-load= and =M-x ollama-buddy-user-prompts-list=.
 
 <<Saving-System-Prompts>>
 *** 13.3 Saving System Prompts [[#Saving-System-Prompts][¶]]
@@ -3222,12 +3228,11 @@ This opens a transient menu with the following options:
 :END:
 To save a system prompt:
 
-1. Set a system prompt by typing it and pressing =C-c P u s=
-2. Open the system prompts menu with =C-c P s=
-3. Press =S= to save the current system prompt
-4. Enter a category (from predefined options or create your own)
-5. Enter a descriptive title for your prompt
-6. The prompt will be saved to your prompts directory
+1. Type the prompt and press =C-c P S= to set it as the current system prompt
+2. Press =C-c P a= to save the current system prompt
+3. Enter a category (from predefined options or create your own)
+4. Enter a descriptive title for your prompt
+5. The prompt will be saved to your prompts directory
 
 <<Loading-Saved-Prompts>>
 *** 13.4 Loading Saved Prompts [[#Loading-Saved-Prompts][¶]]
@@ -3237,10 +3242,9 @@ To save a system prompt:
 :END:
 To load a previously saved prompt:
 
-1. Press =C-c P s= to open the system prompts menu
-2. Press =j= to set as system prompt
-3. Select a prompt from the completion interface
-4. The prompt will be loaded and set as your current system prompt
+1. Press =j= in the top-level transient (or run =M-x ollama-buddy-user-prompts-load=)
+2. Select a prompt from the completion interface
+3. The prompt will be loaded and set as your current system prompt
 
 Prompts are displayed in the format "=category: title=" for easy
 selection.
@@ -3265,7 +3269,7 @@ To view your entire prompt collection:
 M-x ollama-buddy-user-prompts-list
 #+end_src
 
-or press =C-c P u l=.
+or press =l= in the top-level transient.
 
 <<Unified-Skills>>
 *** 13.6 Unified Skills [[#Unified-Skills][¶]]
@@ -3343,7 +3347,7 @@ To edit an existing prompt:
 M-x ollama-buddy-user-prompts-edit
 #+end_src
 
-or press =C-c P u e=.
+or press =C-c P E=.
 
 This opens the prompt file in an Org mode buffer where you can make
 changes and save.
@@ -3360,7 +3364,7 @@ To create a new prompt from scratch:
 M-x ollama-buddy-user-prompts-create-new
 #+end_src
 
-or press =C-c P u n=.
+or press =C-c P n=.
 
 This opens a template with Org headers where you can enter your prompt
 content.
@@ -3377,7 +3381,7 @@ To delete a prompt:
 M-x ollama-buddy-user-prompts-delete
 #+end_src
 
-or press =C-c P u d=.
+or press =C-c P d=.
 
 You'll be asked to confirm before the prompt is deleted.
 
@@ -3548,7 +3552,7 @@ Balance constructive criticism with acknowledgment of well-written code.
 :CUSTOM_ID: python-code-assistance
 :CLASS: subsection
 :END:
-1. Load your "Python Expert" system prompt with =C-c P u l=
+1. Load your "Python Expert" system prompt with =j= in the top-level transient (or =M-x ollama-buddy-user-prompts-load=)
 2. Ask coding questions or paste code for analysis
 3. The AI responds with Python-specific expertise
 4. Save the conversation as a session for future reference
@@ -3559,7 +3563,7 @@ Balance constructive criticism with acknowledgment of well-written code.
 :CUSTOM_ID: technical-writing-help
 :CLASS: subsection
 :END:
-1. Create a new system prompt for technical writing (=C-c P u n=)
+1. Create a new system prompt for technical writing (=C-c P n=)
 2. Define the AI's role as a technical writing assistant
 3. Save the prompt in the "writing" category
 4. Load this prompt whenever you need help with documentation
@@ -5058,10 +5062,10 @@ schema requires one annotations array whose items have =sl=, =el=,
 guarantees the model returns exactly this shape, which makes unattended
 batching reliable.
 
-You can inspect the active schema at any time with C-c P s s
-(=ollama-buddy-show-system-prompt-info=) -- the system-prompt buffer now
-shows the loaded =#+FORMAT:= schema alongside the prompt content when
-structured output is armed.
+You can inspect the active schema at any time with =s= in the top-level
+transient, =C-c O s= globally, or =M-x ollama-buddy-show-system-prompt-info=
+--- the system-prompt buffer now shows the loaded =#+FORMAT:= schema
+alongside the prompt content when structured output is armed.
 
 <<Database-shape>>
 *** 18.5 Database shape [[#Database-shape][¶]]
@@ -5161,7 +5165,7 @@ M-x ollama-buddy-toggle-global-system-prompt
 #+end_src
 
 or press =C-c P <= in the chat buffer. Also available from the Prompts
-menu under "Display Toggle".
+& History menu.
 
 <<How-It-Works-1>>
 *** 19.4 How It Works [[#How-It-Works-1][¶]]
@@ -5222,8 +5226,7 @@ To select a tone:
 M-x ollama-buddy-set-tone
 #+end_src
 
-or press =C-c P ~= in the chat buffer. Also available from the Prompts
-menu under “Display Toggle” with the =~= key.
+or press =?= then =~= in the chat buffer (or =C-c O ~= globally).
 
 <<Built_002din-Tones>>
 *** 20.3 Built-in Tones [[#Built_002din-Tones][¶]]
@@ -6694,7 +6697,7 @@ For more control over system prompts:
 (ollama-buddy-set-system-prompt)
 #+end_src
 
-Enter your system prompt, then choose “Set with Current Prompt” from the Prompts menu (=C-c P u s=).
+Enter your system prompt, then choose “Set from current prompt” from the Prompts menu (=C-c P S=).
 
 <<Using-Direct-API-Access>>
 *** 27.5 Using Direct API Access [[#Using-Direct-API-Access][¶]]

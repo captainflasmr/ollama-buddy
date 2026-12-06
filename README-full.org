@@ -178,12 +178,12 @@ Ollama Buddy v7.8.0  ·  Ollama v0.40.19
 [Chat]                 [Toggles]              [Menus]                [Help]
 o  Open/switch chat    t  Tools               S  Chat & sessions     i  Info manual
 n  New session         e  Auto-execute        M  Model               I  Install extras
-                       u  Unguarded           P  Parameters
-                       g  Auto-scroll         H  Prompts & history
-                       !  Airplane mode       C  Context
-                                              R  RAG
-                                              T  Tools & settings
-                                              A  Authentication
+g  Manage models       u  Unguarded           P  Parameters
+r  Recommended models  G  Auto-scroll         H  Prompts & history
+j  Set as System Prompt                       C  Context
+l  List All Prompts                           R  RAG
+~  Set tone            !  Airplane mode       T  Tools & settings
+s  Show current system prompt                 A  Authentication
                                               O  Roles
 #+end_src
 
@@ -199,7 +199,7 @@ its key in the transient menu.
 | Key     | Sub-menu                 | Contents                                              |
 |---------+--------------------------+-------------------------------------------------------|
 | C-c m   | Model                    | Switch/manage/pull models, info, multishot, thinking  |
-| C-c P   | Prompts & History        | System prompts, prompt library, prompt history, history controls, tone |
+| C-c P   | Prompts & History        | System prompt set/reset, prompt library, history controls |
 | C-c C   | Context                  | Attachments, web search, project, context display    |
 | C-c H   | History (specialized)    | History controls                                      |
 | C-c S   | Sessions (specialized)   | New, load, save, rename, browse sessions              |
@@ -217,15 +217,14 @@ Settings keeps the legacy =C-c += binding.  The user-defined Roles menu
 is available at the top of the transient menu with =O= (=C-c O O= globally
 or =? O= in chat); =C-c R= is an optional direct global shortcut.
 Parameters are available from the top-level transient with =P= (chat direct =C-c G= remains).  Prompt history browsing remains
-on =M-p= / =M-n=; =M-r= searches prompt history directly (and is also
-available under the Prompts & History menu, =C-c P r=).  Prompt turns are indexed
+on =M-p= / =M-n=; =M-r= searches prompt history directly.  Prompt turns are indexed
 for imenu, so =M-x imenu= (or your imenu front-end) gives a quick jump list.
 
 The familiar =C-c C-c= / =C-c RET= send, =C-c C-k= cancel, and =?=
 transient-menu keys are intentionally kept even though they overlap
-Org mode (=C-c O= remains the global binding).  Rewind is in the Prompts & History menu (=C-c P=, then =b=), along with
-the prompt-history commands.  Attachments live in the
-Context sub-menu (=C-c C a=).
+Org mode (=C-c O= remains the global binding).  Rewind is in the top-level
+Chat & Sessions menu (=S=, then =b=), or use =M-x ollama-buddy-rewind= /
+=/rewind=.  Attachments live in the Context sub-menu (=C-c C a=).
 
 *** Model Sub-menu
 
@@ -246,15 +245,18 @@ Context sub-menu (=C-c C a=).
 Reached from the top-level transient with =H=; the direct =C-c P= chat
 binding remains the Prompts & History shortcut.
 
-- *Show system prompt (s)*: Display the current system prompt.
 - *Set from current prompt (S)*: Set the current prompt text as the system prompt.
 - *Reset current (R)*: Clear the current system prompt.
 - *Global prompt (<)*: Toggle the global system prompt on or off.
-- *User prompts (u)*: Manage the user prompt library.
-- *Tone (~)*: Choose a response tone.
-- *Prompt browsing (p/n/r)*: Move to the previous/next prompt or search prompts.
-- *Rewind (b)*: Rewind the conversation to an earlier prompt.
+- *Prompt library (a/n/E/d)*: Save the current prompt, create a new one, edit one, or delete one.
 - *History (t/x/e/m)*: Toggle or clear history, edit history, and set the maximum history length.
+
+Set tone is at the top level of the transient on =~=, and Show current
+system prompt is at the top level on =s=.
+
+Prompt history browsing remains on =M-p= / =M-n=, and =M-r= searches
+prompt history directly.  Rewind is in the top-level Chat & Sessions menu
+(=S=, then =b=).
 
 *** Context Sub-menu
 
@@ -296,7 +298,7 @@ The top-level transient merges these into Chat & Sessions (=S=); the direct
 - *Display (d/#/m/>/F)*: Debug mode, token statistics, Markdown conversion, history indicator, and params-in-header.
 - *Behaviour (s/b)*: Streaming and communication backend.
 
-The stateful tools, auto-execute, unguarded, auto-scroll, and airplane-mode toggles are at the top level (=t/e/u/g/!=).  The specialized Settings menu (=C-c +=) still provides its own auto-scroll and airplane-mode entries.
+The stateful tools, auto-execute, unguarded, auto-scroll, and airplane-mode toggles are at the top level (=t/e/u/G/!=).  The specialized Settings menu (=C-c +=) still provides its own auto-scroll and airplane-mode entries.
 
 *** Parameters Sub-menu
 
@@ -313,8 +315,8 @@ profile options.  Additional actions are at the bottom of the menu:
 
 *** Specialized Settings Sub-menu
 
-These settings are merged into Tools & Settings (=T=); the direct =C-c +=
-binding still opens this specialized menu.
+Most of these settings are also available from Tools & Settings (=T=) or the
+top-level transient; the direct =C-c += binding still opens this specialized menu.
 
 - *Display*: Debug mode (=d=), token statistics (=#=), Markdown conversion
   (=m=), and history indicator (=>=).
@@ -449,8 +451,9 @@ The top-level transient uses the consolidated menus above; these direct
 chat-buffer bindings remain available, with the specialized historical
 menus marked.
 
-Transient keys: =o= Open/switch chat, =n= New session;
-=t= Tools, =e= Auto-execute, =u= Unguarded, =g= Auto-scroll, =!= Airplane mode;
+Transient keys: =o= Open/switch chat, =n= New session, =g= Manage models, =r= Recommended models,
+=j= Set as System Prompt, =l= List All Prompts, =~= Set tone, =s= Show current system prompt;
+=t= Tools, =e= Auto-execute, =u= Unguarded, =G= Auto-scroll, =!= Airplane mode;
 =S= Chat & sessions, =M= Model, =P= Parameters, =H= Prompts & history,
 =C= Context, =R= RAG, =T= Tools & settings, =A= Authentication, =O= Roles,
 =i= Info manual, =I= Install extras.  Toggles show live =[on]/=[off]= state and keep the transient open.
@@ -943,9 +946,9 @@ This feature is particularly useful for:
 
 Ollama Buddy supports system prompts, allowing you to set and manage system-level instructions for your AI interactions:
 
-- *Set a system prompt*: Use =M-x ollama-buddy-set-system-prompt= or =C-c P u s= (Prompts & History → User prompts → Set with Current Prompt)
+- *Set a system prompt*: Use =M-x ollama-buddy-set-system-prompt= or =C-c P S= (Prompts & History → Set from current prompt)
 - *Clear system prompt*: Use =M-x ollama-buddy-reset-system-prompt= or =C-c P R=
-- *View system prompt*: Use =C-c P s= to display the current system prompt
+- *View system prompt*: Use =?= then =s= (or =C-c O s= globally) to display the current system prompt
 
 System prompts remain active across user queries, providing better control over conversation context.  The header line shows the system prompt name, and =C-c P <= toggles the global system prompt on/off.
 

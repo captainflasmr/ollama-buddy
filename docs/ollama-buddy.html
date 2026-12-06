@@ -246,7 +246,7 @@ allowing you to leverage powerful large language models (LLMs) directly within y
   <li><a id="toc-User-System-Prompts" href="#User-System-Prompts">13 User System Prompts</a>
   <ul class="toc-numbered-mark">
     <li><a id="toc-Overview-2" href="#Overview-2">13.1 Overview</a></li>
-    <li><a id="toc-Accessing-the-System-Prompts-Menu" href="#Accessing-the-System-Prompts-Menu">13.2 Accessing the System Prompts Menu</a></li>
+    <li><a id="toc-Accessing-the-Prompt-Library" href="#Accessing-the-Prompt-Library">13.2 Accessing the Prompt Library</a></li>
     <li><a id="toc-Saving-System-Prompts" href="#Saving-System-Prompts">13.3 Saving System Prompts</a></li>
     <li><a id="toc-Loading-Saved-Prompts" href="#Loading-Saved-Prompts">13.4 Loading Saved Prompts</a></li>
     <li><a id="toc-Managing-Your-Prompt-Library" href="#Managing-Your-Prompt-Library">13.5 Managing Your Prompt Library</a>
@@ -1266,7 +1266,7 @@ remains an optional direct global shortcut.
 <dd><p>Move through prompt history.
 </p></dd>
 <dt><kbd class="kbd">M-r</kbd></dt>
-<dd><p>Search prompt history.  Also available under <kbd class="kbd">C-c P</kbd> <kbd class="kbd">r</kbd>.
+<dd><p>Search prompt history.
 </p></dd>
 <dt><kbd class="kbd">@</kbd> / <kbd class="kbd">/</kbd></dt>
 <dd><p>Inline command and slash-command completion in the prompt area.
@@ -1481,7 +1481,7 @@ front-end) gives a quick jump list.
 </p><ul class="itemize mark-bullet">
 <li>Use <code class="code">M-x ollama-buddy-send-continue</code> to send &ldquo;continue&rdquo; without
 typing anything &mdash; useful when a model stops mid-response or after tool results
-</li><li>Use <code class="code">C-c P b</code> (or <code class="code">/rewind</code>) to rewind the conversation to a previous prompt
+</li><li>Use <code class="code">M-x ollama-buddy-rewind</code> (or <code class="code">/rewind</code>) to rewind the conversation to a previous prompt
 </li><li>Use <code class="code">M-p</code> and <code class="code">M-n</code> to navigate through prompt history
 </li><li>Press <code class="code">C-c C-k</code> to cancel a request if it&rsquo;s taking too long
 </li><li>Press <code class="code">C-a</code> for smart beginning-of-line: first press jumps to the start of the prompt text (after &ldquo;&gt;&gt; PROMPT:&rdquo;), second press goes to column 0
@@ -1754,15 +1754,15 @@ Marks it <code class="code">DOING</code> and sends it to the LLM.
 </p>
 <dl class="table">
 <dt>Setting a system prompt</dt>
-<dd><p>Type your system prompt, then choose &ldquo;Set with Current Prompt&rdquo; from the Prompts menu (<code class="code">C-c P u s</code>)
+<dd><p>Type your system prompt, then choose &ldquo;Set from current prompt&rdquo; from the Prompts menu (<code class="code">C-c P S</code>)
 </p>
 </dd>
 <dt>Viewing the current system prompt</dt>
-<dd><p>Press <code class="code">C-c P s s</code>
+<dd><p>Press <code class="code">s</code> in the top-level transient (or <code class="code">C-c O s</code> globally)
 </p>
 </dd>
 <dt>Resetting the system prompt</dt>
-<dd><p>Press <code class="code">C-c P s r</code>, or use the System Prompts menu (<kbd class="kbd">C-c P s</kbd>) then <code class="code">r</code>
+<dd><p>Press <code class="code">C-c P R</code>
 </p>
 </dd>
 </dl>
@@ -2719,10 +2719,11 @@ rather than a list of every command.  From here you can access:
 </p>
 <ul class="itemize mark-bullet">
 <li><strong class="strong">Chat &amp; Sessions</strong> (<code class="code">S</code>): Open or switch chat, switch role, roles directory, new/load/save/rename session, sessions directory, and rewind.
-</li><li><strong class="strong">Toggles</strong> (<code class="code">t/e/u/g/!</code>): Stateful toggles for tools, auto-execute, unguarded mode, auto-scroll, and airplane mode.
+</li><li><strong class="strong">Chat actions</strong> (<code class="code">o/n/g/r/j/l/~s</code>): Open or switch chat, start a new session, manage models, browse recommended models, set a saved prompt as the system prompt, list all prompts, choose a response tone, and show the current system prompt.
+</li><li><strong class="strong">Toggles</strong> (<code class="code">t/e/u/G/!</code>): Stateful toggles for tools, auto-execute, unguarded mode, auto-scroll, and airplane mode.
 </li><li><strong class="strong">Model</strong> (<code class="code">M</code>): Model selection, management, pull, recommended models, information, multishot, unload, keepalive, benchmark, thinking and thinking level.
 </li><li><strong class="strong">Parameters</strong> (<code class="code">P</code>): All parameters, default/creative/precise profiles, reset, help, and the params-in-header toggle.
-</li><li><strong class="strong">Prompts &amp; History</strong> (<code class="code">H</code>): Show/set/reset the system prompt, global prompt toggle, user prompts, tone, prompt browsing, and history controls.
+</li><li><strong class="strong">Prompts &amp; History</strong> (<code class="code">H</code>): Set/reset the system prompt, global prompt toggle, prompt library actions, and history controls.
 </li><li><strong class="strong">Context</strong> (<code class="code">C</code>): Attachments, web search, project context, context display settings, and annotation.
 </li><li><strong class="strong">RAG</strong> (<code class="code">R</code>): Index, search, and attach retrieval-augmented context.
 </li><li><strong class="strong">Tools &amp; Settings</strong> (<code class="code">T</code>): Tool list, in-buffer replacement, completion mode, debug, token statistics, Markdown conversion, history indicator, params-in-header, streaming, and backend.
@@ -2731,11 +2732,11 @@ rather than a list of every command.  From here you can access:
 </li></ul>
 
 <ul class="itemize mark-bullet">
-<li><code class="code">o</code> :: Open or switch chat; <code class="code">n</code> :: New session (switch role is inside Chat &amp; Sessions: <code class="code">S R</code>)
+<li><code class="code">o</code> :: Open or switch chat; <code class="code">n</code> :: New session; <code class="code">g</code> :: Manage models; <code class="code">r</code> :: Recommended models; <code class="code">j</code> :: Set as System Prompt; <code class="code">l</code> :: List All Prompts; <code class="code">~</code> :: Set tone; <code class="code">s</code> :: Show current system prompt (switch role is inside Chat &amp; Sessions: <code class="code">S R</code>)
 </li><li><code class="code">t</code> :: Tools
 </li><li><code class="code">e</code> :: Auto-execute
 </li><li><code class="code">u</code> :: Unguarded
-</li><li><code class="code">g</code> :: Auto-scroll
+</li><li><code class="code">G</code> :: Auto-scroll
 </li><li><code class="code">!</code> :: Airplane mode
 </li><li><code class="code">S</code> :: Chat &amp; sessions
 </li><li><code class="code">M</code> :: Model
@@ -2748,7 +2749,7 @@ rather than a list of every command.  From here you can access:
 </li><li><code class="code">O</code> :: Roles
 </li></ul>
 
-<p>The top-level toggles (<code class="code">t/e/u/g/!</code>) show live <code class="code">[on]</code>/<code class="code">[off]</code> state and keep the transient open; the in-buffer destination and backend labels also show live state.
+<p>The top-level toggles (<code class="code">t/e/u/G/!</code>) show live <code class="code">[on]</code>/<code class="code">[off]</code> state and keep the transient open; the in-buffer destination and backend labels also show live state.
 </p>
 <p>These chat-buffer shortcuts remain available; the top-level transient uses the merged menus above:
 </p>
@@ -3194,14 +3195,14 @@ auto-loading, and file-relative commands all work correctly.
 <p>You can rewind a conversation to a previous prompt in several ways:
 </p>
 <ul class="itemize mark-bullet">
-<li><code class="code">C-c P b</code> (or <code class="code">/rewind</code>) &mdash; when point is on a prompt heading, rewinds
+<li><code class="code">M-x ollama-buddy-rewind</code> &mdash; when point is on a prompt heading, rewinds
 directly to that prompt.  Otherwise falls back to <code class="code">completing-read</code>.
 </li><li><code class="code">/rewind</code> &mdash; slash command that always presents <code class="code">completing-read</code>.
-</li><li><code class="code">C-c P</code> &rArr; <code class="code">b</code> &mdash; Prompts menu &ldquo;Rewind&rdquo;, always presents
+</li><li><code class="code">b</code> in the top-level Chat &amp; Sessions menu (<code class="code">S b</code>) &mdash; always presents
 <code class="code">completing-read</code>.
 </li></ul>
 
-<p>When using <code class="code">C-c P b</code> on a heading, you can navigate there with:
+<p>When using <code class="code">M-x ollama-buddy-rewind</code> on a heading, you can navigate there with:
 </p>
 <ul class="itemize mark-bullet">
 <li>Fold the buffer to show only prompt headings (<code class="code">S-TAB</code> to cycle global visibility).
@@ -3223,7 +3224,7 @@ in a fresh prompt area so you can edit and resend it.
 
 <ul class="mini-toc">
 <li><a href="#Overview-2">Overview</a></li>
-<li><a href="#Accessing-the-System-Prompts-Menu">Accessing the System Prompts Menu</a></li>
+<li><a href="#Accessing-the-Prompt-Library">Accessing the Prompt Library</a></li>
 <li><a href="#Saving-System-Prompts">Saving System Prompts</a></li>
 <li><a href="#Loading-Saved-Prompts">Loading Saved Prompts</a></li>
 <li><a href="#Managing-Your-Prompt-Library">Managing Your Prompt Library</a></li>
@@ -3251,51 +3252,47 @@ in a fresh prompt area so you can edit and resend it.
 <p>System prompts play a crucial role in guiding AI behavior and response quality. A well-crafted system prompt can dramatically improve the relevance, accuracy, and style of AI responses.
 </p>
 </div>
-<div class="section-level-extent" id="Accessing-the-System-Prompts-Menu">
-<h3 class="section"><span>13.2 Accessing the System Prompts Menu<a class="copiable-link" href="#Accessing-the-System-Prompts-Menu"> &para;</a></span></h3>
+<div class="section-level-extent" id="Accessing-the-Prompt-Library">
+<h3 class="section"><span>13.2 Accessing the Prompt Library<a class="copiable-link" href="#Accessing-the-Prompt-Library"> &para;</a></span></h3>
 
-<p>To access the system prompts menu:
+<p>The prompt library actions live directly in the Prompts &amp; History menu:
 </p><div class="example">
-<pre class="example-preformatted">M-x ollama-buddy-transient-user-prompts-menu
+<pre class="example-preformatted">M-x ollama-buddy-transient-prompts-menu
 </pre></div>
-<p>or press <code class="code">C-c P u</code> in the chat buffer.
+<p>or press <code class="code">C-c P</code> in the chat buffer.
 </p>
-<p>This opens a transient menu with the following options:
+<p>The prompt library entries are:
 </p>
 <dl class="table">
-<dt>Save current (S)</dt>
+<dt>Save current (a)</dt>
 <dd><p>Save your active system prompt for future reuse
 </p>
 </dd>
-<dt>Load prompt (L)</dt>
-<dd><p>Select a previously saved prompt to apply
-</p>
-</dd>
-<dt>Create new (N)</dt>
+<dt>Create new (n)</dt>
 <dd><p>Start fresh with a new prompt
 </p>
 </dd>
-<dt>List all Prompts (l)</dt>
-<dd><p>View your entire prompt collection
-</p>
-</dd>
-<dt>Edit prompt (e)</dt>
+<dt>Edit prompt (E)</dt>
 <dd><p>Modify an existing prompt
-</p>
-</dd>
-<dt>Set with current prompt (s)</dt>
-<dd><p>Set the current text as a system prompt
 </p>
 </dd>
 <dt>Delete prompt (d)</dt>
 <dd><p>Remove prompts you no longer need
 </p>
 </dd>
-<dt>Reset prompt (r)</dt>
-<dd><p>Clear the system prompt setting
+<dt>Set from current prompt (S)</dt>
+<dd><p>Set the current text as a system prompt
 </p></dd>
 </dl>
 
+<p>The same menu also contains system-prompt set/reset (<code class="code">S</code> / <code class="code">R</code> / <code class="code">&lt;</code>)
+and history controls (<code class="code">t</code> / <code class="code">x</code> / <code class="code">e</code> / <code class="code">m</code>).  Show current system
+prompt is at the top level on <code class="code">s</code>, and Set tone is at the top level on <code class="code">~</code>.
+</p>
+<p>From the top-level transient, <code class="code">j</code> loads a saved prompt as the system
+prompt and <code class="code">l</code> lists the whole collection.  The same commands are available
+as <code class="code">M-x ollama-buddy-user-prompts-load</code> and <code class="code">M-x ollama-buddy-user-prompts-list</code>.
+</p>
 </div>
 <div class="section-level-extent" id="Saving-System-Prompts">
 <h3 class="section"><span>13.3 Saving System Prompts<a class="copiable-link" href="#Saving-System-Prompts"> &para;</a></span></h3>
@@ -3303,9 +3300,8 @@ in a fresh prompt area so you can edit and resend it.
 <p>To save a system prompt:
 </p>
 <ol class="enumerate">
-<li> Set a system prompt by typing it and pressing <code class="code">C-c P u s</code>
-</li><li> Open the system prompts menu with <code class="code">C-c P s</code>
-</li><li> Press <code class="code">S</code> to save the current system prompt
+<li> Type the prompt and press <code class="code">C-c P S</code> to set it as the current system prompt
+</li><li> Press <code class="code">C-c P a</code> to save the current system prompt
 </li><li> Enter a category (from predefined options or create your own)
 </li><li> Enter a descriptive title for your prompt
 </li><li> The prompt will be saved to your prompts directory
@@ -3318,8 +3314,7 @@ in a fresh prompt area so you can edit and resend it.
 <p>To load a previously saved prompt:
 </p>
 <ol class="enumerate">
-<li> Press <code class="code">C-c P s</code> to open the system prompts menu
-</li><li> Press <code class="code">j</code> to set as system prompt
+<li> Press <code class="code">j</code> in the top-level transient (or run <code class="code">M-x ollama-buddy-user-prompts-load</code>)
 </li><li> Select a prompt from the completion interface
 </li><li> The prompt will be loaded and set as your current system prompt
 </li></ol>
@@ -3340,7 +3335,7 @@ in a fresh prompt area so you can edit and resend it.
 </p><div class="example">
 <pre class="example-preformatted">M-x ollama-buddy-user-prompts-list
 </pre></div>
-<p>or press <code class="code">C-c P u l</code>.
+<p>or press <code class="code">l</code> in the top-level transient.
 </p>
 </div>
 </div>
@@ -3398,7 +3393,7 @@ in a fresh prompt area so you can edit and resend it.
 </p><div class="example">
 <pre class="example-preformatted">M-x ollama-buddy-user-prompts-edit
 </pre></div>
-<p>or press <code class="code">C-c P u e</code>.
+<p>or press <code class="code">C-c P E</code>.
 </p>
 <p>This opens the prompt file in an Org mode buffer where you can make changes and save.
 </p>
@@ -3410,7 +3405,7 @@ in a fresh prompt area so you can edit and resend it.
 </p><div class="example">
 <pre class="example-preformatted">M-x ollama-buddy-user-prompts-create-new
 </pre></div>
-<p>or press <code class="code">C-c P u n</code>.
+<p>or press <code class="code">C-c P n</code>.
 </p>
 <p>This opens a template with Org headers where you can enter your prompt content.
 </p>
@@ -3422,7 +3417,7 @@ in a fresh prompt area so you can edit and resend it.
 </p><div class="example">
 <pre class="example-preformatted">M-x ollama-buddy-user-prompts-delete
 </pre></div>
-<p>or press <code class="code">C-c P u d</code>.
+<p>or press <code class="code">C-c P d</code>.
 </p>
 <p>You&rsquo;ll be asked to confirm before the prompt is deleted.
 </p>
@@ -3582,7 +3577,7 @@ Balance constructive criticism with acknowledgment of well-written code.
 <h4 class="subsection"><span>13.11.1 Python Code Assistance<a class="copiable-link" href="#Python-Code-Assistance"> &para;</a></span></h4>
 
 <ol class="enumerate">
-<li> Load your &quot;Python Expert&quot; system prompt with <code class="code">C-c P u l</code>
+<li> Load your &quot;Python Expert&quot; system prompt with <code class="code">j</code> in the top-level transient (or <code class="code">M-x ollama-buddy-user-prompts-load</code>)
 </li><li> Ask coding questions or paste code for analysis
 </li><li> The AI responds with Python-specific expertise
 </li><li> Save the conversation as a session for future reference
@@ -3593,7 +3588,7 @@ Balance constructive criticism with acknowledgment of well-written code.
 <h4 class="subsection"><span>13.11.2 Technical Writing Help<a class="copiable-link" href="#Technical-Writing-Help"> &para;</a></span></h4>
 
 <ol class="enumerate">
-<li> Create a new system prompt for technical writing (<code class="code">C-c P u n</code>)
+<li> Create a new system prompt for technical writing (<code class="code">C-c P n</code>)
 </li><li> Define the AI&rsquo;s role as a technical writing assistant
 </li><li> Save the prompt in the &quot;writing&quot; category
 </li><li> Load this prompt whenever you need help with documentation
@@ -5067,11 +5062,11 @@ array whose items have <code class="code">sl</code>, <code class="code">el</code
 Structured output guarantees the model returns exactly this shape,
 which makes unattended batching reliable.
 </p>
-<p>You can inspect the active schema at any time with
-<kbd class="kbd">C-c P s s</kbd> (<code class="code">ollama-buddy-show-system-prompt-info</code>) &ndash;
-the system-prompt buffer now shows the loaded <code class="code">#+FORMAT:</code>
-schema alongside the prompt content when structured output is
-armed.
+<p>You can inspect the active schema at any time with <code class="code">s</code> in the
+top-level transient, <code class="code">C-c O s</code> globally, or
+<code class="code">M-x ollama-buddy-show-system-prompt-info</code> &mdash; the system-prompt
+buffer now shows the loaded <code class="code">#+FORMAT:</code> schema alongside the prompt
+content when structured output is armed.
 </p>
 </div>
 <div class="section-level-extent" id="Database-shape">
@@ -5161,7 +5156,7 @@ for structured information.&quot;)
 </p><div class="example">
 <pre class="example-preformatted">M-x ollama-buddy-toggle-global-system-prompt
 </pre></div>
-<p>or press <code class="code">C-c P &lt;</code> in the chat buffer. Also available from the Prompts sub-menu.
+<p>or press <code class="code">C-c P &lt;</code> in the chat buffer. Also available from the Prompts &amp; History menu.
 </p>
 </div>
 <div class="section-level-extent" id="How-It-Works-1">
@@ -5206,7 +5201,7 @@ for structured information.&quot;)
 </p><div class="example">
 <pre class="example-preformatted">M-x ollama-buddy-set-tone
 </pre></div>
-<p>or press <code class="code">C-c P ~</code> in the chat buffer. Also available from the Prompts sub-menu.
+<p>or press <code class="code">?</code> then <code class="code">~</code> in the chat buffer (or <code class="code">C-c O ~</code> globally).
 </p>
 </div>
 <div class="section-level-extent" id="Built_002din-Tones">
@@ -6618,7 +6613,7 @@ session.  The data survives session save/load since it is in the buffer text.
 <div class="example">
 <pre class="example-preformatted">(ollama-buddy-set-system-prompt)
 </pre></div>
-<p>Enter your system prompt, then choose &ldquo;Set with Current Prompt&rdquo; from the Prompts menu (<code class="code">C-c P u s</code>).
+<p>Enter your system prompt, then choose &ldquo;Set from current prompt&rdquo; from the Prompts menu (<code class="code">C-c P S</code>).
 </p>
 </div>
 </div>
