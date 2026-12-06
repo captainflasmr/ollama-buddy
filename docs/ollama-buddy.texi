@@ -1743,6 +1743,7 @@ rather than a list of every command.  From here you can access:
 @end itemize
 
 @itemize @bullet
+@item @code{o} :: Open or switch chat; @code{R} :: Switch role; @code{n} :: New session
 @item @code{S} :: Chat & sessions
 @item @code{M} :: Model & parameters
 @item @code{P} :: Prompts & history

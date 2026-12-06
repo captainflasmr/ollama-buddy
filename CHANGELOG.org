@@ -48,7 +48,7 @@ Chat keybinding rationalisation and transient sub-menus.
 
 - *Provider-grouped model management* -- The =*Ollama Models Management*= buffer now mirrors the intro's =* Providers= hierarchy: =** Ollama= with =*** o: Local= and =*** u: Cloud= sections, followed by one section per external provider such as =** p: Copilot= and =** n: OpenCode Go=.  Local and cloud rows keep Pull/Copy/Delete/Unload and Launch where available; external rows expose Select and Info only, since Ollama-specific actions do not apply to remote providers.
 
-- *Consolidated transient menus* -- The top-level transient now offers six larger submenus: =S= Chat & Sessions, =M= Model & Parameters, =P= Prompts & History, =C= Context, =T= Tools & Settings, and =A= Authentication, plus =O= Roles and Help.  Toggles now show live =[on]=/=[off]= state (including the tri-state in-buffer destination and the backend name) and keep the transient open while toggling.
+- *Consolidated transient menus* -- The top-level transient retains the direct Chat actions =o= Open/switch chat, =R= Switch role, and =n= New session alongside six larger submenus: =S= Chat & Sessions, =M= Model & Parameters, =P= Prompts & History, =C= Context, =T= Tools & Settings, and =A= Authentication, plus =O= Roles and Help.  Toggles now show live =[on]=/=[off]= state (including the tri-state in-buffer destination and the backend name) and keep the transient open while toggling.
 
 *** Breaking Changes
 

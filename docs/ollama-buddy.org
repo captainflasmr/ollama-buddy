@@ -2601,6 +2601,7 @@ list of every command.  From here you can access:
 - *Authentication* (=A=): Ollama Cloud and GitHub Copilot.
 - *Roles* (=O=): User-defined role commands.
 
+- =o= :: Open or switch chat; =R= :: Switch role; =n= :: New session
 - =S= :: Chat & sessions
 - =M= :: Model & parameters
 - =P= :: Prompts & history

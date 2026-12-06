@@ -393,6 +393,10 @@ PREDICATE is called with no arguments; the label shows [on] or [off]."
   :info-manual "(ollama-buddy)Top"
   [:description
    (lambda () (ollama-buddy--version-summary))
+   ["Chat"
+    ("o" "Open or switch chat" ollama-buddy--open-chat)
+    ("R" "Switch role" ollama-buddy-roles-switch-role)
+    ("n" "New session" ollama-buddy-sessions-new)]
    ["Menus"
     ("S" "Chat & sessions" ollama-buddy-transient-chat-menu)
     ("M" "Model & parameters" ollama-buddy-transient-model-menu)

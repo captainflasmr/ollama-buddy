@@ -200,6 +200,12 @@
   :tags '(ui)
   (should-not (ollama-buddy-test--transient-command "s"))
   (should-not (ollama-buddy-test--transient-command "x"))
+  (should (eq (ollama-buddy-test--transient-command "o")
+              #'ollama-buddy--open-chat))
+  (should (eq (ollama-buddy-test--transient-command "R")
+              #'ollama-buddy-roles-switch-role))
+  (should (eq (ollama-buddy-test--transient-command "n")
+              #'ollama-buddy-sessions-new))
   (should (eq (ollama-buddy-test--transient-command "S")
               #'ollama-buddy-transient-chat-menu))
   (should (eq (ollama-buddy-test--transient-command "M")
@@ -214,9 +220,9 @@
               #'ollama-buddy-transient-auth-menu))
   (should (eq (ollama-buddy-test--transient-command "O")
               #'ollama-buddy-role-transient-menu))
-  ;; Merged menus replace the old top-level chat, sessions, history,
-  ;; parameters, settings, and roles-directory entries.
-  (dolist (key '("o" "R" "n" "H" "G" "+"))
+  ;; Merged menus replace the old top-level history, parameters, and
+  ;; settings entries, while the direct chat actions remain available.
+  (dolist (key '("H" "G" "+"))
     (should-not (ollama-buddy-test--transient-command key)))
   ;; Lowercase sub-menu keys should be gone from the transient.
   (dolist (key '("m" "p" "c" "h" "t" "g"))

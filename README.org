@@ -454,6 +454,9 @@ Other transient menu keys:
 
 | Transient key  | Action                                                     |
 |----------------+------------------------------------------------------------|
+| o              | Open or switch chat                                        |
+| R              | Switch role                                                |
+| n              | New session                                                |
 | S              | Chat & sessions (open chat, roles, sessions, rewind)       |
 | M              | Model & parameters (models, thinking, profiles, parameters) |
 | P              | Prompts & history (system/user prompts, tone, browsing)    |
@@ -463,7 +466,7 @@ Other transient menu keys:
 | O              | Roles (user-defined command menu)                          |
 | i / I          | Info manual / Install extras                               |
 
-The transient menu's =O= key opens the user-defined Roles menu; the primary global path is =C-c O O= (or =? O= in the chat buffer), with =C-c R= available as an optional direct global shortcut. Switch role is in =S= Chat & Sessions (=R=), and the roles directory is on =D= inside the role menu.  The six top-level menus consolidate the previous Model/Prompts/Context/History/Sessions/Tools/Parameters/Settings submenus; the chat-buffer direct =C-c= bindings remain available.
+The transient menu's =O= key opens the user-defined Roles menu; the primary global path is =C-c O O= (or =? O= in the chat buffer), with =C-c R= available as an optional direct global shortcut. Switch role is available directly on =R=, or inside =S= Chat & Sessions, and the roles directory is on =D= inside the role menu.  The six top-level menus consolidate the previous Model/Prompts/Context/History/Sessions/Tools/Parameters/Settings submenus; the chat-buffer direct =C-c= bindings remain available.
 
 The previous, larger chat keymap is still available.  Set
 =ollama-buddy-legacy-keybindings= to =t= before opening the chat buffer

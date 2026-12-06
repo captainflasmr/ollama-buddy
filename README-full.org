@@ -176,17 +176,17 @@ and Ollama software versions at the top.
 #+begin_src
 Ollama Buddy v7.8.0  ·  Ollama v0.40.19
 
-[Menus]                [Help]
-S  Chat & sessions     i  Info manual
-M  Model & parameters  I  Install extras
-P  Prompts & history
-C  Context
-T  Tools & settings
-A  Authentication
-O  Roles
+[Chat]                 [Menus]                [Help]
+o  Open/switch chat    S  Chat & sessions     i  Info manual
+R  Switch role         M  Model & parameters  I  Install extras
+n  New session         P  Prompts & history
+                       C  Context
+                       T  Tools & settings
+                       A  Authentication
+                       O  Roles
 #+end_src
 
-- *Switch role (S R)*: Choose a role preset.
+- *Switch role (R)*: Choose a role preset (also in Chat & Sessions, =S R=).
 
 ** Accessing Sub-menus
 
@@ -421,7 +421,8 @@ OR
 | @               | Inline @ command completion             |
 | /               | Inline slash-command completion         |
 
-Transient keys: =S= Chat & sessions, =M= Model & parameters, =P= Prompts & history,
+Transient keys: =o= Open/switch chat, =R= Switch role, =n= New session;
+=S= Chat & sessions, =M= Model & parameters, =P= Prompts & history,
 =C= Context, =T= Tools & settings, =A= Authentication, =O= Roles, =i= Info manual,
 =I= Install extras.  Toggles show live =[on]/=[off]= state and keep the transient open.
 
