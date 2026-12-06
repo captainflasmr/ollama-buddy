@@ -201,29 +201,23 @@
   (should-not (ollama-buddy-test--transient-command "s"))
   (should-not (ollama-buddy-test--transient-command "x"))
   (should (eq (ollama-buddy-test--transient-command "S")
-              #'ollama-buddy-transient-sessions-menu))
-  (should (eq (ollama-buddy-test--transient-command "+")
-              #'ollama-buddy-transient-settings-menu))
-  (should (eq (ollama-buddy-test--transient-command "R")
-              #'ollama-buddy-roles-switch-role))
-  (should-not (ollama-buddy-test--transient-command "r"))
-  (should-not (ollama-buddy-test--transient-command "d"))
-  (should (eq (ollama-buddy-test--transient-command "G")
-              #'ollama-buddy-transient-parameter-menu))
-  (should (eq (ollama-buddy-test--transient-command "P")
-              #'ollama-buddy-transient-prompts-menu))
+              #'ollama-buddy-transient-chat-menu))
   (should (eq (ollama-buddy-test--transient-command "M")
               #'ollama-buddy-transient-model-menu))
+  (should (eq (ollama-buddy-test--transient-command "P")
+              #'ollama-buddy-transient-prompts-menu))
   (should (eq (ollama-buddy-test--transient-command "C")
               #'ollama-buddy-transient-context-menu))
-  (should (eq (ollama-buddy-test--transient-command "H")
-              #'ollama-buddy-transient-history-menu))
   (should (eq (ollama-buddy-test--transient-command "T")
               #'ollama-buddy-transient-tools-menu))
   (should (eq (ollama-buddy-test--transient-command "A")
               #'ollama-buddy-transient-auth-menu))
   (should (eq (ollama-buddy-test--transient-command "O")
               #'ollama-buddy-role-transient-menu))
+  ;; Merged menus replace the old top-level chat, sessions, history,
+  ;; parameters, settings, and roles-directory entries.
+  (dolist (key '("o" "R" "n" "H" "G" "+"))
+    (should-not (ollama-buddy-test--transient-command key)))
   ;; Lowercase sub-menu keys should be gone from the transient.
   (dolist (key '("m" "p" "c" "h" "t" "g"))
     (should-not (ollama-buddy-test--transient-command key)))
@@ -232,6 +226,33 @@
   ;; Removed entries must stay removed.
   (should-not (ollama-buddy-test--transient-command "j"))
   (should-not (ollama-buddy-test--transient-command "K")))
+
+(ert-deftest ollama-buddy-test-merged-transient-menus ()
+  "The merged sub-menus expose their expected keys."
+  :tags '(ui)
+  (dolist (key '("o" "R" "D" "n" "l" "s" "r" "d" "b"))
+    (should (ollama-buddy-test--suffix-command
+             'ollama-buddy-transient-chat-menu key)))
+  (dolist (key '("m" "g" "r" "p" "l" "i" "u" "x" "v" "b"
+                 "t" "s" "G" "d" "a" "e" "0" "h" "F"))
+    (should (ollama-buddy-test--suffix-command
+             'ollama-buddy-transient-model-menu key)))
+  (dolist (key '("s" "S" "R" "<" "u" "~" "p" "n" "r" "b"
+                 "t" "x" "e" "m"))
+    (should (ollama-buddy-test--suffix-command
+             'ollama-buddy-transient-prompts-menu key)))
+  (dolist (key '("a" "d" "l" "0" "w" "j" "p" "c" "D" "r"
+                 "i" "$" "%" "&" "n"))
+    (should (ollama-buddy-test--suffix-command
+             'ollama-buddy-transient-context-menu key)))
+  (dolist (key '("t" "e" "u" "l" "i" "c" "d" "#" "m" ">"
+                 "F" "s" "g" "b" "!"))
+    (should (ollama-buddy-test--suffix-command
+             'ollama-buddy-transient-tools-menu key)))
+  (dolist (key '("t" "e" "u" "i" "c" "d" "m" ">" "F" "s" "g" "b" "!"))
+    (should (plist-get
+             (cdr (transient-get-suffix 'ollama-buddy-transient-tools-menu key))
+             :transient))))
 
 (ert-deftest ollama-buddy-test-submenu-lowercase-actions ()
   "Sub-menu actions use lowercase keys where there is no collision."

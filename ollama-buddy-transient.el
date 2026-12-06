@@ -81,6 +81,7 @@
 (declare-function ollama-buddy-next-history "ollama-buddy")
 (declare-function ollama-buddy-history-search "ollama-buddy")
 (declare-function ollama-buddy-unload-all-models "ollama-buddy")
+(declare-function ollama-buddy--get-effective-backend "ollama-buddy-core")
 
 (defun ollama-buddy-transient--completion-toggle ()
   "Toggle completion mode if loaded, else prompt to load it."
@@ -117,6 +118,12 @@
       (ollama-buddy-tools-toggle-unguarded)
     (message "Tool calling requires ollama-buddy-tools: (require 'ollama-buddy-tools)")))
 
+(defun ollama-buddy-transient--on-off-label (label predicate)
+  "Return a transient description function for LABEL.
+PREDICATE is called with no arguments; the label shows [on] or [off]."
+  (lambda ()
+    (format "%s [%s]" label (if (funcall predicate) "on" "off"))))
+
 (declare-function ollama-buddy-rag-index-or-update-directory "ollama-buddy-rag")
 (declare-function ollama-buddy-rag-search "ollama-buddy-rag")
 (declare-function ollama-buddy-rag-attach "ollama-buddy-rag")
@@ -143,7 +150,7 @@
 ])
 
 (transient-define-prefix ollama-buddy-transient-model-menu ()
-  "Model selection, inspection, and thinking controls."
+  "Model selection, parameters, and thinking controls."
   [:description
    (lambda ()
      (format "Model: %s"
@@ -157,57 +164,96 @@
     ("p" "Pull or update model" ollama-buddy-pull-model)
     ("l" "Launch agent" ollama-buddy-launch-external
      :if (lambda () (ollama-buddy--detect-available-agents)))]
-
    ["Inspect"
     ("i" "Model information" ollama-buddy-show-raw-model-info)
     ("u" "Multishot prompt" ollama-buddy--multishot-prompt)
     ("x" "Unload all models" ollama-buddy-unload-all-models)
     ("v" "Keep alive" ollama-buddy-set-keepalive)
     ("b" "Benchmark models" ollama-buddy-benchmark-models)]
-
    ["Thinking"
-    ("t" "Toggle thinking" ollama-buddy-toggle-thinking)
-    ("s" "Thinking level" ollama-buddy-set-thinking-level)]])
+    ("t" (lambda ()
+           (funcall (ollama-buddy-transient--on-off-label
+                     "Thinking" (lambda () ollama-buddy-thinking-enabled))))
+     ollama-buddy-toggle-thinking :transient t)
+    ("s" "Thinking level" ollama-buddy-set-thinking-level)]
+   ["Parameters"
+    ("G" "All parameters" ollama-buddy-transient-parameter-menu)
+    ("d" "Default profile"
+     (lambda () (interactive)
+       (ollama-buddy-apply-param-profile "Default")
+       (message "Applied Default profile")))
+    ("a" "Creative profile"
+     (lambda () (interactive)
+       (ollama-buddy-apply-param-profile "Creative")
+       (message "Applied Creative profile")))
+    ("e" "Precise profile"
+     (lambda () (interactive)
+       (ollama-buddy-apply-param-profile "Precise")
+       (message "Applied Precise profile")))
+    ("0" "Reset all parameters" ollama-buddy-params-reset)
+    ("h" "Parameter help" ollama-buddy-params-help)
+    ("F" (lambda ()
+           (funcall (ollama-buddy-transient--on-off-label
+                     "Params in header" (lambda () ollama-buddy-show-params-in-header))))
+     ollama-buddy-toggle-params-in-header :transient t)]])
 
 (transient-define-prefix ollama-buddy-transient-prompts-menu ()
-  "System prompts, prompt library, prompt browsing, and tone controls."
+  "System prompts, prompt library, prompt browsing, and history controls."
   [["System Prompt"
-    ("s" "System prompt menu" ollama-buddy-transient-system-prompts-menu)
-    ("<" "Toggle global prompt" ollama-buddy-toggle-global-system-prompt)]
-
+    ("s" "Show current" ollama-buddy-show-system-prompt-info)
+    ("S" "Set from current prompt" ollama-buddy-set-system-prompt)
+    ("R" "Reset current" ollama-buddy-reset-system-prompt)
+    ("<" (lambda ()
+           (funcall (ollama-buddy-transient--on-off-label
+                     "Global prompt" (lambda () ollama-buddy-global-system-prompt-enabled))))
+     ollama-buddy-toggle-global-system-prompt :transient t)]
    ["Prompt Library"
     ("u" "User prompts" ollama-buddy-transient-user-prompts-menu)
     ("~" "Set tone" ollama-buddy-set-tone)]
-
    ["Browse Prompts"
     ("p" "Previous prompt" ollama-buddy-previous-history)
     ("n" "Next prompt" ollama-buddy-next-history)
     ("r" "Search prompts" ollama-buddy-history-search)
-    ("b" "Rewind" (lambda () (interactive) (ollama-buddy-rewind t)))]])
+    ("b" "Rewind" (lambda () (interactive) (ollama-buddy-rewind t)))]
+   ["History"
+    ("t" (lambda ()
+           (funcall (ollama-buddy-transient--on-off-label
+                     "History" (lambda () ollama-buddy-history-enabled))))
+     ollama-buddy-toggle-history :transient t)
+    ("x" "Clear history" ollama-buddy-clear-history)
+    ("e" "Edit history" ollama-buddy-history-edit-model)
+    ("m" "Max history length" ollama-buddy-set-max-history-length)]])
 
 (transient-define-prefix ollama-buddy-transient-context-menu ()
   "Attachments, RAG, web search, project, and context display."
-  [["Attach Context"
-    ("a" "Attachments" ollama-buddy-transient-attachment-menu)
-    ("r" "RAG" ollama-buddy-transient-rag-menu
-     :if (lambda () (featurep 'ollama-buddy-rag)))
-    ("w" "Web search" ollama-buddy-transient-web-search-menu
-     :if (lambda () (featurep 'ollama-buddy-web-search)))
-    ("p" "Project" ollama-buddy-transient-project-menu
-     :if (lambda () (and (featurep 'ollama-buddy-project)
-                         (ollama-buddy-project-current-root))))]
-
-   ["Manage Context"
+  [["Attachments"
+    ("a" "Attach file" ollama-buddy-attach-file)
+    ("d" "Detach file" ollama-buddy-detach-file)
     ("l" "Show attachments" ollama-buddy-show-attachments)
-    ("0" "Clear attachments" ollama-buddy-clear-attachments)
-    ("n" "Annotate last response" ollama-buddy-annotate-apply-last-response
-     :if (lambda () (featurep 'ollama-buddy-annotate)))]
-
+    ("0" "Clear attachments" ollama-buddy-clear-attachments)]
+   ["Web Search"
+    ("w" "Search & display" ollama-buddy-web-search)
+    ("j" "Search & attach" ollama-buddy-web-search-attach)]
+   ["Project"
+    ("p" "Attach file" ollama-buddy-project-attach-file)
+    ("c" "Attach context" ollama-buddy-project-attach-context)
+    ("D" "Switch directory" ollama-buddy-project-switch-directory)]
+   ["RAG"
+    ("r" "RAG menu" ollama-buddy-transient-rag-menu)]
    ["Display"
     ("i" "Context information" ollama-buddy-show-context-info)
     ("$" "Set context size" ollama-buddy-set-model-context-size)
-    ("%" "Toggle percentage" ollama-buddy-toggle-context-percentage)
-    ("&" "Toggle display type" ollama-buddy-toggle-context-display-type)]])
+    ("%" (lambda ()
+           (format "Context percentage [%s]"
+                   (if ollama-buddy-show-context-percentage "on" "off")))
+     ollama-buddy-toggle-context-percentage :transient t)
+    ("&" (lambda ()
+           (format "Context display [%s]"
+                   (if (eq ollama-buddy-context-display-type 'bar)
+                       "bar" "text")))
+     ollama-buddy-toggle-context-display-type :transient t)]
+   ["Annotate"
+    ("n" "Annotate last response" ollama-buddy-annotate-apply-last-response)]])
 
 (transient-define-prefix ollama-buddy-transient-history-menu ()
   "Conversation history controls."
@@ -216,6 +262,22 @@
    ("x" "Clear history" ollama-buddy-clear-history)
    ("e" "Edit history" ollama-buddy-history-edit-model)
    ("m" "Max history length" ollama-buddy-set-max-history-length)])
+
+(transient-define-prefix ollama-buddy-transient-chat-menu ()
+  "Chat and session management."
+  [["Chat"
+    ("o" "Open or switch chat" ollama-buddy--open-chat)
+    ("R" "Switch role" ollama-buddy-roles-switch-role)
+    ("D" "Roles directory" ollama-buddy-roles-open-directory)]
+   ["Sessions"
+    ("n" "New session" ollama-buddy-sessions-new)
+    ("l" "Load session" ollama-buddy-sessions-load)
+    ("s" "Save session" ollama-buddy-sessions-save)
+    ("r" "Rename session" ollama-buddy-sessions-rename)
+    ("d" "Sessions directory" ollama-buddy-sessions-directory)]
+   ["Navigate"
+    ("b" "Rewind conversation"
+     (lambda () (interactive) (ollama-buddy-rewind t)))]])
 
 (transient-define-prefix ollama-buddy-transient-sessions-menu ()
   "Chat session management."
@@ -227,25 +289,84 @@
    ("d" "Sessions directory" ollama-buddy-sessions-directory)])
 
 (transient-define-prefix ollama-buddy-transient-tools-menu ()
-  "Tool calling, in-buffer replacement, and completion settings."
+  "Tool calling, editing, display, and behaviour settings."
   [:description
    (lambda ()
-     (format "Tools: %s   Completion: %s"
+     (format "Tools: %s  ·  Completion: %s  ·  Backend: %s"
              (if (and (featurep 'ollama-buddy-tools)
                       (bound-and-true-p ollama-buddy-tools-enabled))
                  "on" "off")
              (if (and (featurep 'ollama-buddy-completion)
                       (bound-and-true-p ollama-buddy-completion-mode))
-                 "on" "off")))]
-  [["Tool Calling"
-    ("t" "Toggle tools" ollama-buddy-transient--tools-toggle)
-    ("e" "Auto-execute tools" ollama-buddy-transient--tools-auto-execute)
-    ("u" "Unguarded tool mode" ollama-buddy-transient--tools-unguarded)
+                 "on" "off")
+             (ollama-buddy--get-effective-backend)))]
+  [["Tools"
+    ("t" (lambda ()
+           (funcall (ollama-buddy-transient--on-off-label
+                     "Tools"
+                     (lambda () (and (featurep 'ollama-buddy-tools)
+                                     (bound-and-true-p ollama-buddy-tools-enabled))))))
+     ollama-buddy-transient--tools-toggle :transient t)
+    ("e" (lambda ()
+           (funcall (ollama-buddy-transient--on-off-label
+                     "Auto-execute"
+                     (lambda () (bound-and-true-p ollama-buddy-tools-auto-execute)))))
+     ollama-buddy-transient--tools-auto-execute :transient t)
+    ("u" (lambda ()
+           (funcall (ollama-buddy-transient--on-off-label
+                     "Unguarded"
+                     (lambda () (bound-and-true-p ollama-buddy-tools-unguarded)))))
+     ollama-buddy-transient--tools-unguarded :transient t)
     ("l" "List registered tools" ollama-buddy-transient--tools-info)]
-
    ["Editing"
-    ("i" "In-buffer replace" ollama-buddy-toggle-in-buffer-replace)
-    ("c" "Completion mode" ollama-buddy-transient--completion-toggle)]])
+    ("i" (lambda ()
+           (format "In-buffer replace [%s]"
+                   (pcase ollama-buddy-in-buffer-replace
+                     ('in-buffer "in-buffer")
+                     ('chat "chat")
+                     (_ "honour"))))
+     ollama-buddy-toggle-in-buffer-replace :transient t)
+    ("c" (lambda ()
+           (funcall (ollama-buddy-transient--on-off-label
+                     "Completion"
+                     (lambda () (and (featurep 'ollama-buddy-completion)
+                                     (bound-and-true-p ollama-buddy-completion-mode))))))
+     ollama-buddy-transient--completion-toggle :transient t)]
+   ["Display"
+    ("d" (lambda ()
+           (funcall (ollama-buddy-transient--on-off-label
+                     "Debug" (lambda () ollama-buddy-debug-mode))))
+     ollama-buddy-toggle-debug-mode :transient t)
+    ("#" "Token statistics" ollama-buddy-display-token-stats)
+    ("m" (lambda ()
+           (funcall (ollama-buddy-transient--on-off-label
+                     "Markdown conversion"
+                     (lambda () ollama-buddy-convert-markdown-to-org))))
+     ollama-buddy-toggle-markdown-conversion :transient t)
+    (">" (lambda ()
+           (funcall (ollama-buddy-transient--on-off-label
+                     "History indicator" (lambda () ollama-buddy-show-history-indicator))))
+     ollama-buddy-toggle-show-history-indicator :transient t)
+    ("F" (lambda ()
+           (funcall (ollama-buddy-transient--on-off-label
+                     "Params in header" (lambda () ollama-buddy-show-params-in-header))))
+     ollama-buddy-toggle-params-in-header :transient t)]
+   ["Behaviour"
+    ("s" (lambda ()
+           (funcall (ollama-buddy-transient--on-off-label
+                     "Streaming" (lambda () ollama-buddy-streaming-enabled))))
+     ollama-buddy-toggle-streaming :transient t)
+    ("g" (lambda ()
+           (funcall (ollama-buddy-transient--on-off-label
+                     "Auto-scroll" (lambda () ollama-buddy-auto-scroll))))
+     ollama-buddy-toggle-auto-scroll :transient t)
+    ("b" (lambda ()
+           (format "Backend [%s]" (ollama-buddy--get-effective-backend)))
+     ollama-buddy-switch-communication-backend :transient t)
+    ("!" (lambda ()
+           (funcall (ollama-buddy-transient--on-off-label
+                     "Airplane mode" (lambda () ollama-buddy-airplane-mode))))
+     ollama-buddy-toggle-airplane-mode :transient t)]])
 
 (transient-define-prefix ollama-buddy-transient-system-prompts-menu ()
   "System prompts menu for Ollama Buddy."
@@ -272,25 +393,14 @@
   :info-manual "(ollama-buddy)Top"
   [:description
    (lambda () (ollama-buddy--version-summary))
-   ["Chat"
-    ("o" "Open or switch chat" ollama-buddy--open-chat)
-    ("R" "Switch role" ollama-buddy-roles-switch-role)
-    ("n" "New session" ollama-buddy-sessions-new)]
-
    ["Menus"
-    ("O" "Roles" ollama-buddy-role-transient-menu)
-    ("M" "Model" ollama-buddy-transient-model-menu)
-    ("P" "Prompts" ollama-buddy-transient-prompts-menu)
+    ("S" "Chat & sessions" ollama-buddy-transient-chat-menu)
+    ("M" "Model & parameters" ollama-buddy-transient-model-menu)
+    ("P" "Prompts & history" ollama-buddy-transient-prompts-menu)
     ("C" "Context" ollama-buddy-transient-context-menu)
-    ("H" "History" ollama-buddy-transient-history-menu)]
-
-   [""
-    ("S" "Sessions" ollama-buddy-transient-sessions-menu)
-    ("T" "Tools" ollama-buddy-transient-tools-menu)
-    ("G" "Parameters" ollama-buddy-transient-parameter-menu)
-    ("+" "Settings" ollama-buddy-transient-settings-menu)
-    ("A" "Authentication" ollama-buddy-transient-auth-menu)]
-
+    ("T" "Tools & settings" ollama-buddy-transient-tools-menu)
+    ("A" "Authentication" ollama-buddy-transient-auth-menu)
+    ("O" "Roles" ollama-buddy-role-transient-menu)]
    ["Help"
     ("i" "Info manual" ollama-buddy-open-info)
     ("I" "Install extras" ollama-buddy-install-extras
