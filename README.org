@@ -33,6 +33,20 @@ For a deeper dive have a ganders at:
 
 - [[file:README-full.org][Full README]] -- Detailed README tutorials, transient menu guide, and role setup
 
+* What's New in 7.8.0
+
+7.8.0 is a broad workflow release rather than a single feature.  The main changes are:
+
+- *Transient-first workflow* -- The top-level transient now groups commands into Chat & Sessions, Model, Parameters, Prompts & History, Context, RAG, Tools & Settings, Authentication, and Roles.  Frequently used actions remain direct keys (=o= open chat, =n= new session, =g= manage models, =r= recommendations, =j= set system prompt, =l= list prompts, =~= tone, =s= show system prompt), and the stateful toggles (=t= tools, =e= auto-execute, =u= unguarded, =G= auto-scroll, =!= airplane mode) keep the menu open.  The specialized =C-c= menus remain available.
+- *Concurrent sessions* -- Run several independent chats at once; each session keeps its own model, history, attachments, system prompt, parameters, tools, RAG/web context, and in-flight request.  Sessions can be saved, loaded, renamed, and browsed without disturbing the others.
+- *Scratch chat and in-buffer work* -- Role-menu queries use a disposable =*Ollama Buddy Scratch*= buffer, narrowed live to the current response and stateless by default (set =ollama-buddy-scratch-share-context= to reuse context).  In-buffer commands stay in the source buffer, show an explicit =[in-buffer]= label, and support a selection-aware minibuffer prompt.
+- *Prompt and history workflow* -- Prompt-library actions (save, create, edit, delete) now live directly in Prompts & History (=H=), alongside system-prompt set/reset and history controls.  Prompt browsing stays on =M-p= / =M-n= / =M-r=, and rewind is in Chat & Sessions.
+- *Providers and model management* -- GitHub Copilot now uses the generic provider pipeline, with streaming and tool calling.  Model Management groups local and cloud Ollama models under =Ollama=, followed by each external provider; external models expose Select/Info only.
+- *Tool-aware history* -- History now shows tool calls, their arguments, and labelled tool results, and reports message/prompt counts instead of the old "message pairs" figure.
+- *Keymap and welcome screen* -- The chat keymap is rationalised around familiar send/cancel/transient keys, with a legacy mode via =ollama-buddy-legacy-keybindings=.  The welcome screen is now a structured provider summary with folded keybinding help; =/bye= is back.
+- *Documentation and API accuracy* -- README, full README, Info/HTML manual, and the Ollama API support tables were refreshed for the new menus, provider behavior, and parameter coverage.
+- *Compatibility* -- The old Custom prompt command and the transient's send/cancel entries were removed; use the selection-aware minibuffer prompt and =C-c C-c= / =C-c C-k=.  The legacy keymap restores the old =C-c= bindings.
+
 * Demos
 
 See - [[file:README-videos.org][Videos]]
@@ -92,7 +106,7 @@ Submit queries, swap models, view token usage and statistics:
 
 | Version | Summary                                                                                                                                                                                                                   |
 |---------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| *7.8.0* | Chat keymap rationalised - familiar send/cancel keys retained; `C-c m` kept as the Model menu shortcut, other submenu keys use uppercase `C-c` sequences; transient consolidated into top-level menus (Chat & Sessions, Model, Parameters, Prompts & History, Context, RAG, Tools & Settings, Authentication) with direct Manage models (g), Recommended models (r), Set as System Prompt (j), List All Prompts (l), Set tone (~), and Show current system prompt (s) shortcuts plus stateful toggles for tools, auto-execute, unguarded mode, auto-scroll, and airplane mode; `ollama-buddy-legacy-keybindings` restores the old map. |
+| *7.8.0* | Major workflow release: transient-first menus, concurrent sessions, in-buffer polish, prompt-library consolidation, Copilot provider normalization, provider-grouped model management, tool-aware history, and a rationalised keymap.  See [[*What's New in 7.8.0][What's New in 7.8.0]]. |
 | *7.7.0* | Named thinking levels and real =think: false= support; exact final-chunk token metrics; official cloud balance/usage report via API key; cloud structured-output guard; local-first Model Management ordering; refreshed Recommended Models and launch registry; removed cookie-based and OpenCode usage tracking. |
 | *7.6.2* | OpenCode Go requests send the required =x-opencode-session= header (stable UUID plus identifying User-Agent); model discovery clears its "Fetching ... models..." status; in-buffer rewrite supports provider-prefixed models (e.g. =n:=). |
 
