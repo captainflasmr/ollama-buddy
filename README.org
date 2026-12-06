@@ -17,7 +17,7 @@ An Emacs package for interacting with local LLMs via [[https://ollama.ai/][Ollam
   ("C-c O" . ollama-buddy-transient-menu))
 #+end_src
 
-That's it!, start =ollama serve=, open Emacs, press =C-c O=, select =[o]= to open chat, and go, here is what will be presented:
+That's it! Start =ollama serve=, open Emacs, press =C-c O=, select =[o]= to open chat, and go. Here is what will be presented:
 
 #+attr_org: :width 300px
 #+attr_html: :width 100%
