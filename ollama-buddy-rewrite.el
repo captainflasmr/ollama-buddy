@@ -38,6 +38,7 @@
 (declare-function ollama-buddy-provider-max-tokens "ollama-buddy-provider")
 ;; Remote module forward declarations
 (declare-function ollama-buddy-remote--get-real-model-name "ollama-buddy-remote")
+(declare-function ollama-buddy-remote--write-header-file "ollama-buddy-remote")
 (declare-function ollama-buddy-remote--openai-extract-content "ollama-buddy-remote")
 (declare-function ollama-buddy-remote--claude-extract-content "ollama-buddy-remote")
 (declare-function ollama-buddy-remote--gemini-extract-content "ollama-buddy-remote")
@@ -535,7 +536,7 @@ Returns a list (ENDPOINT HEADERS JSON-STR EXTRACTOR)."
                (concat (replace-regexp-in-string
                         ":generateContent$" ":streamGenerateContent"
                         model-endpoint)
-                       "?alt=sse&key=" api-key))
+                       "?alt=sse"))
               (payload `((contents
                           . [((role . "user")
                               (parts . [((text . ,full-prompt))]))])
@@ -546,10 +547,14 @@ Returns a list (ENDPOINT HEADERS JSON-STR EXTRACTOR)."
                            (append payload
                                    `((systemInstruction
                                       . ((parts . [((text . ,system-prompt))])))))
-                         payload)))
+                         payload))
+              (headers (append
+                        '(("Content-Type" . "application/json"))
+                        (when (and api-key (not (string-empty-p api-key)))
+                          `(("x-goog-api-key" . ,api-key)))
+                        extra-headers)))
          (list stream-endpoint
-               (append '(("Content-Type" . "application/json"))
-                       extra-headers)
+               headers
                (json-encode payload)
                #'ollama-buddy-remote--gemini-extract-content)))
       (_
@@ -665,7 +670,8 @@ OUTPUT is the newly received chunk of the response."
   "Sentinel for the remote rewrite curl process PROC.
 EVENT is the process state change string."
   (let ((buffer (process-buffer proc))
-        (temp-file (process-get proc :temp-file)))
+        (temp-file (process-get proc :temp-file))
+        (header-file (process-get proc :header-file)))
     (unwind-protect
         (progn
           ;; Make sure output that arrived before the filter was attached is
@@ -701,6 +707,8 @@ EVENT is the process state change string."
                 (t (string-trim event))))))))
       (when (and temp-file (file-exists-p temp-file))
         (ignore-errors (delete-file temp-file)))
+      (when (and header-file (file-exists-p header-file))
+        (ignore-errors (delete-file header-file)))
       (when (buffer-live-p buffer)
         (kill-buffer buffer)))))
 
@@ -715,11 +723,19 @@ replace.  SYSTEM-PROMPT and FULL-PROMPT are the message contents."
                (ollama-buddy-rewrite--remote-request-parts
                 provider model system-prompt full-prompt)))
     (let* ((temp-file (make-temp-file "ollama-buddy-rewrite-payload"))
+           (header-file (ollama-buddy-remote--write-header-file headers))
            (process-buffer (generate-new-buffer " *ollama-buddy-rewrite*"))
            (was-modified (buffer-modified-p source-buf))
            placeholder-end start-marker end-marker)
-      (with-temp-file temp-file
-        (insert json-str))
+      (condition-case err
+          (with-temp-file temp-file
+            (insert json-str))
+        (error
+         (when (file-exists-p temp-file)
+           (ignore-errors (delete-file temp-file)))
+         (when (file-exists-p header-file)
+           (ignore-errors (delete-file header-file)))
+         (signal (car err) (cdr err))))
       ;; Replace the selection with the pending placeholder.
       (with-current-buffer source-buf
         (let ((inhibit-read-only t))
@@ -739,20 +755,13 @@ replace.  SYSTEM-PROMPT and FULL-PROMPT are the message contents."
                   :first-content t
                   :was-modified  was-modified))
       (condition-case err
-          (let* ((header-args
-                  (apply #'append
-                         (mapcar (lambda (h)
-                                   (list "--header"
-                                         (format "%s: %s" (car h) (cdr h))))
-                                 headers)))
-                 (curl-args
-                  (append
-                   (list "--silent" "--no-buffer" "--include"
-                         "--max-time" (number-to-string ollama-buddy-curl-timeout)
-                         "--request" "POST")
-                   header-args
-                   (list "--data-binary" (concat "@" temp-file)
-                         endpoint)))
+          (let* ((curl-args
+                  (list "--silent" "--no-buffer" "--include"
+                        "--max-time" (number-to-string ollama-buddy-curl-timeout)
+                        "--request" "POST"
+                        "--header" (concat "@" header-file)
+                        "--data-binary" (concat "@" temp-file)
+                        endpoint))
                  (proc (make-process
                         :name "ollama-buddy-rewrite"
                         :buffer process-buffer
@@ -762,12 +771,15 @@ replace.  SYSTEM-PROMPT and FULL-PROMPT are the message contents."
                         :coding 'utf-8
                         :noquery t)))
             (process-put proc :temp-file temp-file)
+            (process-put proc :header-file header-file)
             (process-put proc :extractor extractor)
             (setq ollama-buddy--rewrite-process proc))
         (error
          ;; Restore the original text if the process cannot start.
          (when (file-exists-p temp-file)
            (ignore-errors (delete-file temp-file)))
+         (when (file-exists-p header-file)
+           (ignore-errors (delete-file header-file)))
          (when (buffer-live-p process-buffer)
            (kill-buffer process-buffer))
          (with-current-buffer source-buf

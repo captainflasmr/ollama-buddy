@@ -1767,13 +1767,26 @@ can make them unbound again; `ollama-buddy--current-response' uses
             state))
     (nreverse state)))
 
+(defconst ollama-buddy--session-must-stay-unbound
+  '(ollama-buddy--current-response)
+  "Session state variables that use `boundp' as a state flag.
+These are made unbound when their saved value is `unbound'.  Other
+variables recorded as unbound are reset to nil so late-loaded modules
+do not lose their variable definitions when the last session is killed.")
+
 (defun ollama-buddy--session-state-restore (state)
   "Restore session STATE into the global variables.
-Entries whose value is the symbol `unbound' are made unbound again."
+Entries whose value is the symbol `unbound' are made unbound again
+only for variables in `ollama-buddy--session-must-stay-unbound'.
+All other unbound entries are reset to nil instead, because the
+initial state is captured before optional modules load and may refer
+to variables those modules later define."
   (dolist (pair state)
     (if (eq (cdr pair) 'unbound)
-        (when (boundp (car pair))
-          (makunbound (car pair)))
+        (if (memq (car pair) ollama-buddy--session-must-stay-unbound)
+            (when (boundp (car pair))
+              (makunbound (car pair)))
+          (set-default (car pair) nil))
       (set-default (car pair) (cdr pair)))))
 
 (defun ollama-buddy--session-for-buffer (buffer)
@@ -1900,9 +1913,14 @@ so they never disturb a longer conversation."
   "Call FUNCTION with SESSION's state active.
 When PRESERVE-BUFFER is non-nil, keep the current buffer selected instead
 of switching to the session's chat buffer."
-  (if (or (null session)
-          (not (buffer-live-p (ollama-buddy-session-buffer session))))
-      (funcall function)
+  (cond
+   ((null session)
+    (funcall function))
+   ;; A callback belonging to a dead session must not run against the
+   ;; wrong live session.  There is no safe context to restore.
+   ((not (buffer-live-p (ollama-buddy-session-buffer session)))
+    nil)
+   (t
     (let ((previous ollama-buddy--active-session))
       (when previous
         (setf (ollama-buddy-session-state previous)
@@ -1933,7 +1951,7 @@ of switching to the session's chat buffer."
                             (ollama-buddy-session-buffer previous))))
           (ollama-buddy--session-state-restore
            ollama-buddy--initial-session-state)
-          (set-default 'ollama-buddy--chat-buffer "*Ollama Buddy Chat*"))))))
+          (set-default 'ollama-buddy--chat-buffer "*Ollama Buddy Chat*")))))))
 
 (defun ollama-buddy--with-session (session function)
   "Call FUNCTION with SESSION's state active and its buffer current."
@@ -1977,9 +1995,13 @@ The URL response buffer is kept current while CALLBACK runs."
         (let ((temp-file (or (process-get process :temp-file)
                              (alist-get
                               'ollama-buddy-remote--streaming-temp-file
-                              state))))
+                              state)))
+              (header-file (process-get process :header-file)))
           (when (and temp-file (stringp temp-file) (file-exists-p temp-file))
-            (ignore-errors (delete-file temp-file))))
+            (ignore-errors (delete-file temp-file)))
+          (when (and header-file (stringp header-file)
+                     (file-exists-p header-file))
+            (ignore-errors (delete-file header-file))))
         (when (process-live-p process)
           (set-process-sentinel process nil)
           (set-process-filter process nil)

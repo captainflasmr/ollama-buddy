@@ -500,13 +500,11 @@ TOOLS-SCHEMA is an optional Gemini-format tools vector."
             (format (ollama-buddy-provider--resolve-endpoint
                      provider ollama-buddy--current-model)
                     model-name))
-           (api-endpoint-with-key
-            (concat api-endpoint "?key=" api-key))
            (stream-api-endpoint
             (concat (replace-regexp-in-string
                      ":generateContent$" ":streamGenerateContent"
                      api-endpoint)
-                    "?alt=sse&key=" api-key))
+                    "?alt=sse"))
            (json-payload
             `((contents . ,formatted-contents)
               (generationConfig
@@ -546,8 +544,11 @@ TOOLS-SCHEMA is an optional Gemini-format tools vector."
                         (json-encode json-payload))))
            (start-point
             (ollama-buddy-remote--prepare-chat-buffer provider-name))
-           (headers (append '(("Content-Type" . "application/json"))
-                            (ollama-buddy-provider--resolve-extra-headers provider)))
+           (headers (append
+                     '(("Content-Type" . "application/json"))
+                     (when (and api-key (not (string-empty-p api-key)))
+                       `(("x-goog-api-key" . ,api-key)))
+                     (ollama-buddy-provider--resolve-extra-headers provider)))
            ;; Use tools-aware extractor when tools present
            (extractor (if tools-schema
                          #'ollama-buddy-remote--gemini-extract-content-with-tools
@@ -575,7 +576,7 @@ TOOLS-SCHEMA is an optional Gemini-format tools vector."
                (url-mime-encoding-string nil)
                (url-mime-accept-string "application/json"))
           (ollama-buddy--url-retrieve-in-session
-           api-endpoint-with-key
+           api-endpoint
            (lambda (status)
              (if (plist-get status :error)
                  (ollama-buddy-remote--handle-http-error

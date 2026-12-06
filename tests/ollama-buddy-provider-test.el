@@ -38,6 +38,26 @@
         (should (equal "n:alpha"
                        (ollama-buddy--validate-model "n:alpha")))))))
 
+(ert-deftest ollama-buddy-test-remote-header-file-hides-secrets ()
+  "Curl header files keep secrets out of argv and use private permissions."
+  (let ((file (ollama-buddy-remote--write-header-file
+               '(("Authorization" . "Bearer secret-token")
+                 ("Content-Type" . "application/json")))))
+    (unwind-protect
+        (progn
+          (should (file-exists-p file))
+          (should (zerop (logand (file-modes file) #o077)))
+          (with-temp-buffer
+            (insert-file-contents file)
+            (should (string-match-p
+                     "Authorization: Bearer secret-token"
+                     (buffer-string)))
+            (should (string-match-p
+                     "Content-Type: application/json"
+                     (buffer-string)))))
+      (when (file-exists-p file)
+        (delete-file file)))))
+
 (ert-deftest ollama-buddy-test-provider-model-name-keeps-tags ()
   "Provider prefixes are stripped without losing Ollama tags."
   (require 'ollama-buddy-provider)

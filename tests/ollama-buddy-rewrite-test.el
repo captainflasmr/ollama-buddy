@@ -78,11 +78,14 @@
          (parts (ollama-buddy-rewrite--remote-request-parts
                  provider "t:test-model" "SYS" "USR"))
          (endpoint (nth 0 parts))
+         (headers (nth 1 parts))
          (body (ollama-buddy-rewrite-test--json (nth 2 parts))))
     (should (string-match-p
-             (regexp-quote ":streamGenerateContent?alt=sse&key=test-key")
+             (regexp-quote ":streamGenerateContent?alt=sse")
              endpoint))
+    (should-not (string-match-p "key=" endpoint))
     (should (string-match-p "test-model" endpoint))
+    (should (equal (cdr (assoc "x-goog-api-key" headers)) "test-key"))
     (should (eq (nth 3 parts)
                 #'ollama-buddy-remote--gemini-extract-content))
     (should (alist-get 'systemInstruction body))

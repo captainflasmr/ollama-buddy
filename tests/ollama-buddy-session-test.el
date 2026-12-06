@@ -153,6 +153,38 @@
       (should (equal (buffer-name (ollama-buddy-session-buffer second))
                      ollama-buddy--chat-buffer)))))
 
+(ert-deftest ollama-buddy-test-session-kill-last-preserves-module-state ()
+  "Killing the last session must not unbind late-loaded module state.
+The initial session state is captured before optional modules define
+their variables, so restoring it must reset those variables to nil
+rather than making them unbound."
+  :tags '(core)
+  (ollama-buddy-test--with-clean-sessions
+    (let ((session (ollama-buddy--create-session "one")))
+      (ollama-buddy--session-activate session)
+      (kill-buffer (ollama-buddy-session-buffer session))
+      (should (boundp 'ollama-buddy-rag--current-results))
+      (should-not (ollama-buddy-rag-get-context)))))
+
+(ert-deftest ollama-buddy-test-dead-session-callback-is-dropped ()
+  "A callback for a killed session must not run in another session."
+  :tags '(core)
+  (ollama-buddy-test--with-clean-sessions
+    (let* ((first (ollama-buddy--create-session "one"))
+           (second (ollama-buddy--create-session "two"))
+           (called nil)
+           (callback nil))
+      (ollama-buddy--session-activate first)
+      (setq callback
+            (ollama-buddy--session-timer-function
+             first
+             (lambda () (setq called t))))
+      (kill-buffer (ollama-buddy-session-buffer first))
+      (ollama-buddy--session-activate second)
+      (funcall callback)
+      (should-not called)
+      (should (eq second ollama-buddy--active-session)))))
+
 (ert-deftest ollama-buddy-test-open-chat-creates-first-session ()
   "Open chat with no live sessions creates and activates one."
   :tags '(core)

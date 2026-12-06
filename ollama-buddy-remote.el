@@ -821,7 +821,8 @@ PROC is the curl process, OUTPUT is the new chunk of text."
 PROC is the curl process, EVENT is the status event string."
   (condition-case err
       (let ((proc-buffer (process-buffer proc))
-            (temp-file (process-get proc :temp-file)))
+            (temp-file (process-get proc :temp-file))
+            (header-file (process-get proc :header-file)))
         ;; Capture full error body before killing buffer
         (when (and ollama-buddy-remote--streaming-http-error
                    proc-buffer (buffer-live-p proc-buffer))
@@ -831,9 +832,11 @@ PROC is the curl process, EVENT is the status event string."
         ;; Clean up process buffer
         (when (and proc-buffer (buffer-live-p proc-buffer))
           (kill-buffer proc-buffer))
-        ;; Clean up temp file
+        ;; Clean up temp files
         (when (and temp-file (file-exists-p temp-file))
           (ignore-errors (delete-file temp-file)))
+        (when (and header-file (file-exists-p header-file))
+          (ignore-errors (delete-file header-file)))
         (cond
          ((string-match-p "finished" event)
           ;; Process complete - finalize the response
@@ -858,6 +861,20 @@ PROC is the curl process, EVENT is the status event string."
                 (ollama-buddy--prepare-prompt-area)))))))
     (error
      (message "Error in remote streaming sentinel: %s" (error-message-string err)))))
+
+(defun ollama-buddy-remote--write-header-file (headers)
+  "Write HEADERS to a temporary file for curl's `--header @file' option.
+Returns the file name.  Passing secrets through a mode-0600 file keeps
+them out of the process command line, where `ps' can expose them."
+  (let ((file (make-temp-file "ollama-buddy-headers-")))
+    (with-temp-file file
+      (dolist (header headers)
+        (insert (format "%s: %s\n"
+                        (replace-regexp-in-string
+                         "[\r\n]" " " (format "%s" (car header)))
+                        (replace-regexp-in-string
+                         "[\r\n]" " " (format "%s" (cdr header)))))))
+    file))
 
 (defun ollama-buddy-remote--start-streaming-request
     (endpoint headers json-str content-extractor provider-name prompt start-point)
@@ -887,26 +904,30 @@ START-POINT is the buffer position where content should be inserted."
     (setq ollama-buddy--active-process nil))
   ;; Write payload to temp file
   (let* ((temp-file (make-temp-file "ollama-buddy-remote-payload"))
+         (header-file (ollama-buddy-remote--write-header-file headers))
          (process-name (format "ollama-remote-stream-%s" provider-name))
          (process-buffer (generate-new-buffer
                           (format " *%s*" process-name)))
-         ;; Build header args list
-         (header-args (apply #'append
-                             (mapcar (lambda (h)
-                                       (list "--header"
-                                             (format "%s: %s" (car h) (cdr h))))
-                                     headers)))
+         ;; Read headers from a mode-0600 file so API keys never appear
+         ;; in the curl command line.
          (curl-args (append
                      (list "--silent"
                            "--no-buffer"
                            "--include"
                            "--max-time" (number-to-string ollama-buddy-curl-timeout)
-                           "--request" "POST")
-                     header-args
+                           "--request" "POST"
+                           "--header" (concat "@" header-file))
                      (list "--data-binary" (concat "@" temp-file)
                            endpoint))))
-    (with-temp-file temp-file
-      (insert json-str))
+    (condition-case err
+        (with-temp-file temp-file
+          (insert json-str))
+      (error
+       (when (file-exists-p temp-file)
+         (ignore-errors (delete-file temp-file)))
+       (when (file-exists-p header-file)
+         (ignore-errors (delete-file header-file)))
+       (signal (car err) (cdr err))))
     ;; Remove "Loading response..." placeholder
     (when (buffer-live-p (get-buffer ollama-buddy--chat-buffer))
       (with-current-buffer ollama-buddy--chat-buffer
@@ -920,6 +941,7 @@ START-POINT is the buffer position where content should be inserted."
         (let ((proc (apply #'start-process process-name process-buffer
                            ollama-buddy-curl-executable curl-args)))
           (process-put proc :temp-file temp-file)
+          (process-put proc :header-file header-file)
           (when-let* ((session ollama-buddy--active-session))
             (process-put proc 'ollama-buddy-session session))
           (set-process-filter proc #'ollama-buddy-remote--streaming-process-filter)
@@ -930,6 +952,8 @@ START-POINT is the buffer position where content should be inserted."
       (error
        (when (file-exists-p temp-file)
          (delete-file temp-file))
+       (when (file-exists-p header-file)
+         (delete-file header-file))
        (when (buffer-live-p process-buffer)
          (kill-buffer process-buffer))
        (ollama-buddy--update-status
