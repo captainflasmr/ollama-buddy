@@ -169,12 +169,9 @@ The transient menu leverages Emacs’ =transient.el= package (the same technolog
 ** Main Menu Layout
 
 The main menu is a transient menu: it keeps the direct Chat actions at the
-top and opens the top-level menus for everything else.  The transient menu
-also shows the Ollama Buddy and Ollama software versions at the top.
+top and opens the top-level menus for everything else.
 
 #+begin_src
-Ollama Buddy v7.8.0  ·  Ollama v0.40.19
-
 [Chat]                 [Toggles]              [Menus]                [Help]
 o  Open/switch chat    t  Tools               S  Chat & sessions     i  Info manual
 n  New session         e  Auto-execute        M  Model               I  Install extras

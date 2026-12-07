@@ -36,6 +36,8 @@
 (declare-function ollama-buddy-tools--format-args-for-display "ollama-buddy-tools")
 ;; Provider module forward declarations
 (declare-function ollama-buddy-provider--model-is-provider-p "ollama-buddy-provider")
+(declare-function ollama-buddy-provider--get-for-model "ollama-buddy-provider")
+(declare-function ollama-buddy-provider-auth-error-fn "ollama-buddy-provider")
 
 (defvar ollama-buddy-remote--request-start-time nil
   "Timestamp when the current remote request was sent.")
@@ -211,13 +213,42 @@ This must be called within a `let' that binds `inhibit-read-only' to t."
       (setq start-point (point))
       (insert "Loading response...")
       (ollama-buddy--narrow-scratch-response-live start-point)
-      (setq ollama-buddy-remote--request-start-time (float-time))
+      (setq ollama-buddy-remote--request-start-time (float-time)
+            ollama-buddy--last-response-metrics nil)
       (ollama-buddy--update-status (format "Sending request to %s..." provider-name))
       (set-register ollama-buddy-default-register "")
       start-point)))
 
 ;;; Response finalization
 ;; ============================================================================
+
+(defun ollama-buddy-remote--capture-usage (json-data)
+  "Capture provider usage from JSON-DATA for the response property drawer.
+Supports the usage shapes used by OpenAI-compatible, Claude, and Gemini
+responses.  Missing values are left nil."
+  (let* ((usage (or (alist-get 'usage json-data)
+                    (alist-get 'usageMetadata json-data)))
+         (details (and usage (alist-get 'prompt_tokens_details usage)))
+         (prompt (or (alist-get 'prompt_tokens usage)
+                     (alist-get 'input_tokens usage)
+                     (alist-get 'promptTokenCount usage)))
+         (cached (or (alist-get 'cached_tokens details)
+                     (alist-get 'cache_read_input_tokens usage)
+                     (alist-get 'cachedContentTokenCount usage))))
+    (when (or (numberp prompt) (numberp cached))
+      (setq ollama-buddy--last-response-metrics
+            (list :prompt-eval-count prompt
+                  :prompt-eval-cached-count cached)))))
+
+(defun ollama-buddy-remote--capture-usage-from-string (data-str)
+  "Parse DATA-STR and capture provider usage when present."
+  (condition-case nil
+      (let ((json-object-type 'alist)
+            (json-array-type 'vector)
+            (json-key-type 'symbol))
+        (ollama-buddy-remote--capture-usage
+         (json-read-from-string data-str)))
+    (error nil)))
 
 (defun ollama-buddy-remote--finalize-response (start-point content prompt token-count-symbol)
   "Finalize a successful response in the chat buffer.
@@ -276,7 +307,8 @@ TOKEN-COUNT-SYMBOL is the symbol to set with the token count."
         ;; Insert property drawer on the response heading
         (ollama-buddy--insert-response-properties
          token-count elapsed-time token-rate
-         ollama-buddy--response-wait-duration)
+         ollama-buddy--response-wait-duration
+         ollama-buddy--last-response-metrics)
 
         (ollama-buddy--prepare-prompt-area)
         (ollama-buddy--narrow-scratch-response))
@@ -512,6 +544,9 @@ Used to accumulate incremental tool_calls from OpenAI SSE chunks.")
   "Non-nil when the streaming response had an HTTP error.
 Contains the error body string for display.")
 
+(defvar ollama-buddy-remote--streaming-http-status nil
+  "HTTP status code for a failed streaming response, or nil.")
+
 (defun ollama-buddy-remote--streaming-insert-content (content)
   "Insert CONTENT token into the chat buffer during streaming."
   (when (and content (not (string-empty-p content)))
@@ -544,10 +579,22 @@ If tool calls were accumulated during streaming, executes them and
 sends a continuation request through the same provider."
   (if ollama-buddy-remote--streaming-http-error
       ;; === HTTP ERROR PATH ===
-      (let ((error-body ollama-buddy-remote--streaming-http-error))
+      (let ((error-body ollama-buddy-remote--streaming-http-error)
+            (status ollama-buddy-remote--streaming-http-status))
         (setq ollama-buddy-remote--streaming-http-error nil
+              ollama-buddy-remote--streaming-http-status nil
               ollama-buddy-remote--streaming-tool-call-acc nil
               ollama-buddy-remote--streaming-tool-continuation-p nil)
+        (when (and (memq status '(401 403))
+                   (fboundp 'ollama-buddy-provider--get-for-model)
+                   (fboundp 'ollama-buddy-provider-auth-error-fn))
+          (when-let* ((provider
+                       (ollama-buddy-provider--get-for-model
+                        ollama-buddy--current-model))
+                      (handler
+                       (ollama-buddy-provider-auth-error-fn provider)))
+            (when (functionp handler)
+              (funcall handler status error-body))))
         ;; Try to extract a readable error message from the JSON body
         (let ((error-msg
                (condition-case nil
@@ -631,7 +678,7 @@ sends a continuation request through the same provider."
                ollama-buddy--response-wait-duration
                ;; Exact metrics from the provider enable
                ;; :PROMPT:/:CACHED:/:LOAD: when available.
-               (bound-and-true-p ollama-buddy--last-response-metrics))
+               ollama-buddy--last-response-metrics)
               (ollama-buddy--prepare-prompt-area)
               (ollama-buddy--narrow-scratch-response)
               (setq ollama-buddy-remote--request-start-time nil)
@@ -653,12 +700,14 @@ START-POINT is the response content position returned by
 current `** [MODEL: RESPONSE]' heading and any blank lines before it
 so a rebuilt tool batch replaces the empty eager response heading."
   (save-excursion
-    (goto-char start-point)
-    (if (not (re-search-backward "^\\*\\* \\[[^]\n]*: RESPONSE\\]" nil t))
-        start-point
-      (goto-char (line-beginning-position))
-      (skip-chars-backward " \t\n")
-      (point))))
+    (save-restriction
+      (widen)
+      (goto-char start-point)
+      (if (not (re-search-backward "^\\*\\* \\[[^]\n]*: RESPONSE\\]" nil t))
+          start-point
+        (goto-char (line-beginning-position))
+        (skip-chars-backward " \t\n")
+        (point)))))
 
 (defun ollama-buddy-remote--handle-tool-calls
     (tool-calls content start-point prompt tool-continuation-p)
@@ -783,6 +832,7 @@ PROC is the curl process, OUTPUT is the new chunk of text."
                     (let ((status-code (string-to-number (match-string 1 headers))))
                       (unless (and (>= status-code 200) (< status-code 300))
                         (message "ollama-buddy: HTTP %d error from remote API" status-code)
+                        (setq ollama-buddy-remote--streaming-http-status status-code)
                         ;; Capture remaining body as error
                         (setq ollama-buddy-remote--streaming-http-error
                               (buffer-substring (point) (point-max))))))
@@ -797,6 +847,8 @@ PROC is the curl process, OUTPUT is the new chunk of text."
                   (delete-region (match-beginning 0) (match-end 0))
                   (when (string-prefix-p "data: " line)
                     (let* ((data-str (string-trim (substring line 6)))
+                           (_ (ollama-buddy-remote--capture-usage-from-string
+                               data-str))
                            (content (condition-case err
                                         (funcall ollama-buddy-remote--streaming-content-extractor
                                                  data-str)
@@ -821,7 +873,8 @@ PROC is the curl process, OUTPUT is the new chunk of text."
 PROC is the curl process, EVENT is the status event string."
   (condition-case err
       (let ((proc-buffer (process-buffer proc))
-            (temp-file (process-get proc :temp-file)))
+            (temp-file (process-get proc :temp-file))
+            (header-file (process-get proc :header-file)))
         ;; Capture full error body before killing buffer
         (when (and ollama-buddy-remote--streaming-http-error
                    proc-buffer (buffer-live-p proc-buffer))
@@ -831,9 +884,11 @@ PROC is the curl process, EVENT is the status event string."
         ;; Clean up process buffer
         (when (and proc-buffer (buffer-live-p proc-buffer))
           (kill-buffer proc-buffer))
-        ;; Clean up temp file
+        ;; Clean up temp files
         (when (and temp-file (file-exists-p temp-file))
           (ignore-errors (delete-file temp-file)))
+        (when (and header-file (file-exists-p header-file))
+          (ignore-errors (delete-file header-file)))
         (cond
          ((string-match-p "finished" event)
           ;; Process complete - finalize the response
@@ -859,6 +914,20 @@ PROC is the curl process, EVENT is the status event string."
     (error
      (message "Error in remote streaming sentinel: %s" (error-message-string err)))))
 
+(defun ollama-buddy-remote--write-header-file (headers)
+  "Write HEADERS to a temporary file for curl's `--header @file' option.
+Returns the file name.  Passing secrets through a mode-0600 file keeps
+them out of the process command line, where `ps' can expose them."
+  (let ((file (make-temp-file "ollama-buddy-headers-")))
+    (with-temp-file file
+      (dolist (header headers)
+        (insert (format "%s: %s\n"
+                        (replace-regexp-in-string
+                         "[\r\n]" " " (format "%s" (car header)))
+                        (replace-regexp-in-string
+                         "[\r\n]" " " (format "%s" (cdr header)))))))
+    file))
+
 (defun ollama-buddy-remote--start-streaming-request
     (endpoint headers json-str content-extractor provider-name prompt start-point)
   "Start an SSE streaming curl request.
@@ -879,7 +948,8 @@ START-POINT is the buffer position where content should be inserted."
         ollama-buddy-remote--streaming-content-extractor content-extractor
         ollama-buddy-remote--streaming-provider-name provider-name
         ollama-buddy-remote--streaming-tool-call-acc nil
-        ollama-buddy-remote--streaming-http-error nil)
+        ollama-buddy-remote--streaming-http-error nil
+        ollama-buddy-remote--streaming-http-status nil)
   ;; Kill any existing active process
   (when (and ollama-buddy--active-process
              (process-live-p ollama-buddy--active-process))
@@ -887,26 +957,30 @@ START-POINT is the buffer position where content should be inserted."
     (setq ollama-buddy--active-process nil))
   ;; Write payload to temp file
   (let* ((temp-file (make-temp-file "ollama-buddy-remote-payload"))
+         (header-file (ollama-buddy-remote--write-header-file headers))
          (process-name (format "ollama-remote-stream-%s" provider-name))
          (process-buffer (generate-new-buffer
                           (format " *%s*" process-name)))
-         ;; Build header args list
-         (header-args (apply #'append
-                             (mapcar (lambda (h)
-                                       (list "--header"
-                                             (format "%s: %s" (car h) (cdr h))))
-                                     headers)))
+         ;; Read headers from a mode-0600 file so API keys never appear
+         ;; in the curl command line.
          (curl-args (append
                      (list "--silent"
                            "--no-buffer"
                            "--include"
                            "--max-time" (number-to-string ollama-buddy-curl-timeout)
-                           "--request" "POST")
-                     header-args
+                           "--request" "POST"
+                           "--header" (concat "@" header-file))
                      (list "--data-binary" (concat "@" temp-file)
                            endpoint))))
-    (with-temp-file temp-file
-      (insert json-str))
+    (condition-case err
+        (with-temp-file temp-file
+          (insert json-str))
+      (error
+       (when (file-exists-p temp-file)
+         (ignore-errors (delete-file temp-file)))
+       (when (file-exists-p header-file)
+         (ignore-errors (delete-file header-file)))
+       (signal (car err) (cdr err))))
     ;; Remove "Loading response..." placeholder
     (when (buffer-live-p (get-buffer ollama-buddy--chat-buffer))
       (with-current-buffer ollama-buddy--chat-buffer
@@ -920,6 +994,7 @@ START-POINT is the buffer position where content should be inserted."
         (let ((proc (apply #'start-process process-name process-buffer
                            ollama-buddy-curl-executable curl-args)))
           (process-put proc :temp-file temp-file)
+          (process-put proc :header-file header-file)
           (when-let* ((session ollama-buddy--active-session))
             (process-put proc 'ollama-buddy-session session))
           (set-process-filter proc #'ollama-buddy-remote--streaming-process-filter)
@@ -930,6 +1005,8 @@ START-POINT is the buffer position where content should be inserted."
       (error
        (when (file-exists-p temp-file)
          (delete-file temp-file))
+       (when (file-exists-p header-file)
+         (delete-file header-file))
        (when (buffer-live-p process-buffer)
          (kill-buffer process-buffer))
        (ollama-buddy--update-status
@@ -1490,6 +1567,7 @@ MODEL and CONFIG are passed through from `ollama-buddy-remote--openai-send'."
                           (json-key-type 'symbol))
                      (condition-case err
                          (let* ((json-response (json-read-from-string json-response-decoded))
+                                (_ (ollama-buddy-remote--capture-usage json-response))
                                 (error-message (alist-get 'error json-response))
                                 (content "")
                                 (choices (alist-get 'choices json-response))

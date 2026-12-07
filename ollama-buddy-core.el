@@ -296,6 +296,18 @@ Use `ollama-buddy-toggle-airplane-mode' to toggle."
   :type 'boolean
   :group 'ollama-buddy)
 
+(defun ollama-buddy--normalize-in-buffer-replace (value)
+  "Return a normalized destination override for VALUE.
+The old boolean setting used t to mean force in-buffer.  Preserve the
+known states and map any other truthy value to `in-buffer'."
+  (if (memq value '(nil chat in-buffer auto))
+      value
+    'in-buffer))
+
+(defun ollama-buddy--set-in-buffer-replace (symbol value)
+  "Set SYMBOL to normalized in-buffer override VALUE."
+  (set-default symbol (ollama-buddy--normalize-in-buffer-replace value)))
+
 (defcustom ollama-buddy-in-buffer-replace nil
   "Destination override for commands that operate on a region.
 nil      - honour each command's `:destination' annotation; commands
@@ -303,11 +315,19 @@ nil      - honour each command's `:destination' annotation; commands
 `chat'    - override all region commands to the chat buffer.
 `in-buffer' - override all region commands to stream in-buffer,
            replacing the selection in the source buffer.
-The role menu's W entry cycles through these states."
+The role menu's W entry cycles through these states.  For backwards
+compatibility, a legacy non-nil boolean value is normalized to
+`in-buffer'."
   :type '(choice (const :tag "Honour :destination" nil)
                  (const :tag "Force chat buffer" chat)
                  (const :tag "Force in-buffer" in-buffer))
+  :set #'ollama-buddy--set-in-buffer-replace
   :group 'ollama-buddy)
+
+;; Normalize values set with `setq' before this defcustom was loaded.
+(setq ollama-buddy-in-buffer-replace
+      (ollama-buddy--normalize-in-buffer-replace
+       ollama-buddy-in-buffer-replace))
 
 (defcustom ollama-buddy-image-formats '("\\.png$" "\\.jpg$" "\\.jpeg$" "\\.webp$" "\\.gif$")
   "List of regular expressions matching supported image file formats."
@@ -1676,6 +1696,7 @@ the next model in the sequence is tried.  Set to nil to disable."
     ollama-buddy-remote--streaming-tool-call-acc
     ollama-buddy-remote--streaming-tool-continuation-p
     ollama-buddy-remote--streaming-http-error
+    ollama-buddy-remote--streaming-http-status
     ollama-buddy-remote--tool-continuation-p
     ollama-buddy--reasoning-skip-newlines
     ollama-buddy--reasoning-marker-found
@@ -1747,6 +1768,7 @@ Their values are swapped when switching between chat buffers.")
     ollama-buddy-remote--streaming-tool-call-acc
     ollama-buddy-remote--streaming-tool-continuation-p
     ollama-buddy-remote--streaming-http-error
+    ollama-buddy-remote--streaming-http-status
     ollama-buddy-remote--tool-continuation-p
     ollama-buddy--reasoning-skip-newlines
     ollama-buddy--reasoning-marker-found
@@ -1767,13 +1789,26 @@ can make them unbound again; `ollama-buddy--current-response' uses
             state))
     (nreverse state)))
 
+(defconst ollama-buddy--session-must-stay-unbound
+  '(ollama-buddy--current-response)
+  "Session state variables that use `boundp' as a state flag.
+These are made unbound when their saved value is `unbound'.  Other
+variables recorded as unbound are reset to nil so late-loaded modules
+do not lose their variable definitions when the last session is killed.")
+
 (defun ollama-buddy--session-state-restore (state)
   "Restore session STATE into the global variables.
-Entries whose value is the symbol `unbound' are made unbound again."
+Entries whose value is the symbol `unbound' are made unbound again
+only for variables in `ollama-buddy--session-must-stay-unbound'.
+All other unbound entries are reset to nil instead, because the
+initial state is captured before optional modules load and may refer
+to variables those modules later define."
   (dolist (pair state)
     (if (eq (cdr pair) 'unbound)
-        (when (boundp (car pair))
-          (makunbound (car pair)))
+        (if (memq (car pair) ollama-buddy--session-must-stay-unbound)
+            (when (boundp (car pair))
+              (makunbound (car pair)))
+          (set-default (car pair) nil))
       (set-default (car pair) (cdr pair)))))
 
 (defun ollama-buddy--session-for-buffer (buffer)
@@ -1900,9 +1935,14 @@ so they never disturb a longer conversation."
   "Call FUNCTION with SESSION's state active.
 When PRESERVE-BUFFER is non-nil, keep the current buffer selected instead
 of switching to the session's chat buffer."
-  (if (or (null session)
-          (not (buffer-live-p (ollama-buddy-session-buffer session))))
-      (funcall function)
+  (cond
+   ((null session)
+    (funcall function))
+   ;; A callback belonging to a dead session must not run against the
+   ;; wrong live session.  There is no safe context to restore.
+   ((not (buffer-live-p (ollama-buddy-session-buffer session)))
+    nil)
+   (t
     (let ((previous ollama-buddy--active-session))
       (when previous
         (setf (ollama-buddy-session-state previous)
@@ -1933,7 +1973,7 @@ of switching to the session's chat buffer."
                             (ollama-buddy-session-buffer previous))))
           (ollama-buddy--session-state-restore
            ollama-buddy--initial-session-state)
-          (set-default 'ollama-buddy--chat-buffer "*Ollama Buddy Chat*"))))))
+          (set-default 'ollama-buddy--chat-buffer "*Ollama Buddy Chat*")))))))
 
 (defun ollama-buddy--with-session (session function)
   "Call FUNCTION with SESSION's state active and its buffer current."
@@ -1977,9 +2017,13 @@ The URL response buffer is kept current while CALLBACK runs."
         (let ((temp-file (or (process-get process :temp-file)
                              (alist-get
                               'ollama-buddy-remote--streaming-temp-file
-                              state))))
+                              state)))
+              (header-file (process-get process :header-file)))
           (when (and temp-file (stringp temp-file) (file-exists-p temp-file))
-            (ignore-errors (delete-file temp-file))))
+            (ignore-errors (delete-file temp-file)))
+          (when (and header-file (stringp header-file)
+                     (file-exists-p header-file))
+            (ignore-errors (delete-file header-file))))
         (when (process-live-p process)
           (set-process-sentinel process nil)
           (set-process-filter process nil)
@@ -2839,7 +2883,7 @@ following intro sections untouched."
          (message-text
           (concat
            (when (= (buffer-size) 0)
-             (concat "#+TITLE: Ollama Buddy\n"
+             (concat (format "#+TITLE: %s\n" (ollama-buddy--version-summary))
                      "#+OPTIONS: toc:nil author:t title:t\n"
                      "#+STARTUP: content\n\n"))
            info-lines
@@ -3414,7 +3458,7 @@ When SYSTEM-PROMPT is non-nil, mark as a system prompt."
          (tools-indicator (if (ollama-buddy--model-supports-tools model) "⚒" ""))
          (vision-indicator (if (ollama-buddy--model-supports-vision model) "⊙" ""))
          (thinking-indicator (or (ollama-buddy--thinking-indicator model) ""))
-         (in-buffer-indicator (pcase ollama-buddy-in-buffer-replace
+         (in-buffer-indicator (pcase (ollama-buddy--normalize-in-buffer-replace ollama-buddy-in-buffer-replace)
                                 ('in-buffer "✎")
                                 ('chat "⇢")
                                 (_ "")))
@@ -3424,6 +3468,9 @@ When SYSTEM-PROMPT is non-nil, mark as a system prompt."
 
     (let ((buf (get-buffer-create ollama-buddy--chat-buffer)))
       (with-current-buffer buf
+        (when (and (buffer-narrowed-p)
+                   (ollama-buddy--scratch-chat-buffer-p))
+          (widen))
         (let ((inhibit-read-only t))
           ;; Clean up existing prompt
           (goto-char (point-max))
@@ -3574,7 +3621,7 @@ request fails, so callers do not lose known models during a hiccup."
                  ollama-buddy--models-cache-ttl))
       ;; Refresh opportunistically; keep the previous cache on failure.
       (when (ollama-buddy--ollama-running)
-        (when-let ((response (ollama-buddy--make-request-backend "/api/tags" "GET")))
+        (when-let* ((response (ollama-buddy--make-request-backend "/api/tags" "GET")))
           (setq ollama-buddy--models-cache
                 (sort
                  (ollama-buddy--get-model-names-from-result response)
@@ -3620,7 +3667,7 @@ preserving any capability data already fetched from /api/show."
                            (family         . ,(alist-get 'family details)))))
           ;; Preserve capability entries from previous /api/show fetch.
           (dolist (key cap-keys)
-            (when-let ((val (alist-get key old-meta)))
+            (when-let* ((val (alist-get key old-meta)))
               (push (cons key val) new-meta)))
           (puthash full-name new-meta ollama-buddy--models-metadata-cache)
           (push full-name new-names)))
@@ -3648,7 +3695,7 @@ preserving any capability data already fetched from /api/show."
                 (> (- current-time ollama-buddy--running-models-cache-timestamp)
                    ollama-buddy--models-cache-ttl))
         ;; Use backend dispatcher
-        (when-let ((response (ollama-buddy--make-request-backend "/api/ps" "GET")))
+        (when-let* ((response (ollama-buddy--make-request-backend "/api/ps" "GET")))
           (setq ollama-buddy--running-models-cache
                 (mapcar (lambda (m)
                           (ollama-buddy--get-full-model-name (alist-get 'name m)))
@@ -3725,12 +3772,15 @@ buffer); the other two force every region command to that
 destination."
   (interactive)
   (setq ollama-buddy-in-buffer-replace
-        (pcase ollama-buddy-in-buffer-replace
+        (ollama-buddy--normalize-in-buffer-replace
+         ollama-buddy-in-buffer-replace))
+  (setq ollama-buddy-in-buffer-replace
+        (pcase (ollama-buddy--normalize-in-buffer-replace ollama-buddy-in-buffer-replace)
           ('chat 'in-buffer)
           ('in-buffer nil)
           (_ 'chat)))
   (message "In-buffer destination: %s"
-           (pcase ollama-buddy-in-buffer-replace
+           (pcase (ollama-buddy--normalize-in-buffer-replace ollama-buddy-in-buffer-replace)
              ('chat "all commands -> chat buffer")
              ('in-buffer "all commands -> in-buffer")
              (_ "honour :destination (un-annotated -> chat)"))))
@@ -4326,7 +4376,7 @@ ACTUAL-MODEL is the model being used instead."
                                 (propertize "⚙" 'face '(:weight bold))
                               ""))
            (curl-indicator (if (eq ollama-buddy-communication-backend 'curl) "⇄" ""))
-           (in-buffer-indicator (pcase ollama-buddy-in-buffer-replace
+           (in-buffer-indicator (pcase (ollama-buddy--normalize-in-buffer-replace ollama-buddy-in-buffer-replace)
                                   ('in-buffer "✎")
                                   ('chat "⇢")
                                   (_ "")))
@@ -4378,7 +4428,7 @@ ACTUAL-MODEL is the model being used instead."
 
 (defun ollama-buddy--update-unguarded-header-face ()
   "Apply or remove the red header-line background for unguarded mode."
-  (when-let ((buf (get-buffer ollama-buddy--chat-buffer)))
+  (when-let* ((buf (get-buffer ollama-buddy--chat-buffer)))
     (with-current-buffer buf
       (if (and (boundp 'ollama-buddy-tools-unguarded)
                ollama-buddy-tools-unguarded)

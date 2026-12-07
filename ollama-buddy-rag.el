@@ -1058,7 +1058,7 @@ index.  This is the recommended user-facing entry point."
                (push attachment ollama-buddy-rag--current-results)
 
                ;; Update chat buffer if it exists
-               (when-let ((buf (get-buffer ollama-buddy--chat-buffer)))
+               (when-let* ((buf (get-buffer ollama-buddy--chat-buffer)))
                  (with-current-buffer buf
                    (let ((inhibit-read-only t))
                      (goto-char (point-max))

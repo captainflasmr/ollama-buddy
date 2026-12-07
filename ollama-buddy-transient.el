@@ -280,7 +280,7 @@ PREDICATE is called with no arguments; the label shows [on] or [off]."
    ["Editing"
     ("i" (lambda ()
            (format "In-buffer replace [%s]"
-                   (pcase ollama-buddy-in-buffer-replace
+                   (pcase (ollama-buddy--normalize-in-buffer-replace ollama-buddy-in-buffer-replace)
                      ('in-buffer "in-buffer")
                      ('chat "chat")
                      (_ "honour"))))
@@ -342,9 +342,7 @@ PREDICATE is called with no arguments; the label shows [on] or [off]."
 (transient-define-prefix ollama-buddy-transient-menu ()
   "Ollama Buddy transient menu."
   :info-manual "(ollama-buddy)Top"
-  [:description
-   (lambda () (ollama-buddy--version-summary))
-   ["Chat"
+  [["Chat"
     ("o" "Open or switch chat" ollama-buddy--open-chat)
     ("n" "New session" ollama-buddy-sessions-new)
     ("g" "Manage models" ollama-buddy-manage-models)
@@ -667,7 +665,7 @@ The model segment is omitted when no model is known yet."
                     ollama-buddy--current-model
                     (car ollama-buddy--models-cache)))
          (model-text (if model (format "Model: %s · " model) ""))
-         (in-buffer (pcase ollama-buddy-in-buffer-replace
+         (in-buffer (pcase (ollama-buddy--normalize-in-buffer-replace ollama-buddy-in-buffer-replace)
                       ('in-buffer " ✎ In-Buffer")
                       ('chat " ⇢ Chat")
                       (_ ""))))
@@ -689,7 +687,7 @@ current role's `ollama-buddy-command-definitions'."
          ,@group-vectors]
         [("W"
           (lambda ()
-            (pcase ollama-buddy-in-buffer-replace
+            (pcase (ollama-buddy--normalize-in-buffer-replace ollama-buddy-in-buffer-replace)
               ('in-buffer "In-Buffer Replace [ALL in-buffer]  ✎")
               ('chat "In-Buffer Replace [ALL chat]")
               (_ "In-Buffer Replace [:destination]")))

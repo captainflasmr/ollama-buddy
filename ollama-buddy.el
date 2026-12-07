@@ -138,6 +138,9 @@
 (declare-function ollama-buddy-tools-toggle "ollama-buddy-tools")
 (declare-function ollama-buddy-tools-toggle-auto-execute "ollama-buddy-tools")
 (declare-function ollama-buddy-tools-info "ollama-buddy-tools")
+(declare-function ollama-buddy-provider--get-for-model "ollama-buddy-provider")
+(declare-function ollama-buddy-provider--model-is-provider-p "ollama-buddy-provider")
+(declare-function ollama-buddy-provider-prefix "ollama-buddy-provider")
 (declare-function ollama-buddy-annotate-apply-last-response "ollama-buddy-annotate")
 (declare-function ollama-buddy-annotate-directory "ollama-buddy-annotate")
 (declare-function ollama-buddy-annotate-directory-cancel "ollama-buddy-annotate")
@@ -770,68 +773,70 @@ THINKING-CONTENT is nil when no tags are found."
     (cons thinking clean)))
 
 (defun ollama-buddy--rebuild-tool-batch (batch-start model tool-calls tool-results
-                                                      &optional thinking-content response-text)
+                                                     &optional thinking-content response-text)
   "Delete streaming artifacts from BATCH-START and rebuild a clean tool batch.
 MODEL is the model name for the header.
 TOOL-CALLS and TOOL-RESULTS are parallel lists.
 THINKING-CONTENT (if non-nil/empty) produces a folded *** Think section.
 RESPONSE-TEXT (if non-nil/empty) is inserted before the Tools section."
-  (let ((inhibit-read-only t)
-        (think-marker nil)
-        (tool-heading-positions nil))
-    ;; 1. Nuke all streaming artifacts and overlays
-    (delete-region batch-start (point-max))
-    (goto-char (point-max))
-    ;; 2. Insert structured output
-    (insert (format "\n\n** [%s: TOOLS]\n" model))
-    ;; Optional response text before thinking
-    (when (and response-text (not (string-empty-p response-text)))
-      (insert response-text)
-      (unless (string-suffix-p "\n" response-text)
-        (insert "\n")))
-    ;; Optional thinking section
-    (when (and thinking-content (not (string-empty-p thinking-content)))
-      (setq think-marker (copy-marker (point)))
-      (insert "*** Think\n\n"
-              thinking-content)
-      (unless (string-suffix-p "\n" thinking-content)
+  (save-restriction
+    (widen)
+    (let ((inhibit-read-only t)
+          (think-marker nil)
+          (tool-heading-positions nil))
+      ;; 1. Nuke all streaming artifacts and overlays
+      (delete-region batch-start (point-max))
+      (goto-char (point-max))
+      ;; 2. Insert structured output
+      (insert (format "\n\n** [%s: TOOLS]\n" model))
+      ;; Optional response text before thinking
+      (when (and response-text (not (string-empty-p response-text)))
+        (insert response-text)
+        (unless (string-suffix-p "\n" response-text)
+          (insert "\n")))
+      ;; Optional thinking section
+      (when (and thinking-content (not (string-empty-p thinking-content)))
+        (setq think-marker (copy-marker (point)))
+        (insert "*** Think\n\n"
+                thinking-content)
+        (unless (string-suffix-p "\n" thinking-content)
+          (insert "\n"))
         (insert "\n"))
-      (insert "\n"))
-    ;; Tools section
-    (insert "*** Tools\n")
-    ;; Each tool call + result
-    (cl-mapc
-     (lambda (call result)
-       (let* ((func (alist-get 'function call))
-              (name (alist-get 'name func))
-              (args (alist-get 'arguments func))
-              (content (alist-get 'content result)))
-         (push (point-marker) tool-heading-positions)
-         (let* ((args-json (json-encode args))
-                (args-summary (if (and (featurep 'ollama-buddy-tools)
-                                       (fboundp 'ollama-buddy-tools--format-args-for-display))
-                                  (ollama-buddy-tools--format-args-for-display args)
-                                args-json))
-                (args-heading (if (> (length args-summary) 60)
-                                  (concat (substring args-summary 0 57) "…")
-                                args-summary)))
-           (insert (format "**** %s(%s)\n***** call\n\n#+begin_src json\n%s\n#+end_src\n***** results\n\n#+begin_example\n%s\n#+end_example\n"
-                           name
-                           args-heading
-                           args-json
-                           (replace-regexp-in-string "^\\([*#]\\)" ",\\1" content))))))
-     tool-calls
-     tool-results)
-    ;; 3. Fold Think heading (bounded by *** Tools at same level)
-    (when think-marker
-      (save-excursion
-        (goto-char think-marker)
-        (org-fold-hide-subtree)))
-    ;; 4. Fold each **** tool heading in reverse order
-    (dolist (pos tool-heading-positions)
-      (save-excursion
-        (goto-char pos)
-        (org-fold-hide-subtree)))))
+      ;; Tools section
+      (insert "*** Tools\n")
+      ;; Each tool call + result
+      (cl-mapc
+       (lambda (call result)
+         (let* ((func (alist-get 'function call))
+                (name (alist-get 'name func))
+                (args (alist-get 'arguments func))
+                (content (alist-get 'content result)))
+           (push (point-marker) tool-heading-positions)
+           (let* ((args-json (json-encode args))
+                  (args-summary (if (and (featurep 'ollama-buddy-tools)
+                                         (fboundp 'ollama-buddy-tools--format-args-for-display))
+                                    (ollama-buddy-tools--format-args-for-display args)
+                                  args-json))
+                  (args-heading (if (> (length args-summary) 60)
+                                    (concat (substring args-summary 0 57) "…")
+                                  args-summary)))
+             (insert (format "**** %s(%s)\n***** call\n\n#+begin_src json\n%s\n#+end_src\n***** results\n\n#+begin_example\n%s\n#+end_example\n"
+                             name
+                             args-heading
+                             args-json
+                             (replace-regexp-in-string "^\\([*#]\\)" ",\\1" content))))))
+       tool-calls
+       tool-results)
+      ;; 3. Fold Think heading (bounded by *** Tools at same level)
+      (when think-marker
+        (save-excursion
+          (goto-char think-marker)
+          (org-fold-hide-subtree)))
+      ;; 4. Fold each **** tool heading in reverse order
+      (dolist (pos tool-heading-positions)
+        (save-excursion
+          (goto-char pos)
+          (org-fold-hide-subtree))))))
 
 (defun ollama-buddy--extend-thinking-fold (heading-marker)
   "Re-fold the subtree at HEADING-MARKER to cover newly inserted text.
@@ -977,7 +982,13 @@ pre-filled so you can edit and resend.
 Typically invoked via =M-x ollama-buddy-rewind=, =/rewind=, or =b= in
 the top-level Chat & Sessions menu."
   (interactive "P")
+  (when-let* ((session (or (ollama-buddy--session-for-buffer (current-buffer))
+                           ollama-buddy--active-session)))
+    (ollama-buddy--session-activate session))
   (with-current-buffer (get-buffer-create ollama-buddy--chat-buffer)
+    (when (and (buffer-narrowed-p)
+               (ollama-buddy--scratch-chat-buffer-p))
+      (widen))
     (let ((prompt-text nil)
           (prompt-pos nil))
       ;; Try to find prompt heading at or before point (skip when CHOOSE)
@@ -1597,67 +1608,68 @@ is ever needed."
 (defun ollama-buddy-history-toggle-edit-model (&optional model)
   "Toggle between viewing and editing modes for history."
   (interactive)
-  (let ((inhibit-read-only t)
-        (model (or model
-                   ollama-buddy--current-model
-                   ollama-buddy-default-model
-                   (error "No default model set"))))
-    (cond
-     ;; Switch from display to edit mode
-     ((eq ollama-buddy--history-view-mode 'display)
-      (org-mode)
-      (setq-local org-hide-emphasis-markers t)
-      (setq-local org-hide-leading-stars t)
-      (erase-buffer)
-      (buffer-disable-undo)
-      (buffer-enable-undo)
-      (read-only-mode -1)
-      (emacs-lisp-mode)
-      (visual-line-mode 1)
-      
-      ;; Convert the hashtable to an alist for easier editing
-      (let ((history-alist (gethash model ollama-buddy--conversation-history-by-model nil)))
-        ;; Insert the pretty-printed history
-        (let ((print-level nil)
-              (print-length nil))
-          (pp history-alist (current-buffer))))
-      
-      ;; Update mode and keys
-      (setq-local ollama-buddy--history-view-mode 'edit)
-      (setq-local ollama-buddy-editing-history t)
-      (let ((map (copy-keymap org-mode-map)))  ;; Start with org-mode map
-        (define-key map (kbd "C-c C-k") (lambda ()
-                                          (interactive)
-                                          (ollama-buddy-history-edit-model)))
-        (define-key map (kbd "C-c C-c") 'ollama-buddy-history-save)
-        (use-local-map map))
-      (setq header-line-format "Edit history and press C-c C-c to save, C-c C-k to cancel")
-      (message "Now in edit mode. Press C-c C-c to save, C-c C-k to cancel"))
-     
-     ;; Switch from edit to display mode
-     ((eq ollama-buddy--history-view-mode 'edit)
-      ;; If there are unsaved changes, confirm before switching back
-      (when (and (buffer-modified-p)
-                 (not (y-or-n-p "Discard unsaved changes? ")))
-        (message "Edit mode maintained")
-        (cl-return-from ollama-buddy-history-toggle-edit-mode))
-      
-      ;; Switch back to display mode
-      (ollama-buddy-history-edit-model)
-      
-      ;; Update mode and header
-      (setq-local ollama-buddy--history-view-mode 'display)
-      (setq-local ollama-buddy-editing-history nil)
-      (setq header-line-format "Press C-x C-q to edit, C-c C-k to cancel")
-      (message "Viewing mode. Press C-x C-q to edit, C-c C-k to cancel")))
-    (goto-char (point-min))))
+  (cl-block ollama-buddy-history-toggle-edit-model
+            (let ((inhibit-read-only t)
+                  (model (or model
+                             ollama-buddy--current-model
+                             ollama-buddy-default-model
+                             (error "No default model set"))))
+              (cond
+               ;; Switch from display to edit mode
+               ((eq ollama-buddy--history-view-mode 'display)
+                (org-mode)
+                (setq-local org-hide-emphasis-markers t)
+                (setq-local org-hide-leading-stars t)
+                (erase-buffer)
+                (buffer-disable-undo)
+                (buffer-enable-undo)
+                (read-only-mode -1)
+                (emacs-lisp-mode)
+                (visual-line-mode 1)
+
+                ;; Convert the hashtable to an alist for easier editing
+                (let ((history-alist (gethash model ollama-buddy--conversation-history-by-model nil)))
+                  ;; Insert the pretty-printed history
+                  (let ((print-level nil)
+                        (print-length nil))
+                    (pp history-alist (current-buffer))))
+
+                ;; Update mode and keys
+                (setq-local ollama-buddy--history-view-mode 'edit)
+                (setq-local ollama-buddy-editing-history t)
+                (let ((map (copy-keymap org-mode-map)))  ;; Start with org-mode map
+                  (define-key map (kbd "C-c C-k") (lambda ()
+                                                    (interactive)
+                                                    (ollama-buddy-history-edit-model)))
+                  (define-key map (kbd "C-c C-c") 'ollama-buddy-history-save)
+                  (use-local-map map))
+                (setq header-line-format "Edit history and press C-c C-c to save, C-c C-k to cancel")
+                (message "Now in edit mode. Press C-c C-c to save, C-c C-k to cancel"))
+
+               ;; Switch from edit to display mode
+               ((eq ollama-buddy--history-view-mode 'edit)
+                ;; If there are unsaved changes, confirm before switching back
+                (when (and (buffer-modified-p)
+                           (not (y-or-n-p "Discard unsaved changes? ")))
+                  (message "Edit mode maintained")
+                  (cl-return-from ollama-buddy-history-toggle-edit-model))
+
+                ;; Switch back to display mode
+                (ollama-buddy-history-edit-model)
+
+                ;; Update mode and header
+                (setq-local ollama-buddy--history-view-mode 'display)
+                (setq-local ollama-buddy-editing-history nil)
+                (setq header-line-format "Press C-x C-q to edit, C-c C-k to cancel")
+                (message "Viewing mode. Press C-x C-q to edit, C-c C-k to cancel")))
+              (goto-char (point-min)))))
 
 ;;;###autoload
 (defun ollama-buddy-update-command-with-params (entry-name &rest props-and-params)
   "Update command ENTRY-NAME with properties and parameters.
 PROPS-AND-PARAMS should be property-value pairs,
 with an optional :parameters property followed by parameter-value pairs."
-  (when-let ((entry (assq entry-name ollama-buddy-command-definitions)))
+  (when-let* ((entry (assq entry-name ollama-buddy-command-definitions)))
     (let ((current-plist (cdr entry))
           properties
           parameters)
@@ -1689,7 +1701,7 @@ with an optional :parameters property followed by parameter-value pairs."
 (defun ollama-buddy-add-parameters-to-command (entry-name &rest parameters)
   "Add specific parameters to ENTRY-NAME command.
 PARAMETERS should be a plist with parameter names and values."
-  (when-let ((entry (assq entry-name ollama-buddy-command-definitions)))
+  (when-let* ((entry (assq entry-name ollama-buddy-command-definitions)))
     (let* ((current-plist (cdr entry))
            (current-params (plist-get current-plist :parameters))
            (new-params (if current-params
@@ -1708,7 +1720,7 @@ PARAMETERS should be a plist with parameter names and values."
 (defun ollama-buddy-update-menu-entry (entry-name &rest props)
   "Update menu entry ENTRY-NAME with property-value pairs in PROPS.
 PROPS should be a sequence of property-value pairs."
-  (when-let ((entry (assq entry-name ollama-buddy-command-definitions)))
+  (when-let* ((entry (assq entry-name ollama-buddy-command-definitions)))
     (let ((current-plist (cdr entry)))
       (while props
         (let ((prop (car props))
@@ -2112,7 +2124,9 @@ Called after each completed response to protect against data loss."
         (ollama-buddy--ensure-sessions-directory)
         (let ((recovery-file (ollama-buddy--session-recovery-file)))
           (with-current-buffer ollama-buddy--chat-buffer
-            (write-region (point-min) (point-max) recovery-file nil 'quiet))))
+            (save-restriction
+              (widen)
+              (write-region (point-min) (point-max) recovery-file nil 'quiet)))))
     (error nil)))
 
 (defun ollama-buddy--generate-session-name ()
@@ -2217,7 +2231,9 @@ Filters stop words and returns up to 5 key words joined by hyphens."
     
     ;; Save chat buffer to org file
     (with-current-buffer (get-buffer-create ollama-buddy--chat-buffer)
-      (write-region (point-min) (point-max) org-file))
+      (save-restriction
+        (widen)
+        (write-region (point-min) (point-max) org-file)))
     
     ;; Remove autosave file since we have a proper save now
     (let ((recovery-file (ollama-buddy--session-recovery-file)))
@@ -2708,7 +2724,7 @@ Optional MENU-COLUMNS specifies the number of columns for the menu display."
       ;; Insert the standard commands first
       (insert "    ;; Standard commands\n")
       (dolist (cmd '(open-chat show-models switch-role create-role open-roles-directory swap-model help send-region))
-        (when-let ((cmd-def (ollama-buddy--get-command-def cmd)))
+        (when-let* ((cmd-def (ollama-buddy--get-command-def cmd)))
           (insert (format "    %S\n" cmd-def))))
       ;; Insert custom commands
       (insert "\n    ;; Custom commands for this role\n")
@@ -4391,12 +4407,13 @@ prompt when BASE is nil)."
 
 (defun ollama-buddy--prompt-commands-in-buffer-p ()
   "Whether the free-form prompt command should rewrite in-buffer.
-Only the forced in-buffer override state (or a legacy truthy
-value) routes it through the rewrite path; the default and the
-forced-chat state both use the chat buffer."
+Only the forced in-buffer override state routes it through the
+rewrite path; the default and the forced-chat state both use the
+chat buffer."
   (and (featurep 'ollama-buddy-rewrite)
-       (not (memq ollama-buddy-in-buffer-replace '(nil chat)))
-       ollama-buddy-in-buffer-replace))
+       (eq 'in-buffer
+           (ollama-buddy--normalize-in-buffer-replace
+            ollama-buddy-in-buffer-replace))))
 
 (defun ollama-buddy--menu-minibuffer-prompt ()
   "Show the custom minibuffer prompt.
@@ -4410,7 +4427,7 @@ prompt and selection go to the chat buffer."
          (prompt-text (if selection
                           "Enter prompt prefix on selection: "
                         "Enter prompt: ")))
-    (when-let ((prompt (read-string prompt-text nil nil nil t)))
+    (when-let* ((prompt (read-string prompt-text nil nil nil t)))
       (unless (not (string-empty-p prompt))
         (user-error "Input string is empty"))
       (let ((full-prompt (if selection
@@ -4443,23 +4460,18 @@ prompt and selection go to the chat buffer."
     (when (and prompt-text (not selected-text))
       (user-error "This command requires a selected region or a symbol at point"))
 
-    ;; Role-menu queries launched outside a chat run in the disposable
-    ;; scratch session so they never disturb a longer conversation.
-    (unless (ollama-buddy--session-for-buffer (current-buffer))
-      (ollama-buddy--session-activate (ollama-buddy--scratch-session)))
-
     ;; --- In-buffer replace branch ---
     (let* ((dest (ollama-buddy--get-command-prop command-name :destination))
            (use-in-buffer
             (and (featurep 'ollama-buddy-rewrite)
                  selected-text
-                 (pcase ollama-buddy-in-buffer-replace
+                 (pcase (ollama-buddy--normalize-in-buffer-replace
+                         ollama-buddy-in-buffer-replace)
                    ('chat nil)
                    ;; nil honours :destination; un-annotated -> chat.
                    ((or 'nil 'auto)
                     (pcase dest ('in-buffer t) (_ nil)))
-                   ;; 'in-buffer, and any legacy truthy value, force
-                   ;; the in-buffer path for every command.
+                   ;; 'in-buffer forces every region command in-buffer.
                    (_ t)))))
     (if use-in-buffer
         (let* ((source-buf      (current-buffer))
@@ -4480,8 +4492,12 @@ prompt and selection go to the chat buffer."
           (when params-alist
             (ollama-buddy--restore-default-parameters)))
 
-      ;; --- Normal branch (unchanged) ---
-      (ollama-buddy--ensure-chat-session)
+      ;; --- Normal branch ---
+      ;; Role-menu queries launched outside a chat use the disposable
+      ;; scratch session so they never disturb a longer conversation.
+      (if (ollama-buddy--session-for-buffer (current-buffer))
+          (ollama-buddy--ensure-chat-session)
+        (ollama-buddy--open-scratch-chat))
       ;; Scratch role-menu requests are independent unless context sharing
       ;; is enabled.  This also covers commands invoked from the scratch
       ;; buffer itself; normal chat sessions are left untouched.
@@ -5425,7 +5441,7 @@ Results are recorded in `ollama-buddy--token-usage-history'."
 (defun ollama-buddy-add-model-to-menu-entry (entry-name model-name)
   "Add :model property with MODEL-NAME to ENTRY-NAME in the menu variable.
 Modifies the variable in place."
-  (when-let ((entry (assq entry-name ollama-buddy-command-definitions)))
+  (when-let* ((entry (assq entry-name ollama-buddy-command-definitions)))
     (setf (cdr entry)
           (append (cdr entry) (list :model model-name))))
   ollama-buddy-command-definitions)

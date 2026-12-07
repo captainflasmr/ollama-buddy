@@ -3,6 +3,20 @@
 (require 'test-helper)
 (require 'ollama-buddy)
 
+(ert-deftest ollama-buddy-test-history-toggle-early-return ()
+  "Declining to discard edits returns from the toggle without error."
+  :tags '(ui)
+  (with-temp-buffer
+    (setq-local ollama-buddy--history-view-mode 'edit)
+    (setq-local ollama-buddy-editing-history t)
+    (insert "unsaved history")
+    (set-buffer-modified-p t)
+    (let ((ollama-buddy--current-model "test-model"))
+      (cl-letf (((symbol-function 'y-or-n-p) (lambda (&rest _) nil)))
+        (should-not (ollama-buddy-history-toggle-edit-model))
+        (should (eq ollama-buddy--history-view-mode 'edit))
+        (should ollama-buddy-editing-history)))))
+
 (ert-deftest ollama-buddy-test-history-display-tool-calls ()
   "The history display shows tool names, arguments, and results."
   (let* ((history

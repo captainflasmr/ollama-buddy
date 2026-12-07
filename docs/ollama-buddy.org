@@ -2583,9 +2583,8 @@ When you send the prompt, Ollama Buddy will:
 :CLASS: subsection
 :END:
 Access the transient menu globally via =C-c O= (or with =?= in the chat
-buffer).  Its header shows the Ollama Buddy
-and Ollama versions.  It is organized as a compact launcher rather than a
-list of every command.  From here you can access:
+buffer).  It is organized as a compact launcher rather than a list of
+every command.  From here you can access:
 
 - *Chat & Sessions* (=S=): Open or switch chat, switch role, roles
   directory, new/load/save/rename session, sessions directory, and rewind.
@@ -4778,6 +4777,8 @@ most, =--= for gnome-terminal, =start --= for wezterm).
 :CUSTOM_ID: welcome-screen
 :CLASS: section
 :END:
+The welcome screen title includes the Ollama Buddy and Ollama versions.
+
 When frontends are detected, the welcome screen shows an indicator:
 
 #+begin_src example-preformatted
@@ -5624,6 +5625,9 @@ again after hiding it:
 Word-level differences are highlighted by =smerge-refine-regions=: green
 overlays mark added or changed words in the new text; red strikethrough
 overlays mark words present in the original but absent from the rewrite.
+For large rewrites the word-level pass is skipped (the original/new blocks
+are still shown); tune =ollama-buddy-rewrite-refine-max-chars= to change
+the threshold.
 
 Press C-c d to hide the automatically shown diff block, or to toggle it
 back on, without accepting or rejecting.  Accepting (C-c C-c) or
@@ -5644,7 +5648,8 @@ rejecting (C-c C-k) automatically removes the diff block.
 
 - C-c d :: Toggle the inline diff view. The diff is shown automatically
   when the rewrite completes; use C-c d to hide or show it.  Shows the
-  original text below the new text with word-level smerge highlighting.
+  original text below the new text, with word-level smerge highlighting
+  when the region is within =ollama-buddy-rewrite-refine-max-chars=.
 
 <<Automatic-Output-Polishing>>
 *** 23.6 Automatic Output Polishing [[#Automatic-Output-Polishing][¶]]

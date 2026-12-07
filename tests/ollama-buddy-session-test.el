@@ -153,6 +153,65 @@
       (should (equal (buffer-name (ollama-buddy-session-buffer second))
                      ollama-buddy--chat-buffer)))))
 
+(ert-deftest ollama-buddy-test-session-kill-last-preserves-module-state ()
+  "Killing the last session must not unbind late-loaded module state.
+The initial session state is captured before optional modules define
+their variables, so restoring it must reset those variables to nil
+rather than making them unbound."
+  :tags '(core)
+  (ollama-buddy-test--with-clean-sessions
+    (let ((session (ollama-buddy--create-session "one")))
+      (ollama-buddy--session-activate session)
+      (kill-buffer (ollama-buddy-session-buffer session))
+      (should (boundp 'ollama-buddy-rag--current-results))
+      (should-not (ollama-buddy-rag-get-context)))))
+
+(ert-deftest ollama-buddy-test-dead-session-callback-is-dropped ()
+  "A callback for a killed session must not run in another session."
+  :tags '(core)
+  (ollama-buddy-test--with-clean-sessions
+    (let* ((first (ollama-buddy--create-session "one"))
+           (second (ollama-buddy--create-session "two"))
+           (called nil)
+           (callback nil))
+      (ollama-buddy--session-activate first)
+      (setq callback
+            (ollama-buddy--session-timer-function
+             first
+             (lambda () (setq called t))))
+      (kill-buffer (ollama-buddy-session-buffer first))
+      (ollama-buddy--session-activate second)
+      (funcall callback)
+      (should-not called)
+      (should (eq second ollama-buddy--active-session)))))
+
+(ert-deftest ollama-buddy-test-autosave-widens-narrowed-chat ()
+  "Autosave writes the whole chat buffer, not just the narrowed region."
+  :tags '(core)
+  (let* ((sessions-dir (make-temp-file "ob-sessions-" t))
+         (ollama-buddy-sessions-directory sessions-dir)
+         (session (ollama-buddy--create-session
+                   "narrowed" "*OB narrowed autosave*")))
+    (unwind-protect
+        (progn
+          (ollama-buddy--session-activate session)
+          (with-current-buffer (ollama-buddy-session-buffer session)
+            (insert "TRANSCRIPT HEADER\nresponse body\n")
+            (narrow-to-region (point-min) (point-max))
+            (goto-char (point-min))
+            (forward-line 1)
+            (narrow-to-region (point) (point-max))
+            (ollama-buddy--autosave-transcript))
+          (let ((recovery (ollama-buddy--session-recovery-file session)))
+            (should (file-exists-p recovery))
+            (with-temp-buffer
+              (insert-file-contents recovery)
+              (should (string-match-p "TRANSCRIPT HEADER" (buffer-string)))
+              (should (string-match-p "response body" (buffer-string))))))
+      (when (buffer-live-p (ollama-buddy-session-buffer session))
+        (kill-buffer (ollama-buddy-session-buffer session)))
+      (delete-directory sessions-dir t))))
+
 (ert-deftest ollama-buddy-test-open-chat-creates-first-session ()
   "Open chat with no live sessions creates and activates one."
   :tags '(core)
@@ -347,6 +406,27 @@ response and finalizes.  Returns the chat buffer."
     (insert "content")
     (should (equal (point-min)
                    (ollama-buddy-remote--tool-batch-start (point-min))))))
+
+(ert-deftest ollama-buddy-test-remote-capture-usage-shapes ()
+  "Provider usage fields are normalized into response metrics."
+  (let ((ollama-buddy--last-response-metrics nil))
+    (ollama-buddy-remote--capture-usage
+     '((usage . ((prompt_tokens . 12)
+                 (prompt_tokens_details . ((cached_tokens . 3)))))))
+    (should (equal '(:prompt-eval-count 12 :prompt-eval-cached-count 3)
+                   ollama-buddy--last-response-metrics))
+    (setq ollama-buddy--last-response-metrics nil)
+    (ollama-buddy-remote--capture-usage
+     '((usage . ((input_tokens . 10)
+                 (cache_read_input_tokens . 4)))))
+    (should (equal '(:prompt-eval-count 10 :prompt-eval-cached-count 4)
+                   ollama-buddy--last-response-metrics))
+    (setq ollama-buddy--last-response-metrics nil)
+    (ollama-buddy-remote--capture-usage
+     '((usageMetadata . ((promptTokenCount . 20)
+                         (cachedContentTokenCount . 5)))))
+    (should (equal '(:prompt-eval-count 20 :prompt-eval-cached-count 5)
+                   ollama-buddy--last-response-metrics))))
 
 (ert-deftest ollama-buddy-test-remote-response-layout ()
   "A remote streaming response keeps heading, drawer, and body layout.

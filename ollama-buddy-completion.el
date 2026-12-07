@@ -132,7 +132,7 @@ RAW is the full accumulated HTTP response including headers."
                 (let* ((json-object-type 'alist)
                        (json-key-type    'symbol)
                        (obj (json-read-from-string l)))
-                  (when-let ((e (alist-get 'error obj)))
+                  (when-let* ((e (alist-get 'error obj)))
                     (message "ollama-buddy-completion: %s" e))
                   (let ((r  (alist-get 'response obj))
                         (tk (alist-get 'thinking obj))

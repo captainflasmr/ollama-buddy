@@ -38,6 +38,7 @@
 (declare-function ollama-buddy-provider-max-tokens "ollama-buddy-provider")
 ;; Remote module forward declarations
 (declare-function ollama-buddy-remote--get-real-model-name "ollama-buddy-remote")
+(declare-function ollama-buddy-remote--write-header-file "ollama-buddy-remote")
 (declare-function ollama-buddy-remote--openai-extract-content "ollama-buddy-remote")
 (declare-function ollama-buddy-remote--claude-extract-content "ollama-buddy-remote")
 (declare-function ollama-buddy-remote--gemini-extract-content "ollama-buddy-remote")
@@ -51,6 +52,16 @@ region as soon as streaming finishes, with word-level smerge
 highlighting.  `C-c d' still toggles the diff, and setting this to
 nil restores the manual-only behaviour."
   :type 'boolean
+  :group 'ollama-buddy)
+
+(defcustom ollama-buddy-rewrite-refine-max-chars 4000
+  "Maximum combined region size for word-level diff refinement.
+`smerge-refine-regions' runs a synchronous external diff and is skipped
+for larger rewrites; the original/new blocks are still shown.  Set to
+nil to always refine, or a smaller integer to keep Emacs responsive on
+large code blocks."
+  :type '(choice (const :tag "Always refine" nil)
+                 (integer :tag "Maximum characters"))
   :group 'ollama-buddy)
 
 ;;; Faces
@@ -95,6 +106,7 @@ Keys:
   :end-marker      - end of new text; type t during streaming, nil after
   :original-text   - full original region string (for reject)
   :first-content   - t until first real token arrives
+  :overlay         - overlay styling the pending rewrite text, or nil
   :diff-end-marker - end of the inline diff block when visible, else nil")
 
 (defvar ollama-buddy--rewrite-process nil
@@ -118,6 +130,40 @@ Keys:
 
 ;;; Helper functions
 
+(defun ollama-buddy--rewrite-style-region ()
+  "Create or move the overlay styling the pending rewrite text."
+  (when ollama-buddy--rewrite-state
+    (let* ((source-buf (plist-get ollama-buddy--rewrite-state :source-buffer))
+           (start-m    (plist-get ollama-buddy--rewrite-state :start-marker))
+           (end-m      (plist-get ollama-buddy--rewrite-state :end-marker))
+           (overlay    (plist-get ollama-buddy--rewrite-state :overlay)))
+      (when (and (buffer-live-p source-buf)
+                 (markerp start-m)
+                 (markerp end-m))
+        (with-current-buffer source-buf
+          (let ((start (marker-position start-m))
+                (end (marker-position end-m)))
+            (when (<= start end)
+              (if (overlayp overlay)
+                  (move-overlay overlay start end)
+                (setq overlay (make-overlay start end source-buf))
+                (overlay-put overlay 'face 'ollama-buddy-rewrite-face)
+                (overlay-put overlay 'ollama-buddy-rewrite t)
+                (setq ollama-buddy--rewrite-state
+                      (plist-put ollama-buddy--rewrite-state
+                                 :overlay overlay))))))))))
+
+(defun ollama-buddy--rewrite-remove-style ()
+  "Remove the overlay styling the pending rewrite text."
+  (when ollama-buddy--rewrite-state
+    (let ((overlay (plist-get ollama-buddy--rewrite-state :overlay))
+          (source-buf (plist-get ollama-buddy--rewrite-state :source-buffer)))
+      (when (and (overlayp overlay) (buffer-live-p source-buf))
+        (with-current-buffer source-buf
+          (delete-overlay overlay)))
+      (setq ollama-buddy--rewrite-state
+            (plist-put ollama-buddy--rewrite-state :overlay nil)))))
+
 (defun ollama-buddy--rewrite-cleanup ()
   "Kill the rewrite process and clean up all state."
   (when (and ollama-buddy--rewrite-process
@@ -129,13 +175,25 @@ Keys:
         (let ((source-buf  (plist-get ollama-buddy--rewrite-state :source-buffer))
               (start-m     (plist-get ollama-buddy--rewrite-state :start-marker))
               (end-m       (plist-get ollama-buddy--rewrite-state :end-marker))
-              (diff-end    (plist-get ollama-buddy--rewrite-state :diff-end-marker)))
-          (when (markerp start-m)  (set-marker start-m nil))
-          (when (markerp end-m)    (set-marker end-m nil))
-          (when (markerp diff-end) (set-marker diff-end nil))
+              (diff-end    (plist-get ollama-buddy--rewrite-state :diff-end-marker))
+              (overlay     (plist-get ollama-buddy--rewrite-state :overlay)))
           (when (buffer-live-p source-buf)
             (with-current-buffer source-buf
-              (ollama-buddy-rewrite-mode -1)))))
+              (when (overlayp overlay)
+                (delete-overlay overlay))
+              (when (and (markerp start-m) (markerp end-m))
+                (remove-overlays
+                 (marker-position start-m)
+                 (if (markerp diff-end)
+                     (marker-position diff-end)
+                   (marker-position end-m))
+                 'ollama-buddy-rewrite-diff t))
+              (ollama-buddy-rewrite-mode -1)))
+          (setq ollama-buddy--rewrite-state
+                (plist-put ollama-buddy--rewrite-state :overlay nil))
+          (when (markerp start-m)  (set-marker start-m nil))
+          (when (markerp end-m)    (set-marker end-m nil))
+          (when (markerp diff-end) (set-marker diff-end nil))))
     (setq ollama-buddy--rewrite-state nil)))
 
 (defun ollama-buddy--rewrite-hide-diff ()
@@ -147,12 +205,13 @@ Keys:
     (when (and (markerp diff-end) (buffer-live-p source-buf))
       (with-current-buffer source-buf
         (let ((inhibit-read-only t))
+          ;; Remove only the refinement overlays created by smerge.
+          (remove-overlays (marker-position start-m)
+                           (marker-position diff-end)
+                           'ollama-buddy-rewrite-diff t)
           ;; Remove the diff block (end-m..diff-end)
           (delete-region (marker-position end-m)
-                         (marker-position diff-end))
-          ;; Remove smerge overlays from new text region
-          (remove-overlays (marker-position start-m)
-                           (marker-position end-m)))))
+                         (marker-position diff-end)))))
     (when (markerp diff-end) (set-marker diff-end nil))
     (setq ollama-buddy--rewrite-state
           (plist-put ollama-buddy--rewrite-state :diff-end-marker nil))))
@@ -165,15 +224,7 @@ Keys:
   ;; Remove diff view if open before finalising
   (when (plist-get ollama-buddy--rewrite-state :diff-end-marker)
     (ollama-buddy--rewrite-hide-diff))
-  (let* ((source-buf (plist-get ollama-buddy--rewrite-state :source-buffer))
-         (start-m    (plist-get ollama-buddy--rewrite-state :start-marker))
-         (end-m      (plist-get ollama-buddy--rewrite-state :end-marker)))
-    (when (buffer-live-p source-buf)
-      (with-current-buffer source-buf
-        (let ((inhibit-read-only t))
-          (remove-text-properties (marker-position start-m)
-                                  (marker-position end-m)
-                                  '(face nil ollama-buddy-rewrite nil))))))
+  (ollama-buddy--rewrite-remove-style)
   (ollama-buddy--rewrite-cleanup)
   (message "Rewrite accepted."))
 
@@ -228,11 +279,7 @@ Keys:
             (save-excursion
               (goto-char (marker-position end-m))
               (insert content))
-            ;; Apply face across the entire rewrite range
-            (add-text-properties (marker-position start-m)
-                                 (marker-position end-m)
-                                 '(face ollama-buddy-rewrite-face
-                                   ollama-buddy-rewrite t))))))))
+            (ollama-buddy--rewrite-style-region)))))))
 
 (defun ollama-buddy--rewrite-strip-fences ()
   "Strip markdown code-block fences from the rewrite region if present.
@@ -258,34 +305,34 @@ and the matching closing fence, replacing the region with the inner content."
                                (marker-position end-m))
                 (goto-char (marker-position start-m))
                 (insert inner)
-                (add-text-properties (marker-position start-m)
-                                     (marker-position end-m)
-                                     '(face ollama-buddy-rewrite-face
-                                       ollama-buddy-rewrite t))))))))))
+                (ollama-buddy--rewrite-style-region)))))))))
 
 (defun ollama-buddy--rewrite-complete ()
   "Called when the rewrite stream has finished."
-  (ollama-buddy--rewrite-strip-fences)
-  ;; Switch end-m to non-advancing so diff block insertions at its position
-  ;; do not push it forward (streaming is complete; no more content arrives).
-  (let ((end-m (plist-get ollama-buddy--rewrite-state :end-marker)))
-    (when (markerp end-m)
-      (set-marker-insertion-type end-m nil)))
-  ;; Explicitly close the process so show-diff's liveness check passes immediately.
-  (when (and ollama-buddy--rewrite-process
-             (process-live-p ollama-buddy--rewrite-process))
-    (delete-process ollama-buddy--rewrite-process))
-  (setq ollama-buddy--rewrite-process nil)
-  (if (and ollama-buddy-rewrite-show-diff-on-complete
-           ollama-buddy--rewrite-state
-           (buffer-live-p (plist-get ollama-buddy--rewrite-state :source-buffer))
-           (null (plist-get ollama-buddy--rewrite-state :diff-end-marker)))
-      (condition-case err
-          (ollama-buddy-rewrite-show-diff)
-        (error
-         (message "Rewrite complete.  Diff unavailable: %s"
-                  (error-message-string err))))
-    (message "Rewrite complete.  C-c C-c accept  ·  C-c C-k reject  ·  C-c d diff")))
+  (if (and ollama-buddy--rewrite-state
+           (plist-get ollama-buddy--rewrite-state :first-content))
+      (ollama-buddy-rewrite--fail "empty response")
+    (ollama-buddy--rewrite-strip-fences)
+    ;; Switch end-m to non-advancing so diff block insertions at its position
+    ;; do not push it forward (streaming is complete; no more content arrives).
+    (let ((end-m (plist-get ollama-buddy--rewrite-state :end-marker)))
+      (when (markerp end-m)
+        (set-marker-insertion-type end-m nil)))
+    ;; Explicitly close the process so show-diff's liveness check passes immediately.
+    (when (and ollama-buddy--rewrite-process
+               (process-live-p ollama-buddy--rewrite-process))
+      (delete-process ollama-buddy--rewrite-process))
+    (setq ollama-buddy--rewrite-process nil)
+    (if (and ollama-buddy-rewrite-show-diff-on-complete
+             ollama-buddy--rewrite-state
+             (buffer-live-p (plist-get ollama-buddy--rewrite-state :source-buffer))
+             (null (plist-get ollama-buddy--rewrite-state :diff-end-marker)))
+        (condition-case err
+            (ollama-buddy-rewrite-show-diff)
+          (error
+           (message "Rewrite complete.  Diff unavailable: %s"
+                    (error-message-string err))))
+      (message "Rewrite complete.  C-c C-c accept  ·  C-c C-k reject  ·  C-c d diff"))))
 
 ;;; Inline diff view
 
@@ -347,22 +394,40 @@ Accepting (\\[ollama-buddy-rewrite-accept]) or rejecting
                 (plist-put ollama-buddy--rewrite-state
                            :diff-end-marker
                            (copy-marker diff-end-pos nil)))
-          ;; Apply word-level smerge diff between the two sections
+          ;; Apply word-level smerge diff between the two sections.
           ;; Both regions are now in the same buffer, so plain positions work.
-          (when (and (require 'smerge-mode nil t)
-                     (fboundp 'smerge-refine-regions))
-            (condition-case nil
-                (smerge-refine-regions
-                 (copy-marker orig-start nil)   ; original block start
-                 (copy-marker orig-end nil)     ; original block end
-                 (copy-marker (marker-position start-m) nil) ; new text start
-                 (copy-marker (marker-position end-m) nil)   ; new text end
-                 nil nil
-                 '((face . ollama-buddy-rewrite-removed-face))  ; removals → original block
-                 '((face . ollama-buddy-rewrite-changed-face))) ; additions → new text
-              (error nil)))
-          (message
-           "Diff shown.  C-c C-c accept  ·  C-c C-k reject  ·  C-c d hide")))))))
+          (let* ((new-size (- (marker-position end-m)
+                              (marker-position start-m)))
+                 (total-size (+ new-size (length (or original ""))))
+                 (refine-p (and (or (null ollama-buddy-rewrite-refine-max-chars)
+                                    (<= total-size
+                                        ollama-buddy-rewrite-refine-max-chars))
+                                (require 'smerge-mode nil t)
+                                (fboundp 'smerge-refine-regions))))
+            (when refine-p
+              (let ((existing (overlays-in (marker-position start-m)
+                                           diff-end-pos)))
+                (condition-case nil
+                    (smerge-refine-regions
+                     (copy-marker orig-start nil)   ; original block start
+                     (copy-marker orig-end nil)     ; original block end
+                     (copy-marker (marker-position start-m) nil) ; new text start
+                     (copy-marker (marker-position end-m) nil)   ; new text end
+                     nil nil
+                     '((face . ollama-buddy-rewrite-removed-face))  ; removals → original block
+                     '((face . ollama-buddy-rewrite-changed-face))) ; additions → new text
+                  (error nil))
+                ;; Tag only the overlays smerge just created so cleanup
+                ;; can remove them without touching unrelated overlays.
+                (dolist (overlay (overlays-in (marker-position start-m)
+                                              diff-end-pos))
+                  (unless (memq overlay existing)
+                    (overlay-put overlay 'ollama-buddy-rewrite-diff t)))))
+            (message
+             "Diff shown%s.  C-c C-c accept  ·  C-c C-k reject  ·  C-c d hide"
+             (if refine-p
+                 ""
+               " (word highlighting skipped for large rewrite)")))))))))
 
 ;;; Stream filter
 
@@ -371,41 +436,65 @@ Accepting (\\[ollama-buddy-rewrite-accept]) or rejecting
   (save-match-data
     (let ((pending (concat (or (process-get proc :pending) "") data))
           (start 0))
-      ;; Strip HTTP headers if present (first chunk only)
-      (when (string-match "^HTTP/.*?\r?\n\r?\n" pending)
-        (setq start (match-end 0)))
-      ;; Process all complete newline-delimited JSON lines
-      (while (string-match "\\([^\n]*\\)\n" pending start)
-        (let* ((line (match-string 1 pending)))
+      (unless (process-get proc :http-headers-done)
+        (when (string-match "^HTTP/[0-9.]+ \\([0-9]+\\)" pending)
+          (let ((status (string-to-number (match-string 1 pending))))
+            (unless (and (>= status 200) (< status 300))
+              (process-put proc :http-error status))))
+        (when (string-match "\r?\n\r?\n" pending)
           (setq start (match-end 0))
-          (let* ((json-str (replace-regexp-in-string "^[^{]*" "" line))
-                 (json-data (when (and (stringp json-str)
-                                       (> (length json-str) 0))
-                              (condition-case nil
-                                  (json-read-from-string json-str)
-                                (error nil)))))
-            (when json-data
-              (let* ((message-data (alist-get 'message json-data))
-                     (content (when message-data
-                                (alist-get 'content message-data)))
-                     (done (alist-get 'done json-data)))
-                (when (and content
-                           (stringp content)
-                           (not (string-empty-p content)))
-                  (ollama-buddy--rewrite-insert-content content))
-                (when (eq done t)
-                  (ollama-buddy--rewrite-complete)))))))
-      (process-put proc :pending (substring pending start)))))
+          (process-put proc :http-headers-done t)))
+      (if (process-get proc :http-error)
+          (if (process-get proc :http-headers-done)
+              (progn
+                (process-put proc :http-body
+                             (concat (or (process-get proc :http-body) "")
+                                     (substring pending start)))
+                (process-put proc :pending ""))
+            (process-put proc :pending pending))
+        ;; Process all complete newline-delimited JSON lines
+        (while (string-match "\\([^\n]*\\)\n" pending start)
+          (let* ((line (match-string 1 pending)))
+            (setq start (match-end 0))
+            (let* ((json-str (replace-regexp-in-string "^[^{]*" "" line))
+                   (json-data (when (and (stringp json-str)
+                                         (> (length json-str) 0))
+                                (condition-case nil
+                                    (json-read-from-string json-str)
+                                  (error nil)))))
+              (when json-data
+                (let* ((message-data (alist-get 'message json-data))
+                       (content (when message-data
+                                  (alist-get 'content message-data)))
+                       (done (alist-get 'done json-data)))
+                  (when (and content
+                             (stringp content)
+                             (not (string-empty-p content)))
+                    (ollama-buddy--rewrite-insert-content content))
+                  (when (eq done t)
+                    (ollama-buddy--rewrite-complete)))))))
+        (process-put proc :pending (substring pending start))))))
 
 ;;; Sentinel
 
 (defun ollama-buddy--rewrite-sentinel (proc event)
   "Handle PROC EVENT for the rewrite network process."
-  (unless (or (process-live-p proc)
-              (string-match-p "finished\\|deleted" event))
-    (when ollama-buddy--rewrite-state
-      (message "Rewrite: unexpected termination (%s). Use C-c C-k to restore original."
-               (string-trim event)))))
+  (cond
+   ((and ollama-buddy--rewrite-state
+         (process-get proc :http-error))
+    (let* ((status (process-get proc :http-error))
+           (body (concat (or (process-get proc :http-body) "")
+                         (or (process-get proc :pending) "")))
+           (reason (if (string-empty-p (string-trim body))
+                       "request failed"
+                     (ollama-buddy-rewrite--format-error body))))
+      (ollama-buddy-rewrite--fail (format "HTTP %s: %s" status reason))))
+   ((or (process-live-p proc)
+        (string-match-p "finished\\|deleted" event))
+    nil)
+   (ollama-buddy--rewrite-state
+    (message "Rewrite: unexpected termination (%s). Use C-c C-k to restore original."
+             (string-trim event)))))
 
 ;;; Local Ollama entry point
 
@@ -535,7 +624,7 @@ Returns a list (ENDPOINT HEADERS JSON-STR EXTRACTOR)."
                (concat (replace-regexp-in-string
                         ":generateContent$" ":streamGenerateContent"
                         model-endpoint)
-                       "?alt=sse&key=" api-key))
+                       "?alt=sse"))
               (payload `((contents
                           . [((role . "user")
                               (parts . [((text . ,full-prompt))]))])
@@ -546,10 +635,14 @@ Returns a list (ENDPOINT HEADERS JSON-STR EXTRACTOR)."
                            (append payload
                                    `((systemInstruction
                                       . ((parts . [((text . ,system-prompt))])))))
-                         payload)))
+                         payload))
+              (headers (append
+                        '(("Content-Type" . "application/json"))
+                        (when (and api-key (not (string-empty-p api-key)))
+                          `(("x-goog-api-key" . ,api-key)))
+                        extra-headers)))
          (list stream-endpoint
-               (append '(("Content-Type" . "application/json"))
-                       extra-headers)
+               headers
                (json-encode payload)
                #'ollama-buddy-remote--gemini-extract-content)))
       (_
@@ -665,7 +758,8 @@ OUTPUT is the newly received chunk of the response."
   "Sentinel for the remote rewrite curl process PROC.
 EVENT is the process state change string."
   (let ((buffer (process-buffer proc))
-        (temp-file (process-get proc :temp-file)))
+        (temp-file (process-get proc :temp-file))
+        (header-file (process-get proc :header-file)))
     (unwind-protect
         (progn
           ;; Make sure output that arrived before the filter was attached is
@@ -701,6 +795,8 @@ EVENT is the process state change string."
                 (t (string-trim event))))))))
       (when (and temp-file (file-exists-p temp-file))
         (ignore-errors (delete-file temp-file)))
+      (when (and header-file (file-exists-p header-file))
+        (ignore-errors (delete-file header-file)))
       (when (buffer-live-p buffer)
         (kill-buffer buffer)))))
 
@@ -715,11 +811,19 @@ replace.  SYSTEM-PROMPT and FULL-PROMPT are the message contents."
                (ollama-buddy-rewrite--remote-request-parts
                 provider model system-prompt full-prompt)))
     (let* ((temp-file (make-temp-file "ollama-buddy-rewrite-payload"))
+           (header-file (ollama-buddy-remote--write-header-file headers))
            (process-buffer (generate-new-buffer " *ollama-buddy-rewrite*"))
            (was-modified (buffer-modified-p source-buf))
            placeholder-end start-marker end-marker)
-      (with-temp-file temp-file
-        (insert json-str))
+      (condition-case err
+          (with-temp-file temp-file
+            (insert json-str))
+        (error
+         (when (file-exists-p temp-file)
+           (ignore-errors (delete-file temp-file)))
+         (when (file-exists-p header-file)
+           (ignore-errors (delete-file header-file)))
+         (signal (car err) (cdr err))))
       ;; Replace the selection with the pending placeholder.
       (with-current-buffer source-buf
         (let ((inhibit-read-only t))
@@ -739,20 +843,13 @@ replace.  SYSTEM-PROMPT and FULL-PROMPT are the message contents."
                   :first-content t
                   :was-modified  was-modified))
       (condition-case err
-          (let* ((header-args
-                  (apply #'append
-                         (mapcar (lambda (h)
-                                   (list "--header"
-                                         (format "%s: %s" (car h) (cdr h))))
-                                 headers)))
-                 (curl-args
-                  (append
-                   (list "--silent" "--no-buffer" "--include"
-                         "--max-time" (number-to-string ollama-buddy-curl-timeout)
-                         "--request" "POST")
-                   header-args
-                   (list "--data-binary" (concat "@" temp-file)
-                         endpoint)))
+          (let* ((curl-args
+                  (list "--silent" "--no-buffer" "--include"
+                        "--max-time" (number-to-string ollama-buddy-curl-timeout)
+                        "--request" "POST"
+                        "--header" (concat "@" header-file)
+                        "--data-binary" (concat "@" temp-file)
+                        endpoint))
                  (proc (make-process
                         :name "ollama-buddy-rewrite"
                         :buffer process-buffer
@@ -762,12 +859,15 @@ replace.  SYSTEM-PROMPT and FULL-PROMPT are the message contents."
                         :coding 'utf-8
                         :noquery t)))
             (process-put proc :temp-file temp-file)
+            (process-put proc :header-file header-file)
             (process-put proc :extractor extractor)
             (setq ollama-buddy--rewrite-process proc))
         (error
          ;; Restore the original text if the process cannot start.
          (when (file-exists-p temp-file)
            (ignore-errors (delete-file temp-file)))
+         (when (file-exists-p header-file)
+           (ignore-errors (delete-file header-file)))
          (when (buffer-live-p process-buffer)
            (kill-buffer process-buffer))
          (with-current-buffer source-buf

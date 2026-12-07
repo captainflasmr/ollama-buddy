@@ -126,7 +126,9 @@
 Either an alist or a function returning one.  The function form lets
 headers change per request, e.g. a per-session routing ID.")
   (token-count-sym nil
-                   :documentation "Interned symbol for token count storage."))
+                   :documentation "Interned symbol for token count storage.")
+  (auth-error-fn nil
+                 :documentation "Function called with (STATUS BODY) on 401/403."))
 
 ;;; Registry
 ;; ============================================================================
@@ -500,13 +502,11 @@ TOOLS-SCHEMA is an optional Gemini-format tools vector."
             (format (ollama-buddy-provider--resolve-endpoint
                      provider ollama-buddy--current-model)
                     model-name))
-           (api-endpoint-with-key
-            (concat api-endpoint "?key=" api-key))
            (stream-api-endpoint
             (concat (replace-regexp-in-string
                      ":generateContent$" ":streamGenerateContent"
                      api-endpoint)
-                    "?alt=sse&key=" api-key))
+                    "?alt=sse"))
            (json-payload
             `((contents . ,formatted-contents)
               (generationConfig
@@ -546,8 +546,11 @@ TOOLS-SCHEMA is an optional Gemini-format tools vector."
                         (json-encode json-payload))))
            (start-point
             (ollama-buddy-remote--prepare-chat-buffer provider-name))
-           (headers (append '(("Content-Type" . "application/json"))
-                            (ollama-buddy-provider--resolve-extra-headers provider)))
+           (headers (append
+                     '(("Content-Type" . "application/json"))
+                     (when (and api-key (not (string-empty-p api-key)))
+                       `(("x-goog-api-key" . ,api-key)))
+                     (ollama-buddy-provider--resolve-extra-headers provider)))
            ;; Use tools-aware extractor when tools present
            (extractor (if tools-schema
                          #'ollama-buddy-remote--gemini-extract-content-with-tools
@@ -575,7 +578,7 @@ TOOLS-SCHEMA is an optional Gemini-format tools vector."
                (url-mime-encoding-string nil)
                (url-mime-accept-string "application/json"))
           (ollama-buddy--url-retrieve-in-session
-           api-endpoint-with-key
+           api-endpoint
            (lambda (status)
              (if (plist-get status :error)
                  (ollama-buddy-remote--handle-http-error
@@ -867,6 +870,7 @@ Optional:
   :max-tokens     - Max tokens integer or nil
   :extra-headers  - Additional HTTP headers: an alist, or a function
                     returning one (evaluated per request)
+  :auth-error-fn  - Function called with (STATUS BODY) on 401/403
 
 Either :models or :models-endpoint (or both) should be provided.
 When both are set, :models-endpoint is tried first with :models as
@@ -901,7 +905,8 @@ Returns the provider struct."
            :temperature (or (plist-get args :temperature) 0.7)
            :max-tokens (plist-get args :max-tokens)
            :extra-headers (plist-get args :extra-headers)
-           :token-count-sym token-sym)))
+           :token-count-sym token-sym
+           :auth-error-fn (plist-get args :auth-error-fn))))
 
     ;; Initialise the token counter symbol
     (set token-sym 0)

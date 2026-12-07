@@ -769,7 +769,7 @@ Returns a list of tool result messages to append to the conversation."
      `((type . "object")
        (properties . ,(make-hash-table)))
      (lambda (_args)
-       (if-let ((proj (project-current)))
+       (if-let* ((proj (project-current)))
            (let* ((root (project-root proj))
                   (name (file-name-nondirectory (directory-file-name root)))
                   (entries (directory-files root nil "^[^.]"))
@@ -964,7 +964,7 @@ Returns a list of tool result messages to append to the conversation."
                      "Error: Failed to generate embedding for query."
                    ;; Search each index
                    (dolist (idx indexes-to-search)
-                     (when-let ((index (ollama-buddy-rag--load-index idx)))
+                     (when-let* ((index (ollama-buddy-rag--load-index idx)))
                        (let* ((chunks (plist-get index :chunks))
                               (results (ollama-buddy-rag--search-chunks
                                         embedding chunks

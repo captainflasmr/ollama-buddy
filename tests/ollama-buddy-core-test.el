@@ -403,6 +403,7 @@ are loaded, so the real model name is returned without the prefix."
         (ollama-buddy--models-cache '("local-1"))
         (ollama-buddy-cloud-models nil))
     (cl-letf (((symbol-function 'ollama-buddy--check-status) (lambda () t))
+              ((symbol-function 'ollama-buddy--get-version) (lambda () "0.0.0"))
               ((symbol-function 'ollama-buddy--ensure-cloud-models)
                (lambda () nil))
               ((symbol-function 'ollama-buddy--get-enabled-external-providers)
@@ -430,7 +431,7 @@ are loaded, so the real model name is returned without the prefix."
           (kill-buffer ollama-buddy--chat-buffer))))))
 
 (ert-deftest ollama-buddy-test-version-summary ()
-  "The transient header shows the package and Ollama versions."
+  "The welcome title shows the package and Ollama versions."
   :tags '(core)
   (cl-letf (((symbol-function 'ollama-buddy--package-version)
              (lambda () "7.8.0"))
@@ -449,6 +450,7 @@ are loaded, so the real model name is returned without the prefix."
   "Org startup visibility folds the bindings subtree from its property."
   :tags '(core)
   (cl-letf (((symbol-function 'ollama-buddy--check-status) (lambda () t))
+            ((symbol-function 'ollama-buddy--get-version) (lambda () "0.0.0"))
             ((symbol-function 'ollama-buddy--format-provider-summary)
              (lambda () nil))
             ((symbol-function 'featurep) (lambda (&rest _) nil)))
@@ -472,12 +474,11 @@ are loaded, so the real model name is returned without the prefix."
     (let ((intro (ollama-buddy--create-intro-message)))
       (should (string-match-p (regexp-quote ollama-buddy--welcome-menu-hint)
                               intro))
-      (should (string-match-p "\\`#\\+TITLE: Ollama Buddy$" intro))
+      (should (string-match-p "\\`#\\+TITLE: Ollama Buddy v" intro))
+      (should (string-match-p "Ollama v0\\.0\\.0" intro))
       (should (string-match-p "#\\+OPTIONS: toc:nil author:t title:t" intro))
       (should (string-match-p "#\\+STARTUP: content" intro))
       (should-not (string-match-p "\\* Info" intro))
-      (should-not (string-match-p "Ollama Buddy v7\\.8\\.0" intro))
-      (should-not (string-match-p "Ollama v0\\.0\\.0" intro))
       (should-not (string-match-p "#\\+BEGIN_SRC" intro))
       (should-not (string-match-p (regexp-quote "|o(Y)o|") intro))
       (should (string-match-p "\\* Providers" intro))
@@ -760,6 +761,13 @@ list has never loaded, after one retry of the fetch."
       (should-not (string-match-p "#\\+end_src elisp" block)))
     (let ((block (ollama-buddy--attachment-context-block attachment t)))
       (should (string-match-p "### Path: /tmp/example\\.el" block)))))
+
+(ert-deftest ollama-buddy-test-annotate-validate-early-return ()
+  "A malformed annotation database returns cleanly from validation."
+  (require 'ollama-buddy-annotate)
+  (cl-letf (((symbol-function 'ollama-buddy-annotate--load-existing)
+             (lambda (_path) (error "malformed database"))))
+    (should-not (ollama-buddy-annotate-validate "/tmp/example.db"))))
 
 (provide 'ollama-buddy-core-test)
 ;;; ollama-buddy-core-test.el ends here
