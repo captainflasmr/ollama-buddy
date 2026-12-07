@@ -645,6 +645,215 @@ Transforms OpenAI-format messages into Gemini's contents/parts format."
                 formatted)))))
     (vconcat [] (reverse formatted))))
 
+;;; Inline completion
+;; ============================================================================
+
+(defconst ollama-buddy-provider--completion-system-prompt
+  "You are a code completion engine. Continue the code from exactly where it left off. Output ONLY the raw code that comes next. Never output markdown fences, backticks, explanations, or comments about the code. Do not repeat code that is already present."
+  "System prompt for inline code completion requests.")
+
+(defun ollama-buddy-provider--completion-user-prompt (prefix suffix)
+  "Build the completion instruction from PREFIX and SUFFIX."
+  (format "Complete the code at the cursor.\n\nText before the cursor:\n%s\n\nText after the cursor:\n%s\n\nReturn only the code to insert at the cursor. Do not repeat either block, do not use markdown fences, and do not explain."
+          prefix suffix))
+
+(defun ollama-buddy-provider--completion-model-name (provider model)
+  "Return MODEL without PROVIDER's marker prefix."
+  (let ((prefix (ollama-buddy-provider-prefix provider)))
+    (if (string-prefix-p prefix model)
+        (substring model (length prefix))
+      model)))
+
+(defun ollama-buddy-provider--completion-endpoint (provider api-type model)
+  "Return the completion endpoint for PROVIDER, API-TYPE and MODEL."
+  (let ((endpoint (ollama-buddy-provider--resolve-endpoint provider model)))
+    (if (eq api-type 'gemini)
+        (format endpoint
+                (ollama-buddy-provider--completion-model-name provider model))
+      endpoint)))
+
+(defun ollama-buddy-provider--completion-headers (provider api-type)
+  "Return HTTP headers for a completion request to PROVIDER.
+API-TYPE selects the authentication header shape."
+  (let ((api-key (ollama-buddy-provider--resolve-key provider)))
+    (append
+     (pcase api-type
+       ('claude
+        (append '(("Content-Type" . "application/json")
+                  ("anthropic-version" . "2023-06-01"))
+                (when (and api-key (not (string-empty-p api-key)))
+                  `(("x-api-key" . ,api-key)
+                    ("X-API-Key" . ,api-key)
+                    ("Authorization" . ,(concat "Bearer " api-key))))))
+       ('gemini
+        (append '(("Content-Type" . "application/json"))
+                (when (and api-key (not (string-empty-p api-key)))
+                  `(("x-goog-api-key" . ,api-key)))))
+       (_
+        (append '(("Content-Type" . "application/json"))
+                (when (and api-key (not (string-empty-p api-key)))
+                  `(("Authorization" . ,(concat "Bearer " api-key)))))))
+     (ollama-buddy-provider--resolve-extra-headers provider))))
+
+(defun ollama-buddy-provider--completion-reasoning-p (model)
+  "Return non-nil when MODEL is likely to emit reasoning tokens."
+  (string-match-p "\\(?:deepseek\\|reasoning\\|qwq\\|think\\|gpt-[56]\\|\\`o[134]\\(?:-\\|:\\)\\)"
+                  (downcase model)))
+
+(defun ollama-buddy-provider--completion-payload (api-type model prefix suffix max-tokens)
+  "Build a completion payload for API-TYPE and MODEL.
+PREFIX and SUFFIX are the surrounding buffer text, and MAX-TOKENS limits
+the generated response."
+  (let ((system ollama-buddy-provider--completion-system-prompt)
+        (user (ollama-buddy-provider--completion-user-prompt prefix suffix)))
+    (pcase api-type
+      ('claude
+       `((model . ,model)
+         (system . ,system)
+         (messages . [((role . "user") (content . ,user))])
+         (temperature . 0)
+         (max_tokens . ,max-tokens)))
+      ('gemini
+       `((systemInstruction . ((parts . [((text . ,system))])))
+         (contents . [((role . "user") (parts . [((text . ,user))]))])
+         (generationConfig . ((temperature . 0)
+                              (maxOutputTokens . ,max-tokens)))))
+      (_
+       (let ((payload
+              `((model . ,model)
+                (messages . [((role . "system") (content . ,system))
+                             ((role . "user") (content . ,user))])
+                (temperature . 0)
+                (max_tokens . ,max-tokens)
+                (stream . :json-false))))
+         (if (ollama-buddy-provider--completion-reasoning-p model)
+             (append payload '((reasoning_effort . "none")))
+           payload))))))
+
+(defun ollama-buddy-provider--completion-extract-response (api-type response)
+  "Extract completion text from a non-streaming RESPONSE for API-TYPE."
+  (pcase api-type
+    ('claude
+     (ollama-buddy-provider--claude-extract-response response))
+    ('gemini
+     (let* ((candidates (alist-get 'candidates response))
+            (first (when (and (vectorp candidates)
+                              (> (length candidates) 0))
+                     (aref candidates 0)))
+            (content (when first (alist-get 'content first)))
+            (parts (when content (alist-get 'parts content))))
+       (when (vectorp parts)
+         (mapconcat (lambda (part)
+                      (or (alist-get 'text part) ""))
+                    parts ""))))
+    (_
+     (let* ((choices (alist-get 'choices response))
+            (choice (when (and (vectorp choices)
+                               (> (length choices) 0))
+                      (aref choices 0)))
+            (message (when choice (alist-get 'message choice)))
+            (content (when message (alist-get 'content message))))
+       (when (and content (not (eq content :null)))
+         content)))))
+
+(defun ollama-buddy-provider--completion-parse-response (api-type)
+  "Parse the current HTTP response buffer as API-TYPE.
+Return (CONTENT . ERROR)."
+  (let ((content nil)
+        (error-msg nil))
+    (goto-char (point-min))
+    (when (re-search-forward "\r?\n\r?\n" nil t)
+      (condition-case err
+          (let* ((json-object-type 'alist)
+                 (json-array-type 'vector)
+                 (json-key-type 'symbol)
+                 (response (json-read-from-string
+                            (decode-coding-string
+                             (buffer-substring-no-properties
+                              (point) (point-max))
+                             'utf-8)))
+                 (api-error (alist-get 'error response)))
+            (if api-error
+                (setq error-msg
+                      (ollama-buddy-remote--format-api-error api-error))
+              (setq content
+                    (ollama-buddy-provider--completion-extract-response
+                     api-type response))
+              (unless (and content (> (length content) 0))
+                (let* ((choices (alist-get 'choices response))
+                       (choice (when (and (vectorp choices)
+                                          (> (length choices) 0))
+                                 (aref choices 0)))
+                       (finish (when choice (alist-get 'finish_reason choice))))
+                  (when (equal finish "length")
+                    (setq error-msg
+                          "completion hit the token limit before returning code"))))))
+        (error
+         (setq error-msg (error-message-string err)))))
+    (cons content error-msg)))
+
+(defun ollama-buddy-provider--completion-request (provider model prefix suffix
+                                                           max-tokens callback)
+  "Request a completion from PROVIDER for MODEL.
+PREFIX and SUFFIX are the surrounding buffer text, MAX-TOKENS limits
+the response, and CALLBACK is called with (CONTENT ERROR) in the
+requesting buffer."
+  (let* ((target (current-buffer))
+         (api-type (ollama-buddy-provider--resolve-api-type provider model))
+         (real-model
+          (ollama-buddy-provider--completion-model-name provider model))
+         (payload
+          (ollama-buddy-provider--completion-payload
+           api-type real-model prefix suffix max-tokens))
+         (json-str
+          (let ((json-encoding-pretty-print nil))
+            (ollama-buddy-escape-unicode (json-encode payload))))
+         (endpoint
+          (ollama-buddy-provider--completion-endpoint
+           provider api-type model))
+         (header-parts
+          (ollama-buddy-remote--split-user-agent
+           (ollama-buddy-provider--completion-headers provider api-type))))
+    (let ((url-request-method "POST")
+          (url-request-extra-headers (car header-parts))
+          (url-request-data json-str)
+          (url-user-agent (or (cdr header-parts) url-user-agent))
+          (url-mime-charset-string "utf-8")
+          (url-mime-language-string nil)
+          (url-mime-encoding-string nil)
+          (url-mime-accept-string "application/json"))
+      (condition-case err
+          (url-retrieve
+           endpoint
+           (lambda (status)
+             (let* ((result
+                     (if (plist-get status :error)
+                         (cons nil
+                               (or (ollama-buddy-remote--extract-error-body)
+                                   (prin1-to-string (plist-get status :error))))
+                       (ollama-buddy-provider--completion-parse-response api-type)))
+                    (content (car result))
+                    (error-msg (cdr result)))
+               (when (buffer-live-p target)
+                 (with-current-buffer target
+                   (funcall callback content error-msg)))))
+           nil t)
+        (error
+         (when (buffer-live-p target)
+           (with-current-buffer target
+             (funcall callback nil (error-message-string err)))))))
+    t))
+
+(defun ollama-buddy-provider-completion (model prefix suffix max-tokens callback)
+  "Request an inline completion for MODEL from its registered provider.
+PREFIX and SUFFIX are the surrounding buffer text, MAX-TOKENS limits the
+response, and CALLBACK receives (CONTENT ERROR) in the requesting buffer.
+Return non-nil when a provider handled the request."
+  (when-let* ((provider (ollama-buddy-provider--get-for-model model)))
+    (ollama-buddy-provider--completion-request
+     provider model prefix suffix max-tokens callback)
+    t))
+
 ;;; Model discovery
 ;; ============================================================================
 

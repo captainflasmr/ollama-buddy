@@ -1654,7 +1654,11 @@ Requires <code class="code">ollama-buddy-tools</code>.
 </p>
 </dd>
 <dt><code class="code">completion</code></dt>
-<dd><p>Toggle inline code completions (<code class="code">ollama-buddy-completion-toggle</code>).
+<dd><p>Toggle inline code completions in the current buffer
+(<code class="code">ollama-buddy-completion-toggle</code>).  Provider-prefixed models such as
+<code class="code">n:deepseek-v4.1-flash</code> use the registered provider; plain model names
+use local Ollama&rsquo;s <code class="code">/api/generate</code> endpoint.  Known reasoning models are
+asked for no reasoning so the completion budget is used for code.
 </p>
 </dd>
 <dt><code class="code">manage</code></dt>
@@ -2719,7 +2723,7 @@ every command.  From here you can access:
 <ul class="itemize mark-bullet">
 <li><strong class="strong">Chat &amp; Sessions</strong> (<code class="code">S</code>): Open or switch chat, switch role, roles directory, new/load/save/rename session, sessions directory, and rewind.
 </li><li><strong class="strong">Quick Actions</strong> (<code class="code">o/n/m/g/r/j/l/~s</code>): Open or switch chat, start a new session, switch model, manage models, browse recommended models, set a saved prompt as the system prompt, list all prompts, choose a response tone, and show the current system prompt.
-</li><li><strong class="strong">Toggles</strong> (<code class="code">t/e/u/G/!</code>): Stateful toggles for tools, auto-execute, unguarded mode, auto-scroll, and airplane mode.
+</li><li><strong class="strong">Toggles</strong> (<code class="code">t/c/e/u/G/!</code>): Stateful toggles for tools, inline completion, auto-execute, unguarded mode, auto-scroll, and airplane mode.
 </li><li><strong class="strong">Model</strong> (<code class="code">M</code>): Model selection, management, pull, recommended models, information, multishot, unload, keepalive, benchmark, thinking and thinking level.
 </li><li><strong class="strong">Parameters</strong> (<code class="code">P</code>): All parameters, default/creative/precise profiles, reset, help, and the params-in-header toggle.
 </li><li><strong class="strong">Prompts &amp; History</strong> (<code class="code">H</code>): Set/reset the system prompt, global prompt toggle, prompt library actions, and history controls.
@@ -2733,6 +2737,7 @@ every command.  From here you can access:
 <ul class="itemize mark-bullet">
 <li><code class="code">o</code> :: Open or switch chat; <code class="code">n</code> :: New session; <code class="code">m</code> :: Switch model; <code class="code">g</code> :: Manage models; <code class="code">r</code> :: Recommended models; <code class="code">j</code> :: Set as System Prompt; <code class="code">l</code> :: List All Prompts; <code class="code">~</code> :: Set tone; <code class="code">s</code> :: Show current system prompt (switch role is inside Chat &amp; Sessions: <code class="code">S R</code>)
 </li><li><code class="code">t</code> :: Tools
+</li><li><code class="code">c</code> :: Inline completion
 </li><li><code class="code">e</code> :: Auto-execute
 </li><li><code class="code">u</code> :: Unguarded
 </li><li><code class="code">G</code> :: Auto-scroll
@@ -2748,7 +2753,7 @@ every command.  From here you can access:
 </li><li><code class="code">O</code> :: Roles
 </li></ul>
 
-<p>The top-level toggles (<code class="code">t/e/u/G/!</code>) show live <code class="code">[on]</code>/<code class="code">[off]</code> state and keep the transient open; the in-buffer destination and backend labels also show live state.
+<p>The top-level toggles (<code class="code">t/c/e/u/G/!</code>) show live <code class="code">[on]</code>/<code class="code">[off]</code> state and keep the transient open; the in-buffer destination and backend labels also show live state.
 </p>
 <p>These chat-buffer shortcuts remain available; the top-level transient uses the merged menus above:
 </p>

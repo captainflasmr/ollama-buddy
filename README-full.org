@@ -174,8 +174,8 @@ top and opens the top-level menus for everything else.
 #+begin_src
 [Quick Actions]        [Toggles]              [Menus]                [Help]
 o  Open/switch chat    t  Tools               S  Chat & sessions     i  Info manual
-n  New session         e  Auto-execute        M  Model               I  Install extras
-m  Switch model                               P  Parameters
+n  New session         c  Completion          M  Model               I  Install extras
+m  Switch model        e  Auto-execute        P  Parameters
 g  Manage models       u  Unguarded
 r  Recommended models  G  Auto-scroll         H  Prompts & history
 j  Set as System Prompt                       C  Context
@@ -292,11 +292,11 @@ The top-level transient merges these into Chat & Sessions (=S=); the direct
 *** Tools & Settings Sub-menu
 
 - *Tools (l)*: List registered tools.
-- *Editing (i/c)*: Cycle the in-buffer replacement destination and toggle completion mode.
+- *Editing (i/c)*: Cycle the in-buffer replacement destination and toggle completion mode.  Provider-prefixed completion models (e.g. =n:deepseek-v4.1-flash=) use the registered provider; plain model names use local Ollama's =/api/generate=.
 - *Display (d/#/m/>/F)*: Debug mode, token statistics, Markdown conversion, history indicator, and params-in-header.
 - *Behaviour (s/b)*: Streaming and communication backend.
 
-The stateful tools, auto-execute, unguarded, auto-scroll, and airplane-mode toggles are at the top level (=t/e/u/G/!=).  The specialized Settings menu (=C-c +=) still provides its own auto-scroll and airplane-mode entries.
+The stateful tools, completion, auto-execute, unguarded, auto-scroll, and airplane-mode toggles are at the top level (=t/c/e/u/G/!=).  The specialized Settings menu (=C-c +=) still provides its own auto-scroll and airplane-mode entries.
 
 *** Parameters Sub-menu
 
@@ -451,7 +451,7 @@ menus marked.
 
 Transient keys: =o= Open/switch chat, =n= New session, =m= Switch model, =g= Manage models, =r= Recommended models,
 =j= Set as System Prompt, =l= List All Prompts, =~= Set tone, =s= Show current system prompt;
-=t= Tools, =e= Auto-execute, =u= Unguarded, =G= Auto-scroll, =!= Airplane mode;
+=t= Tools, =c= Completion, =e= Auto-execute, =u= Unguarded, =G= Auto-scroll, =!= Airplane mode;
 =S= Chat & sessions, =M= Model, =P= Parameters, =H= Prompts & history,
 =C= Context, =R= RAG, =T= Tools & settings, =A= Authentication, =O= Roles,
 =i= Info manual, =I= Install extras.  Toggles show live =[on]/=[off]= state and keep the transient open.

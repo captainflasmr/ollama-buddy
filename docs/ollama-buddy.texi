@@ -934,7 +934,11 @@ Toggle unguarded mode --- bypass ALL safety prompts for tool execution
 Load a skill as system prompt (@code{ollama-buddy-user-prompts-load}).
 
 @item completion
-Toggle inline code completions (@code{ollama-buddy-completion-toggle}).
+Toggle inline code completions in the current buffer
+(@code{ollama-buddy-completion-toggle}).  Provider-prefixed models such as
+@code{n:deepseek-v4.1-flash} use the registered provider; plain model names
+use local Ollama's @code{/api/generate} endpoint.  Known reasoning models are
+asked for no reasoning so the completion budget is used for code.
 
 @item manage
 Open the Model Management buffer (@code{ollama-buddy-manage-models}).
@@ -1736,7 +1740,7 @@ every command.  From here you can access:
 @itemize @bullet
 @item @strong{Chat & Sessions} (@code{S}): Open or switch chat, switch role, roles directory, new/load/save/rename session, sessions directory, and rewind.
 @item @strong{Quick Actions} (@code{o/n/m/g/r/j/l/~s}): Open or switch chat, start a new session, switch model, manage models, browse recommended models, set a saved prompt as the system prompt, list all prompts, choose a response tone, and show the current system prompt.
-@item @strong{Toggles} (@code{t/e/u/G/!}): Stateful toggles for tools, auto-execute, unguarded mode, auto-scroll, and airplane mode.
+@item @strong{Toggles} (@code{t/c/e/u/G/!}): Stateful toggles for tools, inline completion, auto-execute, unguarded mode, auto-scroll, and airplane mode.
 @item @strong{Model} (@code{M}): Model selection, management, pull, recommended models, information, multishot, unload, keepalive, benchmark, thinking and thinking level.
 @item @strong{Parameters} (@code{P}): All parameters, default/creative/precise profiles, reset, help, and the params-in-header toggle.
 @item @strong{Prompts & History} (@code{H}): Set/reset the system prompt, global prompt toggle, prompt library actions, and history controls.
@@ -1750,6 +1754,7 @@ every command.  From here you can access:
 @itemize @bullet
 @item @code{o} :: Open or switch chat; @code{n} :: New session; @code{m} :: Switch model; @code{g} :: Manage models; @code{r} :: Recommended models; @code{j} :: Set as System Prompt; @code{l} :: List All Prompts; @code{~} :: Set tone; @code{s} :: Show current system prompt (switch role is inside Chat & Sessions: @code{S R})
 @item @code{t} :: Tools
+@item @code{c} :: Inline completion
 @item @code{e} :: Auto-execute
 @item @code{u} :: Unguarded
 @item @code{G} :: Auto-scroll
@@ -1765,7 +1770,7 @@ every command.  From here you can access:
 @item @code{O} :: Roles
 @end itemize
 
-The top-level toggles (@code{t/e/u/G/!}) show live @code{[on]}/@code{[off]} state and keep the transient open; the in-buffer destination and backend labels also show live state.
+The top-level toggles (@code{t/c/e/u/G/!}) show live @code{[on]}/@code{[off]} state and keep the transient open; the in-buffer destination and backend labels also show live state.
 
 These chat-buffer shortcuts remain available; the top-level transient uses the merged menus above:
 

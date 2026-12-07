@@ -1498,8 +1498,11 @@ Available =/= commands (filtered by loaded modules):
 - =skill= :: Load a skill as system prompt
   (=ollama-buddy-user-prompts-load=).
 
-- =completion= :: Toggle inline code completions
-  (=ollama-buddy-completion-toggle=).
+- =completion= :: Toggle inline code completions in the current buffer
+  (=ollama-buddy-completion-toggle=).  Provider-prefixed models such as
+  =n:deepseek-v4.1-flash= use the registered provider; plain model names
+  use local Ollama's =/api/generate= endpoint.  Known reasoning models are
+  asked for no reasoning so the completion budget is used for code.
 
 - =manage= :: Open the Model Management buffer
   (=ollama-buddy-manage-models=).
@@ -2592,8 +2595,8 @@ every command.  From here you can access:
   session, switch model, manage models, browse recommended models, set a saved
   prompt as the system prompt, list all prompts, choose a response tone, and
   show the current system prompt.
-- *Toggles* (=t/e/u/G/!=): Stateful toggles for tools, auto-execute,
-  unguarded mode, auto-scroll, and airplane mode.
+- *Toggles* (=t/c/e/u/G/!=): Stateful toggles for tools, inline completion,
+  auto-execute, unguarded mode, auto-scroll, and airplane mode.
 - *Model* (=M=): Model selection, management, pull, recommended models,
   information, multishot, unload, keepalive, benchmark, thinking and
   thinking level.
@@ -2612,6 +2615,7 @@ every command.  From here you can access:
 
 - =o= :: Open or switch chat; =n= :: New session; =m= :: Switch model; =g= :: Manage models; =r= :: Recommended models; =j= :: Set as System Prompt; =l= :: List All Prompts; =~= :: Set tone; =s= :: Show current system prompt (switch role is inside Chat & Sessions: =S R=)
 - =t= :: Tools
+- =c= :: Inline completion
 - =e= :: Auto-execute
 - =u= :: Unguarded
 - =G= :: Auto-scroll
@@ -2626,7 +2630,7 @@ every command.  From here you can access:
 - =A= :: Authentication
 - =O= :: Roles
 
-The top-level toggles (=t/e/u/G/!=) show live =[on]=/=[off]= state and keep
+The top-level toggles (=t/c/e/u/G/!=) show live =[on]=/=[off]= state and keep
 the transient open; the in-buffer destination and backend labels also show
 live state.
 

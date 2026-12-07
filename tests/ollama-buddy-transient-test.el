@@ -246,6 +246,7 @@
   (should (eq (ollama-buddy-test--transient-command "s")
               #'ollama-buddy-show-system-prompt-info))
   (dolist (pair '(("t" . ollama-buddy-transient--tools-toggle)
+                  ("c" . ollama-buddy-transient--completion-toggle)
                   ("e" . ollama-buddy-transient--tools-auto-execute)
                   ("u" . ollama-buddy-transient--tools-unguarded)
                   ("G" . ollama-buddy-toggle-auto-scroll)
@@ -276,8 +277,8 @@
   ;; entries, while the direct chat actions remain available.
   (should-not (ollama-buddy-test--transient-command "+"))
   ;; Lowercase sub-menu keys should be gone from the transient; "m" is now a
-  ;; direct switch-model action.
-  (dolist (key '("p" "c" "h"))
+  ;; direct switch-model action and "c" toggles completion.
+  (dolist (key '("p" "h"))
     (should-not (ollama-buddy-test--transient-command key)))
   ;; Removed entries must stay removed.
   (should-not (ollama-buddy-test--transient-command "K")))

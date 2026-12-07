@@ -9,9 +9,9 @@ This document contains the current bugs/improvements, this is just for me mainly
 
 * Bugs/Improvements
 
-** TODO completion module is Ollama-only and limited
+** TODO completion module polish
 
-ollama-buddy-completion.el hardcodes /api/generate so no remote provider can power inline completions. Also lacks progress feedback, caching, customisable temperature/system-prompt, and partial-accept. Supporting remote providers (especially Copilot) would add significant value.
+Remote providers are now supported through the provider registry (provider-prefixed models use their chat API; local models keep =/api/generate=). The module still lacks progress feedback, caching, customisable temperature/system-prompt, multi-line candidate selection, and partial-accept.
 
 ** DOING structured outputs
 

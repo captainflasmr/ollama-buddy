@@ -359,6 +359,12 @@ PREDICATE is called with no arguments; the label shows [on] or [off]."
                      (lambda () (and (featurep 'ollama-buddy-tools)
                                      (bound-and-true-p ollama-buddy-tools-enabled))))))
      ollama-buddy-transient--tools-toggle :transient t)
+    ("c" (lambda ()
+           (funcall (ollama-buddy-transient--on-off-label
+                     "Completion"
+                     (lambda () (and (featurep 'ollama-buddy-completion)
+                                     (bound-and-true-p ollama-buddy-completion-mode))))))
+     ollama-buddy-transient--completion-toggle :transient t)
     ("e" (lambda ()
            (funcall (ollama-buddy-transient--on-off-label
                      "Auto-execute"

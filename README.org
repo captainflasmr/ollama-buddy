@@ -38,6 +38,8 @@ For a deeper dive have a ganders at:
 8.0.0 is a visual-feedback and hardening release built on the 7.8.0 workflow update.
 
 - *Quick Actions group* -- The top-level transient's primary group is now labelled =Quick Actions= instead of =Chat=, covering open/switch chat, new session, switch model, model management, prompts, tone, and system-prompt commands.
+- *Top-level completion toggle* -- The Toggles group now has =c= for inline completion, showing its live on/off state without opening Tools & Settings.
+- *Remote inline completions* -- =ollama-buddy-completion= now keeps provider prefixes and routes models such as =n:deepseek-v4.1-flash= through the registered provider API.  Local Ollama models retain the streaming =/api/generate= fill-in-the-middle path.
 - *Animated activity bar* -- The chat header now shows a colored pulsing bar while the LLM is working.  Blue means waiting, magenta thinking, green streaming, and orange tool execution; the bar returns to idle when the response completes or is cancelled.
 - *Clear completion and cancel states* -- Terminal statuses such as =Stream Completed= and =Stream Cancelled= stop the animation immediately, including the no-process cancel path.
 - *Review hardening* -- Session teardown/callback safety, provider secret handling, scratch-session completion filtering, rewrite completion/overlay safety, remote usage metrics, legacy in-buffer normalization, and Copilot token lifecycle fixes are included.
@@ -107,6 +109,7 @@ Submit queries, swap models, view token usage and statistics:
 - *Multishot & Benchmark* -- Send the same prompt to multiple models simultaneously; benchmark all models in one command with per-model timeout
 - *Parameters* -- Full control over temperature, top_k, top_p, and all Ollama API options
 - *Activity Indicator* -- A colored pulsing bar in the header line distinguishes waiting, thinking, streaming, and tool execution.
+- *Inline Code Completion* -- Manual ghost-text completions with =C-c TAB=.  Local Ollama models use streaming fill-in-the-middle; provider-prefixed models (e.g. =n:deepseek-v4.1-flash=) are sent through the registered remote provider instead of =/api/generate= and appear as a single suggestion when the response arrives.  Known reasoning models are asked for =reasoning_effort: none= so hidden reasoning does not consume the completion budget.
 - *Token Tracking* -- Real-time token usage statistics with graphs
 - *Skills* -- Specialized AI personas and task-specific instructions integrated into the User Prompts library; use =/skill= slash command or =@skill(name)= for inline expansion
 - *RAG* -- Index local documents and source code; retrieve relevant context via semantic search; inline =@rag(query)= syntax; configurable embedding backend (Ollama =/api/embed= or any OpenAI-compatible =/v1/embeddings= service, e.g. LM Studio)
@@ -359,7 +362,10 @@ Configure targets:
 
   (require 'ollama-buddy-completion)
 
+  ;; Local/cloud Ollama completions use /api/generate:
   (setq ollama-buddy-completion-model "qwen3-coder-next:cloud")
+  ;; Or route completions through a registered provider:
+  ;; (setq ollama-buddy-completion-model "n:deepseek-v4.1-flash")
 
   ;; setup default custom menu for preferred models
   (ollama-buddy-update-menu-entry 'refactor-code     :model "minimax-m2.1:cloud")
@@ -418,6 +424,7 @@ Other transient menu keys:
 | ~              | Set tone                                                   |
 | s              | Show current system prompt                                 |
 | t              | Toggle tool calling [on/off]                               |
+| c              | Toggle inline completion [on/off]                          |
 | e              | Toggle tool auto-execute [on/off]                          |
 | u              | Toggle unguarded tool mode [on/off]                        |
 | G              | Toggle auto-scroll [on/off]                                |
@@ -433,7 +440,7 @@ Other transient menu keys:
 | O              | Roles (user-defined command menu)                          |
 | i / I          | Info manual / Install extras                               |
 
-The transient menu's =O= key opens the user-defined Roles menu; the primary global path is =C-c O O= (or =? O= in the chat buffer), with =C-c R= available as an optional direct global shortcut. Switch role is inside =S= Chat & Sessions (=R=), while the top-level =R= opens RAG; the roles directory is on =D= inside the role menu.  In the top-level transient, =P= opens Parameters and =H= opens Prompts & History; =C-c P= remains the chat-buffer Prompts & History shortcut.  The Quick Actions group also provides direct shortcuts for Switch model (=m=), Manage models (=g=), Recommended models (=r=), Set as System Prompt (=j=), List All Prompts (=l=), Set tone (=~=), and Show current system prompt (=s=).  The top-level transient also exposes stateful toggles for tools (=t=), auto-execute (=e=), unguarded mode (=u=), auto-scroll (=G=), and airplane mode (=!=).  The top-level menus consolidate the previous Model/Prompts/Context/History/Sessions/Tools/Parameters/Settings submenus; the chat-buffer direct =C-c= bindings remain available.
+The transient menu's =O= key opens the user-defined Roles menu; the primary global path is =C-c O O= (or =? O= in the chat buffer), with =C-c R= available as an optional direct global shortcut. Switch role is inside =S= Chat & Sessions (=R=), while the top-level =R= opens RAG; the roles directory is on =D= inside the role menu.  In the top-level transient, =P= opens Parameters and =H= opens Prompts & History; =C-c P= remains the chat-buffer Prompts & History shortcut.  The Quick Actions group also provides direct shortcuts for Switch model (=m=), Manage models (=g=), Recommended models (=r=), Set as System Prompt (=j=), List All Prompts (=l=), Set tone (=~=), and Show current system prompt (=s=).  The top-level transient also exposes stateful toggles for tools (=t=), inline completion (=c=), auto-execute (=e=), unguarded mode (=u=), auto-scroll (=G=), and airplane mode (=!=).  The top-level menus consolidate the previous Model/Prompts/Context/History/Sessions/Tools/Parameters/Settings submenus; the chat-buffer direct =C-c= bindings remain available.
 
 The previous, larger chat keymap is still available.  Set
 =ollama-buddy-legacy-keybindings= to =t= before opening the chat buffer
@@ -484,7 +491,7 @@ package's integration, not to every capability Ollama itself offers.
 
 ** Generate API Parameters (=/api/generate=)
 
-Used by =ollama-buddy-completion.el= for inline ghost-text completions and for model unloading.
+Used by =ollama-buddy-completion.el= for local inline ghost-text completions and for model unloading.  Provider-prefixed completion models bypass this endpoint and use the registered provider's chat API.
 
 | Parameter    | Supported | Notes                                                       |
 |--------------+-----------+-------------------------------------------------------------|

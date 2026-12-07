@@ -14,6 +14,10 @@ Animated activity feedback plus hardening from the 7.8.0 review.
 
 *** Features
 
+- *Top-level completion toggle* -- The main transient's Toggles group now has =c= for inline completion, showing its live =[on]=/=[off]= state and toggling the buffer-local completion mode without opening Tools & Settings.
+
+- *Remote inline completions* -- =ollama-buddy-completion= now preserves provider prefixes and routes completion requests for models such as =n:deepseek-v4.1-flash= through the registered provider's chat API instead of sending them to local Ollama's =/api/generate=.  Local models keep the existing streaming fill-in-the-middle path, and remote requests use a non-streaming provider call with the same prefix/suffix context and code-only system prompt.  Known reasoning models are sent =reasoning_effort: none= so hidden reasoning tokens do not exhaust the completion budget; reasoning-only or fence-only responses now report "no usable completion returned" instead of silently doing nothing.
+
 - *Quick Actions group* -- The top-level transient's primary group is now labelled =Quick Actions= instead of =Chat=, making its mixed chat, model, prompt, and tone commands easier to find.  The keys are unchanged.
 
 - *Switch model from the top-level transient* -- =m= now opens the model picker directly from the main transient, without first entering the Model sub-menu.  The Model sub-menu remains available on =M= and =C-c m= / =C-c M=.
