@@ -9,8 +9,6 @@ This document contains the current bugs/improvements, this is just for me mainly
 
 * Bugs/Improvements
 
-** DOING keybindings in ollama chat buffer are reserved
-
 ** TODO completion module is Ollama-only and limited
 
 ollama-buddy-completion.el hardcodes /api/generate so no remote provider can power inline completions. Also lacks progress feedback, caching, customisable temperature/system-prompt, and partial-accept. Supporting remote providers (especially Copilot) would add significant value.
@@ -25,56 +23,105 @@ ollama-buddy-completion.el hardcodes /api/generate so no remote provider can pow
 
 ** TODO No streaming with hiding reasoning corrupts output
 
-** TODO rationalise slash command and transient menu overlap
-
-30+ slash commands partially duplicate the transient menu. Some rationalisation of which commands live where would reduce confusion.
-
 * Issues
 
-Issues on the [[https://github.com/captainflasmr/ollama-buddy/issues][GitHub Issues page]]
+Issues on the [[https://github.com/captainflasmr/ollama-buddy/issues][GitHub Issues page]].
+Last synced 2026-12-07: 20 issues, 3 open and 17 closed.
+
+** TODO Concepts clarification: agents, sessions, multi-project workflow #26
+
+Asks how =copilot-cli= concepts map onto ollama-buddy: whether an agent is the same as a system prompt, how to retain a system prompt across Emacs sessions, how system prompts relate to tones, what a saved session contains, whether loading a session replaces or appends context, and whether multiple projects can have simultaneous sessions.  The maintainer posted a detailed explanation in the issue; it remains open for follow-up questions and possible documentation improvements.
+
+** DONE Ollama-buddy seems to mangle prompts given in Japanese #25
+CLOSED: [2026-08-25 Tue]
+
+Japanese prompts produced unrelated English answers while the same prompt worked directly in Ollama.  A later attempt transmitted and answered the Japanese prompt correctly, so the issue was closed without a code change.
+
+** DONE Symbol's function definition is void: ollama-buddy--open-chat #24
+CLOSED: [2026-09-10 Thu]
+
+=ollama-buddy-role-transient-menu= is autoloaded from the transient module, which forward-declared =ollama-buddy--open-chat= without loading the main file.  Fixed in 7.6.1 (296dd73) by requiring =ollama-buddy= before building the menu.  Workaround: add =:demand t= to the =use-package= form.
+
+** TODO Code Snippet responses in org #22
+
+Responses from the LLM are not given the same org styling for code blocks as shown in the package demos.  Open, with a screenshot supplied.
+
+** DONE Gemma 4 26b does run on consumer hardware #21
+CLOSED: [2026-06-22 Mon]
+
+The README claimed the 26B/31B Gemma 4 variants were unsuitable for consumer hardware.  The reporter showed that 26B is a 4B-active Mixture-of-Experts model that runs on a 16GB GPU with partial offload and on shared-memory Apple Silicon.  =gemma4:26b= was added to the recommended models list and the README wording was corrected; dense =gemma4:31b= remains excluded.
+
+** DONE tool calling is not working with ollama qwen 3.5 models #20
+CLOSED: [2026-06-06 Sat]
+
+With v3.2.1, Qwen 3.5 reported tool capability but no tool indicator appeared.  Manually adding the model to =ollama-buddy-tools-models= showed the icon but responses could not be parsed.  Capability fetching and Qwen 3.5 handling were updated.
+
+** DONE Support OpenAI compatible provider #19
+CLOSED: [2026-06-06 Sat]
+
+Request to use arbitrary OpenAI-compatible chat and embedding providers.  Added =ollama-buddy-openai-compat= with a configurable base URL and model discovery, plus configurable RAG embedding base URL and API style (=ollama= or =openai=), tested against LM Studio.
+
+** DONE Tests are broken #17
+CLOSED: [2026-06-22 Mon]
+
+=make test= tried to load the removed =tests/savehist-mock.el= and had a typo in the ERT target.  The test harness was rewritten around =tests/test-helper.el= and per-tag discovery; =make test= now passes on =main=.
+
+** TODO Allow for code autocompletion #16
+
+Request for inline code completion (=ollama-buddy-autocomplete=).  A prototype was demonstrated with a small local coder model, but latency and accuracy were noted as limitations; possible improvements include JetBrains Mellum and multi-candidate validation/LSP integration.  Related internal work is tracked under "completion module is Ollama-only and limited" above.
 
 ** DONE Error when model numbers is more than alphabet letters #15
-CLOSED: [2026-05-31 Sun 17:23]
+CLOSED: [2025-05-15 Thu]
 
-If the local ollama server has more than 26 models the create-intro-message function produce an error due to the fact that alphabet letter are just 26.
+Opening Ollama Buddy with more than 26 local models failed because the model reference letters ran out.  Fixed in 0.9.43 by using prefixed combinations beyond =z= for multishot model references.
 
 ** DONE Not possible to pass path to image? #14
-CLOSED: [2026-05-31 Sun 17:23]
+CLOSED: [2025-05-15 Thu]
 
-in the ollama cli when using models with vision support (ex. ollama run gemma3:4b) you can say something like "extract the text from this image: /home/user/Downloads/screenshot.png") then the ollama cli will detect this valid path and pass it to the gemma model as a file parameter somehow and the model will then be able to analize the actual file, when using ollama-buddy this is not possible
+Image paths in prompts were ignored.  Vision support arrived in 0.9.40: image paths are detected, base64-encoded and sent to vision-capable models, with an "Analyze an Image" menu command.
 
 ** DONE Role stuff is difficult to understand #13
+CLOSED: [2025-05-15 Thu]
 
-I am simply trying to add a new role which should by default add the missing turkish letters to any of the paragraph of text I send to it. However, ollama-buddy's Role stuff is quite confusing to me. How do I set it up? I see no explanation about what I am doing when I try to add a role like that.
+Roles, commands, and the two kinds of prompts (=:prompt= vs =:system=) were confusing.  The maintainer explained the model and added a "Tutorial: Setting Up Roles and Custom Menus" section to the README.
 
 ** DONE Getting constant lisp nesting exceeds errors in latest versions #12
+CLOSED: [2025-05-07 Wed]
 
-I just updated ollama-buddy's source to its latest version, here's my use-package config:
-
-#+begin_src elisp
-(use-package ollama-buddy
-  :if (file-directory-p "/home/user/.local/gits/emacs/ollama-buddy")
-  :vc (:url "file:///home/user/.local/gits/emacs/ollama-buddy"
-			:rev "870233e5d83da133b42fa7e9f57fcd6909f74502")
-  :config
-  (setq ollama-buddy-current-model "gemma3:12b-it-qat")
-  (setq ollama-buddy-menu-columns 4)
-  (setq ollama-buddy-host "localhost")
-  (setq ollama-buddy-port 11434)
-  (setq ollama-buddy-connection-check-interval 1))
-#+end_src
-
-After byte-compiling, I cannot use ollama-buddy. When I send a prompt to my ollama backend, I constantly get Debugger entered--Lisp error: (excessive-lisp-nesting 1601). Older versions of ollama-buddy have been working without such an error.
-
-** DONE stopping the thinking text output #11 #2
-
-As for context size, all I want the model to report it's max size it can handle, what was the context size received, what it considered as input context, what it dropped and output context size for each call. Visually, all I was want is red, green amber colouring to know where it cut off(red), was ok(green) or slightly exceeded the context size(amber). whatever the model reports on the metrics(if at all, it does track that on a per API call)
+=excessive-lisp-nesting= errors occurred after upgrading.  The recursive =display-buffer-alist= handling was removed/reworked in the following commits, and the reporter confirmed the error was gone.
 
 ** DONE stopping the thinking text output #11
+CLOSED: [2025-06-06 Fri]
 
-Thanks for the package, I'm slowly getting into the grove of using it regularly.
+Request to hide reasoning/thinking output, especially on slow hardware, set larger context sizes, and show active generation parameters in token stats.  Reasoning hiding and parameter display were added; context size is configurable through the Parameters menu and shown in the header line.
 
-I have a laptop without graphics cards for LLM work. I get about 2-3 tokens/sec. The newer models seem to be doing reasoning/thinking text output that are huge and takes up time. Is there a way to toggle it off during the session or through config on a per model basis. Either as a binary switch or a config parameter.
+** DONE Execution error #10
+CLOSED: [2025-03-14 Fri]
 
-While at it, how do I set the context length to larger sizes than the default one and how do I check if it's respected? On a per model basis, when you report the token stats, would you consider plugging in info about temp, top-k, context length that was active during the session?
+On a clean Emacs 29.3 install, compilation/runtime failed with free variable =savehist-additional-variables= and undefined =color-hsl-to-rgb=.  Added =(require 'savehist)= and =(require 'color)=; the reporter confirmed the fix.
+
+** DONE Why does the cloned files have executable permissions? #9
+CLOSED: [2025-03-14 Fri]
+
+Tracked =.el= and =.org= files were executable because of the author's umask.  File modes were corrected.
+
+** DONE how do i end session? can i reload previous session? #8
+CLOSED: [2025-03-19 Wed]
+
+Asked for session end/load support.  New/Load/Save/List/Delete session commands were added, and the thread expanded into full Ollama generation-parameter management (=num_ctx=, temperature, and the other API options).
+
+** DONE README use-package examples are missing the closing parentheses #6
+CLOSED: [2025-02-28 Fri]
+
+The =use-package= snippets in the README were missing closing parentheses; corrected.
+
+** DONE Follow key binding conventions #4
+CLOSED: [2025-02-24 Mon]
+
+Default =C-c <letter>= bindings violated Emacs key-binding conventions.  The defaults and README guidance were updated.
+
+** DONE Show use-package as default installation method #2
+CLOSED: [2025-02-24 Mon]
+
+The README now presents =use-package= as the default installation method.
 
