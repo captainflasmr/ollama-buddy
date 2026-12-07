@@ -211,13 +211,42 @@ This must be called within a `let' that binds `inhibit-read-only' to t."
       (setq start-point (point))
       (insert "Loading response...")
       (ollama-buddy--narrow-scratch-response-live start-point)
-      (setq ollama-buddy-remote--request-start-time (float-time))
+      (setq ollama-buddy-remote--request-start-time (float-time)
+            ollama-buddy--last-response-metrics nil)
       (ollama-buddy--update-status (format "Sending request to %s..." provider-name))
       (set-register ollama-buddy-default-register "")
       start-point)))
 
 ;;; Response finalization
 ;; ============================================================================
+
+(defun ollama-buddy-remote--capture-usage (json-data)
+  "Capture provider usage from JSON-DATA for the response property drawer.
+Supports the usage shapes used by OpenAI-compatible, Claude, and Gemini
+responses.  Missing values are left nil."
+  (let* ((usage (or (alist-get 'usage json-data)
+                    (alist-get 'usageMetadata json-data)))
+         (details (and usage (alist-get 'prompt_tokens_details usage)))
+         (prompt (or (alist-get 'prompt_tokens usage)
+                     (alist-get 'input_tokens usage)
+                     (alist-get 'promptTokenCount usage)))
+         (cached (or (alist-get 'cached_tokens details)
+                     (alist-get 'cache_read_input_tokens usage)
+                     (alist-get 'cachedContentTokenCount usage))))
+    (when (or (numberp prompt) (numberp cached))
+      (setq ollama-buddy--last-response-metrics
+            (list :prompt-eval-count prompt
+                  :prompt-eval-cached-count cached)))))
+
+(defun ollama-buddy-remote--capture-usage-from-string (data-str)
+  "Parse DATA-STR and capture provider usage when present."
+  (condition-case nil
+      (let ((json-object-type 'alist)
+            (json-array-type 'vector)
+            (json-key-type 'symbol))
+        (ollama-buddy-remote--capture-usage
+         (json-read-from-string data-str)))
+    (error nil)))
 
 (defun ollama-buddy-remote--finalize-response (start-point content prompt token-count-symbol)
   "Finalize a successful response in the chat buffer.
@@ -276,7 +305,8 @@ TOKEN-COUNT-SYMBOL is the symbol to set with the token count."
         ;; Insert property drawer on the response heading
         (ollama-buddy--insert-response-properties
          token-count elapsed-time token-rate
-         ollama-buddy--response-wait-duration)
+         ollama-buddy--response-wait-duration
+         ollama-buddy--last-response-metrics)
 
         (ollama-buddy--prepare-prompt-area)
         (ollama-buddy--narrow-scratch-response))
@@ -631,7 +661,7 @@ sends a continuation request through the same provider."
                ollama-buddy--response-wait-duration
                ;; Exact metrics from the provider enable
                ;; :PROMPT:/:CACHED:/:LOAD: when available.
-               (bound-and-true-p ollama-buddy--last-response-metrics))
+               ollama-buddy--last-response-metrics)
               (ollama-buddy--prepare-prompt-area)
               (ollama-buddy--narrow-scratch-response)
               (setq ollama-buddy-remote--request-start-time nil)
@@ -799,6 +829,8 @@ PROC is the curl process, OUTPUT is the new chunk of text."
                   (delete-region (match-beginning 0) (match-end 0))
                   (when (string-prefix-p "data: " line)
                     (let* ((data-str (string-trim (substring line 6)))
+                           (_ (ollama-buddy-remote--capture-usage-from-string
+                               data-str))
                            (content (condition-case err
                                         (funcall ollama-buddy-remote--streaming-content-extractor
                                                  data-str)
@@ -1516,6 +1548,7 @@ MODEL and CONFIG are passed through from `ollama-buddy-remote--openai-send'."
                           (json-key-type 'symbol))
                      (condition-case err
                          (let* ((json-response (json-read-from-string json-response-decoded))
+                                (_ (ollama-buddy-remote--capture-usage json-response))
                                 (error-message (alist-get 'error json-response))
                                 (content "")
                                 (choices (alist-get 'choices json-response))

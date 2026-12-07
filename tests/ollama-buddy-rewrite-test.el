@@ -91,6 +91,45 @@
     (should (alist-get 'systemInstruction body))
     (should (alist-get 'contents body))))
 
+(ert-deftest ollama-buddy-rewrite-test-empty-response-restores-original ()
+  "An empty stream restores the original instead of accepting the placeholder."
+  (with-temp-buffer
+    (insert "ORIGINAL")
+    (let ((original (buffer-string))
+          (start (copy-marker (point-min) nil)))
+      (delete-region (point-min) (point-max))
+      (insert "[Rewriting...]")
+      (let ((end (copy-marker (point-max) t)))
+        (setq ollama-buddy--rewrite-state
+              (list :source-buffer (current-buffer)
+                    :start-marker start
+                    :end-marker end
+                    :original-text original
+                    :first-content t
+                    :was-modified nil))
+        (unwind-protect
+            (progn
+              (ollama-buddy--rewrite-complete)
+              (should (equal original (buffer-string)))
+              (should-not ollama-buddy--rewrite-state))
+          (setq ollama-buddy--rewrite-state nil)
+          (when (markerp start) (set-marker start nil))
+          (when (markerp end) (set-marker end nil)))))))
+
+(ert-deftest ollama-buddy-rewrite-test-http-error-captured ()
+  "A non-2xx response is recorded for the sentinel failure path."
+  (let ((proc (make-pipe-process :name "ob-rewrite-test" :noquery t)))
+    (unwind-protect
+        (progn
+          (ollama-buddy--rewrite-filter
+           proc
+           (concat "HTTP/1.1 500 Internal Server Error\r\n"
+                   "Content-Type: application/json\r\n\r\n"
+                   "{\"error\":\"boom\"}\n"))
+          (should (equal 500 (process-get proc :http-error)))
+          (should (string-match-p "boom" (process-get proc :http-body))))
+      (delete-process proc))))
+
 (ert-deftest ollama-buddy-rewrite-test-format-error ()
   "API error bodies are reduced to a readable message."
   (should (equal (ollama-buddy-rewrite--format-error

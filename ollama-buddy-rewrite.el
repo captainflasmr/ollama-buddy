@@ -266,27 +266,30 @@ and the matching closing fence, replacing the region with the inner content."
 
 (defun ollama-buddy--rewrite-complete ()
   "Called when the rewrite stream has finished."
-  (ollama-buddy--rewrite-strip-fences)
-  ;; Switch end-m to non-advancing so diff block insertions at its position
-  ;; do not push it forward (streaming is complete; no more content arrives).
-  (let ((end-m (plist-get ollama-buddy--rewrite-state :end-marker)))
-    (when (markerp end-m)
-      (set-marker-insertion-type end-m nil)))
-  ;; Explicitly close the process so show-diff's liveness check passes immediately.
-  (when (and ollama-buddy--rewrite-process
-             (process-live-p ollama-buddy--rewrite-process))
-    (delete-process ollama-buddy--rewrite-process))
-  (setq ollama-buddy--rewrite-process nil)
-  (if (and ollama-buddy-rewrite-show-diff-on-complete
-           ollama-buddy--rewrite-state
-           (buffer-live-p (plist-get ollama-buddy--rewrite-state :source-buffer))
-           (null (plist-get ollama-buddy--rewrite-state :diff-end-marker)))
-      (condition-case err
-          (ollama-buddy-rewrite-show-diff)
-        (error
-         (message "Rewrite complete.  Diff unavailable: %s"
-                  (error-message-string err))))
-    (message "Rewrite complete.  C-c C-c accept  ·  C-c C-k reject  ·  C-c d diff")))
+  (if (and ollama-buddy--rewrite-state
+           (plist-get ollama-buddy--rewrite-state :first-content))
+      (ollama-buddy-rewrite--fail "empty response")
+    (ollama-buddy--rewrite-strip-fences)
+    ;; Switch end-m to non-advancing so diff block insertions at its position
+    ;; do not push it forward (streaming is complete; no more content arrives).
+    (let ((end-m (plist-get ollama-buddy--rewrite-state :end-marker)))
+      (when (markerp end-m)
+        (set-marker-insertion-type end-m nil)))
+    ;; Explicitly close the process so show-diff's liveness check passes immediately.
+    (when (and ollama-buddy--rewrite-process
+               (process-live-p ollama-buddy--rewrite-process))
+      (delete-process ollama-buddy--rewrite-process))
+    (setq ollama-buddy--rewrite-process nil)
+    (if (and ollama-buddy-rewrite-show-diff-on-complete
+             ollama-buddy--rewrite-state
+             (buffer-live-p (plist-get ollama-buddy--rewrite-state :source-buffer))
+             (null (plist-get ollama-buddy--rewrite-state :diff-end-marker)))
+        (condition-case err
+            (ollama-buddy-rewrite-show-diff)
+          (error
+           (message "Rewrite complete.  Diff unavailable: %s"
+                    (error-message-string err))))
+      (message "Rewrite complete.  C-c C-c accept  ·  C-c C-k reject  ·  C-c d diff"))))
 
 ;;; Inline diff view
 
@@ -372,41 +375,65 @@ Accepting (\\[ollama-buddy-rewrite-accept]) or rejecting
   (save-match-data
     (let ((pending (concat (or (process-get proc :pending) "") data))
           (start 0))
-      ;; Strip HTTP headers if present (first chunk only)
-      (when (string-match "^HTTP/.*?\r?\n\r?\n" pending)
-        (setq start (match-end 0)))
-      ;; Process all complete newline-delimited JSON lines
-      (while (string-match "\\([^\n]*\\)\n" pending start)
-        (let* ((line (match-string 1 pending)))
+      (unless (process-get proc :http-headers-done)
+        (when (string-match "^HTTP/[0-9.]+ \\([0-9]+\\)" pending)
+          (let ((status (string-to-number (match-string 1 pending))))
+            (unless (and (>= status 200) (< status 300))
+              (process-put proc :http-error status))))
+        (when (string-match "\r?\n\r?\n" pending)
           (setq start (match-end 0))
-          (let* ((json-str (replace-regexp-in-string "^[^{]*" "" line))
-                 (json-data (when (and (stringp json-str)
-                                       (> (length json-str) 0))
-                              (condition-case nil
-                                  (json-read-from-string json-str)
-                                (error nil)))))
-            (when json-data
-              (let* ((message-data (alist-get 'message json-data))
-                     (content (when message-data
-                                (alist-get 'content message-data)))
-                     (done (alist-get 'done json-data)))
-                (when (and content
-                           (stringp content)
-                           (not (string-empty-p content)))
-                  (ollama-buddy--rewrite-insert-content content))
-                (when (eq done t)
-                  (ollama-buddy--rewrite-complete)))))))
-      (process-put proc :pending (substring pending start)))))
+          (process-put proc :http-headers-done t)))
+      (if (process-get proc :http-error)
+          (if (process-get proc :http-headers-done)
+              (progn
+                (process-put proc :http-body
+                             (concat (or (process-get proc :http-body) "")
+                                     (substring pending start)))
+                (process-put proc :pending ""))
+            (process-put proc :pending pending))
+        ;; Process all complete newline-delimited JSON lines
+        (while (string-match "\\([^\n]*\\)\n" pending start)
+          (let* ((line (match-string 1 pending)))
+            (setq start (match-end 0))
+            (let* ((json-str (replace-regexp-in-string "^[^{]*" "" line))
+                   (json-data (when (and (stringp json-str)
+                                         (> (length json-str) 0))
+                                (condition-case nil
+                                    (json-read-from-string json-str)
+                                  (error nil)))))
+              (when json-data
+                (let* ((message-data (alist-get 'message json-data))
+                       (content (when message-data
+                                  (alist-get 'content message-data)))
+                       (done (alist-get 'done json-data)))
+                  (when (and content
+                             (stringp content)
+                             (not (string-empty-p content)))
+                    (ollama-buddy--rewrite-insert-content content))
+                  (when (eq done t)
+                    (ollama-buddy--rewrite-complete)))))))
+        (process-put proc :pending (substring pending start))))))
 
 ;;; Sentinel
 
 (defun ollama-buddy--rewrite-sentinel (proc event)
   "Handle PROC EVENT for the rewrite network process."
-  (unless (or (process-live-p proc)
-              (string-match-p "finished\\|deleted" event))
-    (when ollama-buddy--rewrite-state
-      (message "Rewrite: unexpected termination (%s). Use C-c C-k to restore original."
-               (string-trim event)))))
+  (cond
+   ((and ollama-buddy--rewrite-state
+         (process-get proc :http-error))
+    (let* ((status (process-get proc :http-error))
+           (body (concat (or (process-get proc :http-body) "")
+                         (or (process-get proc :pending) "")))
+           (reason (if (string-empty-p (string-trim body))
+                       "request failed"
+                     (ollama-buddy-rewrite--format-error body))))
+      (ollama-buddy-rewrite--fail (format "HTTP %s: %s" status reason))))
+   ((or (process-live-p proc)
+        (string-match-p "finished\\|deleted" event))
+    nil)
+   (ollama-buddy--rewrite-state
+    (message "Rewrite: unexpected termination (%s). Use C-c C-k to restore original."
+             (string-trim event)))))
 
 ;;; Local Ollama entry point
 
