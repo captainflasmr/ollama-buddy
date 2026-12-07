@@ -1048,8 +1048,8 @@ Next: [[#Core-Features][Core Features]], Previous:
   terminal.  Cloud models appear in the list marked with =☁=.
 
 - Using the transient menu :: Press =C-c O= for the transient menu.  The top
-  level keeps direct open/switch and new-session actions (switch role is
-  inside Chat & Sessions, =S R=) and opens the top-level menus: Chat &
+  level keeps direct open/switch, new-session and switch-model actions (switch
+  role is inside Chat & Sessions, =S R=) and opens the top-level menus: Chat &
   Sessions, Model, Parameters, Prompts & History, Context, RAG, Tools &
   Settings, and Authentication, plus Roles.
 
@@ -2588,10 +2588,10 @@ every command.  From here you can access:
 
 - *Chat & Sessions* (=S=): Open or switch chat, switch role, roles
   directory, new/load/save/rename session, sessions directory, and rewind.
-- *Chat actions* (=o/n/g/r/j/l/~s=): Open or switch chat, start a new session,
-  manage models, browse recommended models, set a saved prompt as the system
-  prompt, list all prompts, choose a response tone, and show the current
-  system prompt.
+- *Chat actions* (=o/n/m/g/r/j/l/~s=): Open or switch chat, start a new
+  session, switch model, manage models, browse recommended models, set a saved
+  prompt as the system prompt, list all prompts, choose a response tone, and
+  show the current system prompt.
 - *Toggles* (=t/e/u/G/!=): Stateful toggles for tools, auto-execute,
   unguarded mode, auto-scroll, and airplane mode.
 - *Model* (=M=): Model selection, management, pull, recommended models,
@@ -2610,7 +2610,7 @@ every command.  From here you can access:
 - *Authentication* (=A=): Ollama Cloud and GitHub Copilot.
 - *Roles* (=O=): User-defined role commands.
 
-- =o= :: Open or switch chat; =n= :: New session; =g= :: Manage models; =r= :: Recommended models; =j= :: Set as System Prompt; =l= :: List All Prompts; =~= :: Set tone; =s= :: Show current system prompt (switch role is inside Chat & Sessions: =S R=)
+- =o= :: Open or switch chat; =n= :: New session; =m= :: Switch model; =g= :: Manage models; =r= :: Recommended models; =j= :: Set as System Prompt; =l= :: List All Prompts; =~= :: Set tone; =s= :: Show current system prompt (switch role is inside Chat & Sessions: =S R=)
 - =t= :: Tools
 - =e= :: Auto-execute
 - =u= :: Unguarded

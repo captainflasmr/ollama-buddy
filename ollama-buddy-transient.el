@@ -345,6 +345,7 @@ PREDICATE is called with no arguments; the label shows [on] or [off]."
   [["Chat"
     ("o" "Open or switch chat" ollama-buddy--open-chat)
     ("n" "New session" ollama-buddy-sessions-new)
+    ("m" "Switch model" ollama-buddy--swap-model)
     ("g" "Manage models" ollama-buddy-manage-models)
     ("r" "Recommended models" ollama-buddy-recommended-models)
     ("j" "Set as System Prompt" ollama-buddy-user-prompts-load)

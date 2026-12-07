@@ -14,9 +14,13 @@ Animated activity feedback plus hardening from the 7.8.0 review.
 
 *** Features
 
+- *Switch model from the top-level transient* -- =m= now opens the model picker directly from the main transient, without first entering the Model sub-menu.  The Model sub-menu remains available on =M= and =C-c m= / =C-c M=.
+
 - *Animated activity indicator* -- The chat header now includes a colored pulsing bar while the LLM is active.  Blue indicates waiting, magenta thinking, green streaming, and orange tool execution; the bar disappears when the request finishes.
 
 *** Bug Fixes
+
+- *Consistent local model prefixes on first switch* -- The model picker now applies the =o:= prefix to local Ollama models as soon as a remote provider is registered, even if that provider's asynchronous model discovery has not finished.  A cached model list that predates provider activation is refreshed automatically, so local models no longer appear unprefixed on the first =m= invocation.
 
 - *Activity bar stops after completion or cancel* -- The header activity bar now returns to idle for terminal statuses such as =Stream Completed= and =Stream Cancelled=, and the no-process cancel path resets the status to =Idle=.  This prevents the green streaming pulse from continuing after a response has finished or been cancelled.
 

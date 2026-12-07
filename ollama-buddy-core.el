@@ -906,14 +906,24 @@ MODEL can be a plain name or prefixed with `ollama-buddy-marker-prefix'."
   :type 'string
   :group 'ollama-buddy)
 
+(defun ollama-buddy--remote-providers-active-p ()
+  "Return non-nil when remote providers or remote models are present.
+A registered provider counts even before its asynchronous model
+discovery has populated `ollama-buddy-remote-models', so model
+prefixes are available consistently from the first completion."
+  (or (and (boundp 'ollama-buddy-remote-models)
+           ollama-buddy-remote-models)
+      (and (boundp 'ollama-buddy-provider--registry)
+           (hash-table-p ollama-buddy-provider--registry)
+           (> (hash-table-count ollama-buddy-provider--registry) 0))))
+
 (defun ollama-buddy--should-use-marker-prefix ()
   "Determine if marker prefix should be used.
-Returns non-nil if any remote provider models are available.
-The `o:' prefix for local models and `u:' prefix for cloud models
-are only needed when external providers (OpenAI, Claude, Gemini, etc.)
-are loaded to disambiguate."
-  (and (boundp 'ollama-buddy-remote-models)
-       ollama-buddy-remote-models))
+Returns non-nil if any remote provider models are available or a
+remote provider has been registered.  The `o:' prefix for local models
+and `u:' prefix for cloud models are only needed when external
+providers (OpenAI, Claude, Gemini, etc.) are loaded to disambiguate."
+  (ollama-buddy--remote-providers-active-p))
 
 (defun ollama-buddy--should-use-cloud-prefix ()
   "Determine if cloud marker prefix should be used.
@@ -3667,6 +3677,13 @@ When complete, CALLBACK is called with the status response and result."
           (mapcar #'ollama-buddy--get-full-cloud-model-name
                   ollama-buddy-cloud-models)))
 
+(defun ollama-buddy--models-cache-prefix-stale-p ()
+  "Return non-nil when cached local models lack the required prefix."
+  (and ollama-buddy--models-cache
+       (ollama-buddy--should-use-marker-prefix)
+       (not (string-prefix-p ollama-buddy-marker-prefix
+                             (car ollama-buddy--models-cache)))))
+
 (defun ollama-buddy--get-models ()
   "Get available Ollama models with caching.
 Returns the cached list even when a transient status probe or refresh
@@ -3674,7 +3691,8 @@ request fails, so callers do not lose known models during a hiccup."
   (let ((current-time (float-time)))
     (when (or (null ollama-buddy--models-cache-timestamp)
               (> (- current-time ollama-buddy--models-cache-timestamp)
-                 ollama-buddy--models-cache-ttl))
+                 ollama-buddy--models-cache-ttl)
+              (ollama-buddy--models-cache-prefix-stale-p))
       ;; Refresh opportunistically; keep the previous cache on failure.
       (when (ollama-buddy--ollama-running)
         (when-let* ((response (ollama-buddy--make-request-backend "/api/tags" "GET")))

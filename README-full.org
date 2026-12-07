@@ -175,7 +175,8 @@ top and opens the top-level menus for everything else.
 [Chat]                 [Toggles]              [Menus]                [Help]
 o  Open/switch chat    t  Tools               S  Chat & sessions     i  Info manual
 n  New session         e  Auto-execute        M  Model               I  Install extras
-g  Manage models       u  Unguarded           P  Parameters
+m  Switch model                               P  Parameters
+g  Manage models       u  Unguarded
 r  Recommended models  G  Auto-scroll         H  Prompts & history
 j  Set as System Prompt                       C  Context
 l  List All Prompts                           R  RAG
@@ -448,7 +449,7 @@ The top-level transient uses the consolidated menus above; these direct
 chat-buffer bindings remain available, with the specialized historical
 menus marked.
 
-Transient keys: =o= Open/switch chat, =n= New session, =g= Manage models, =r= Recommended models,
+Transient keys: =o= Open/switch chat, =n= New session, =m= Switch model, =g= Manage models, =r= Recommended models,
 =j= Set as System Prompt, =l= List All Prompts, =~= Set tone, =s= Show current system prompt;
 =t= Tools, =e= Auto-execute, =u= Unguarded, =G= Auto-scroll, =!= Airplane mode;
 =S= Chat & sessions, =M= Model, =P= Parameters, =H= Prompts & history,

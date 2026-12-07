@@ -541,8 +541,8 @@ Cloud models appear in the list marked with @code{☁}.
 
 @item Using the transient menu
 Press @code{C-c O} for the transient menu.  The top level keeps direct
-open/switch and new-session actions (switch role is inside Chat & Sessions,
-@code{S R}) and opens the top-level menus: Chat & Sessions, Model,
+open/switch, new-session and switch-model actions (switch role is inside Chat
+& Sessions, @code{S R}) and opens the top-level menus: Chat & Sessions, Model,
 Parameters, Prompts & History, Context, RAG, Tools & Settings, and
 Authentication, plus Roles.
 
@@ -1735,7 +1735,7 @@ every command.  From here you can access:
 
 @itemize @bullet
 @item @strong{Chat & Sessions} (@code{S}): Open or switch chat, switch role, roles directory, new/load/save/rename session, sessions directory, and rewind.
-@item @strong{Chat actions} (@code{o/n/g/r/j/l/~s}): Open or switch chat, start a new session, manage models, browse recommended models, set a saved prompt as the system prompt, list all prompts, choose a response tone, and show the current system prompt.
+@item @strong{Chat actions} (@code{o/n/m/g/r/j/l/~s}): Open or switch chat, start a new session, switch model, manage models, browse recommended models, set a saved prompt as the system prompt, list all prompts, choose a response tone, and show the current system prompt.
 @item @strong{Toggles} (@code{t/e/u/G/!}): Stateful toggles for tools, auto-execute, unguarded mode, auto-scroll, and airplane mode.
 @item @strong{Model} (@code{M}): Model selection, management, pull, recommended models, information, multishot, unload, keepalive, benchmark, thinking and thinking level.
 @item @strong{Parameters} (@code{P}): All parameters, default/creative/precise profiles, reset, help, and the params-in-header toggle.
@@ -1748,7 +1748,7 @@ every command.  From here you can access:
 @end itemize
 
 @itemize @bullet
-@item @code{o} :: Open or switch chat; @code{n} :: New session; @code{g} :: Manage models; @code{r} :: Recommended models; @code{j} :: Set as System Prompt; @code{l} :: List All Prompts; @code{~} :: Set tone; @code{s} :: Show current system prompt (switch role is inside Chat & Sessions: @code{S R})
+@item @code{o} :: Open or switch chat; @code{n} :: New session; @code{m} :: Switch model; @code{g} :: Manage models; @code{r} :: Recommended models; @code{j} :: Set as System Prompt; @code{l} :: List All Prompts; @code{~} :: Set tone; @code{s} :: Show current system prompt (switch role is inside Chat & Sessions: @code{S R})
 @item @code{t} :: Tools
 @item @code{e} :: Auto-execute
 @item @code{u} :: Unguarded

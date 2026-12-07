@@ -208,6 +208,8 @@
               #'ollama-buddy-roles-switch-role))
   (should (eq (ollama-buddy-test--transient-command "n")
               #'ollama-buddy-sessions-new))
+  (should (eq (ollama-buddy-test--transient-command "m")
+              #'ollama-buddy--swap-model))
   (should (eq (ollama-buddy-test--transient-command "g")
               #'ollama-buddy-manage-models))
   (should (eq (ollama-buddy-test--transient-command "r")
@@ -250,8 +252,9 @@
   ;; Merged menus replace the old top-level parameter and settings
   ;; entries, while the direct chat actions remain available.
   (should-not (ollama-buddy-test--transient-command "+"))
-  ;; Lowercase sub-menu keys should be gone from the transient.
-  (dolist (key '("m" "p" "c" "h"))
+  ;; Lowercase sub-menu keys should be gone from the transient; "m" is now a
+  ;; direct switch-model action.
+  (dolist (key '("p" "c" "h"))
     (should-not (ollama-buddy-test--transient-command key)))
   ;; Removed entries must stay removed.
   (should-not (ollama-buddy-test--transient-command "K")))

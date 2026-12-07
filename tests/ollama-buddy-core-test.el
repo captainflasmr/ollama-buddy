@@ -640,6 +640,24 @@ are loaded, so the real model name is returned without the prefix."
                (lambda () nil)))
       (should (equal '("llama3.2:1b") (ollama-buddy--get-models))))))
 
+(ert-deftest ollama-buddy-test-get-models-refreshes-stale-unprefixed-cache ()
+  "A fresh cache is refreshed when local models need provider prefixes."
+  :tags '(core)
+  (let ((ollama-buddy--models-cache '("llama3.2:1b"))
+        (ollama-buddy--models-cache-timestamp (float-time))
+        (ollama-buddy--models-metadata-cache (make-hash-table :test 'equal))
+        (ollama-buddy-remote-models '("a:gpt-4"))
+        (requests 0))
+    (cl-letf (((symbol-function 'ollama-buddy--ollama-running)
+               (lambda () t))
+              ((symbol-function 'ollama-buddy--make-request-backend)
+               (lambda (&rest _)
+                 (setq requests (1+ requests))
+                 '((models . [((name . "llama3.2:1b"))])))))
+      (should (equal '("o:llama3.2:1b")
+                     (ollama-buddy--get-models)))
+      (should (= 1 requests)))))
+
 (ert-deftest ollama-buddy-test-get-valid-model-uses-requested-from-list ()
   "A requested model in the fetched list is used without prompting."
   :tags '(core)

@@ -73,5 +73,24 @@
       (should (equal "gemma3:4b"
                      (ollama-buddy--get-provider-model-name "gemma3:4b"))))))
 
+(ert-deftest ollama-buddy-test-provider-registration-enables-prefixes ()
+  "Registering a provider enables local model prefixes before discovery."
+  (let ((ollama-buddy--model-handlers (make-hash-table :test 'equal))
+        (ollama-buddy-provider--registry (make-hash-table :test 'equal))
+        (ollama-buddy--provider-labels nil)
+        (ollama-buddy-remote-models nil))
+    (cl-letf (((symbol-function 'run-with-idle-timer)
+               (lambda (&rest _) nil)))
+      (ollama-buddy-provider-create
+       :name "TestGo"
+       :prefix "n:"
+       :endpoint "https://example.invalid/v1/chat/completions"
+       :api-key "test-key"
+       :models-endpoint "https://example.invalid/v1/models"
+       :models '("alpha")))
+    (should (ollama-buddy--should-use-marker-prefix))
+    (should (equal "o:llama3.2:1b"
+                   (ollama-buddy--get-full-model-name "llama3.2:1b")))))
+
 (provide 'ollama-buddy-provider-test)
 ;;; ollama-buddy-provider-test.el ends here
