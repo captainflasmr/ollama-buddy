@@ -2,3 +2,24 @@ AGENTS.md
 CLAUDE.md
 .agent-shell
 .ollama-buddy-project.org
+
+# Emacs byte-code and native-compilation output
+*.elc
+*.eln
+eln-cache/
+
+# Emacs backup, lock, and auto-save files
+*~
+.#*
+\#*\#
+
+# Emacs package/build directories
+.cask/
+.elpa/
+
+# Logs and temporary files
+*.log
+*.tmp
+
+# macOS metadata
+.DS_Store
