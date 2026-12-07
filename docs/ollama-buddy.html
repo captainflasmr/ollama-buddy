@@ -5545,7 +5545,9 @@ the same buffer.  Press <kbd class="kbd">C-c d</kbd> to hide it, or to show it a
 
 <p>Word-level differences are highlighted by <code class="code">smerge-refine-regions</code>: green overlays
 mark added or changed words in the new text; red strikethrough overlays mark words present
-in the original but absent from the rewrite.
+in the original but absent from the rewrite.  For large rewrites the word-level pass is
+skipped (the original/new blocks are still shown); tune
+<code class="code">ollama-buddy-rewrite-refine-max-chars</code> to change the threshold.
 </p>
 <p>Press <kbd class="kbd">C-c d</kbd> to hide the automatically shown diff block, or to toggle it back on,
 without accepting or rejecting.  Accepting (<kbd class="kbd">C-c C-c</kbd>) or rejecting
@@ -5568,7 +5570,8 @@ selected text and the buffer&rsquo;s pre-rewrite modified state.
 <dt><kbd class="kbd">C-c d</kbd></dt>
 <dd><p>Toggle the inline diff view.  The diff is shown automatically when the rewrite
 completes; use <kbd class="kbd">C-c d</kbd> to hide or show it.  Shows the original text below
-the new text with word-level smerge highlighting.
+the new text, with word-level smerge highlighting when the region is within
+<code class="code">ollama-buddy-rewrite-refine-max-chars</code>.
 </p></dd>
 </dl>
 

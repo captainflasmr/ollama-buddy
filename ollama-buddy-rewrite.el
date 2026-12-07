@@ -54,6 +54,16 @@ nil restores the manual-only behaviour."
   :type 'boolean
   :group 'ollama-buddy)
 
+(defcustom ollama-buddy-rewrite-refine-max-chars 4000
+  "Maximum combined region size for word-level diff refinement.
+`smerge-refine-regions' runs a synchronous external diff and is skipped
+for larger rewrites; the original/new blocks are still shown.  Set to
+nil to always refine, or a smaller integer to keep Emacs responsive on
+large code blocks."
+  :type '(choice (const :tag "Always refine" nil)
+                 (integer :tag "Maximum characters"))
+  :group 'ollama-buddy)
+
 ;;; Faces
 
 (defface ollama-buddy-rewrite-face
@@ -96,6 +106,7 @@ Keys:
   :end-marker      - end of new text; type t during streaming, nil after
   :original-text   - full original region string (for reject)
   :first-content   - t until first real token arrives
+  :overlay         - overlay styling the pending rewrite text, or nil
   :diff-end-marker - end of the inline diff block when visible, else nil")
 
 (defvar ollama-buddy--rewrite-process nil
@@ -119,6 +130,40 @@ Keys:
 
 ;;; Helper functions
 
+(defun ollama-buddy--rewrite-style-region ()
+  "Create or move the overlay styling the pending rewrite text."
+  (when ollama-buddy--rewrite-state
+    (let* ((source-buf (plist-get ollama-buddy--rewrite-state :source-buffer))
+           (start-m    (plist-get ollama-buddy--rewrite-state :start-marker))
+           (end-m      (plist-get ollama-buddy--rewrite-state :end-marker))
+           (overlay    (plist-get ollama-buddy--rewrite-state :overlay)))
+      (when (and (buffer-live-p source-buf)
+                 (markerp start-m)
+                 (markerp end-m))
+        (with-current-buffer source-buf
+          (let ((start (marker-position start-m))
+                (end (marker-position end-m)))
+            (when (<= start end)
+              (if (overlayp overlay)
+                  (move-overlay overlay start end)
+                (setq overlay (make-overlay start end source-buf))
+                (overlay-put overlay 'face 'ollama-buddy-rewrite-face)
+                (overlay-put overlay 'ollama-buddy-rewrite t)
+                (setq ollama-buddy--rewrite-state
+                      (plist-put ollama-buddy--rewrite-state
+                                 :overlay overlay))))))))))
+
+(defun ollama-buddy--rewrite-remove-style ()
+  "Remove the overlay styling the pending rewrite text."
+  (when ollama-buddy--rewrite-state
+    (let ((overlay (plist-get ollama-buddy--rewrite-state :overlay))
+          (source-buf (plist-get ollama-buddy--rewrite-state :source-buffer)))
+      (when (and (overlayp overlay) (buffer-live-p source-buf))
+        (with-current-buffer source-buf
+          (delete-overlay overlay)))
+      (setq ollama-buddy--rewrite-state
+            (plist-put ollama-buddy--rewrite-state :overlay nil)))))
+
 (defun ollama-buddy--rewrite-cleanup ()
   "Kill the rewrite process and clean up all state."
   (when (and ollama-buddy--rewrite-process
@@ -130,13 +175,25 @@ Keys:
         (let ((source-buf  (plist-get ollama-buddy--rewrite-state :source-buffer))
               (start-m     (plist-get ollama-buddy--rewrite-state :start-marker))
               (end-m       (plist-get ollama-buddy--rewrite-state :end-marker))
-              (diff-end    (plist-get ollama-buddy--rewrite-state :diff-end-marker)))
-          (when (markerp start-m)  (set-marker start-m nil))
-          (when (markerp end-m)    (set-marker end-m nil))
-          (when (markerp diff-end) (set-marker diff-end nil))
+              (diff-end    (plist-get ollama-buddy--rewrite-state :diff-end-marker))
+              (overlay     (plist-get ollama-buddy--rewrite-state :overlay)))
           (when (buffer-live-p source-buf)
             (with-current-buffer source-buf
-              (ollama-buddy-rewrite-mode -1)))))
+              (when (overlayp overlay)
+                (delete-overlay overlay))
+              (when (and (markerp start-m) (markerp end-m))
+                (remove-overlays
+                 (marker-position start-m)
+                 (if (markerp diff-end)
+                     (marker-position diff-end)
+                   (marker-position end-m))
+                 'ollama-buddy-rewrite-diff t))
+              (ollama-buddy-rewrite-mode -1)))
+          (setq ollama-buddy--rewrite-state
+                (plist-put ollama-buddy--rewrite-state :overlay nil))
+          (when (markerp start-m)  (set-marker start-m nil))
+          (when (markerp end-m)    (set-marker end-m nil))
+          (when (markerp diff-end) (set-marker diff-end nil))))
     (setq ollama-buddy--rewrite-state nil)))
 
 (defun ollama-buddy--rewrite-hide-diff ()
@@ -148,12 +205,13 @@ Keys:
     (when (and (markerp diff-end) (buffer-live-p source-buf))
       (with-current-buffer source-buf
         (let ((inhibit-read-only t))
+          ;; Remove only the refinement overlays created by smerge.
+          (remove-overlays (marker-position start-m)
+                           (marker-position diff-end)
+                           'ollama-buddy-rewrite-diff t)
           ;; Remove the diff block (end-m..diff-end)
           (delete-region (marker-position end-m)
-                         (marker-position diff-end))
-          ;; Remove smerge overlays from new text region
-          (remove-overlays (marker-position start-m)
-                           (marker-position end-m)))))
+                         (marker-position diff-end)))))
     (when (markerp diff-end) (set-marker diff-end nil))
     (setq ollama-buddy--rewrite-state
           (plist-put ollama-buddy--rewrite-state :diff-end-marker nil))))
@@ -166,15 +224,7 @@ Keys:
   ;; Remove diff view if open before finalising
   (when (plist-get ollama-buddy--rewrite-state :diff-end-marker)
     (ollama-buddy--rewrite-hide-diff))
-  (let* ((source-buf (plist-get ollama-buddy--rewrite-state :source-buffer))
-         (start-m    (plist-get ollama-buddy--rewrite-state :start-marker))
-         (end-m      (plist-get ollama-buddy--rewrite-state :end-marker)))
-    (when (buffer-live-p source-buf)
-      (with-current-buffer source-buf
-        (let ((inhibit-read-only t))
-          (remove-text-properties (marker-position start-m)
-                                  (marker-position end-m)
-                                  '(face nil ollama-buddy-rewrite nil))))))
+  (ollama-buddy--rewrite-remove-style)
   (ollama-buddy--rewrite-cleanup)
   (message "Rewrite accepted."))
 
@@ -229,11 +279,7 @@ Keys:
             (save-excursion
               (goto-char (marker-position end-m))
               (insert content))
-            ;; Apply face across the entire rewrite range
-            (add-text-properties (marker-position start-m)
-                                 (marker-position end-m)
-                                 '(face ollama-buddy-rewrite-face
-                                   ollama-buddy-rewrite t))))))))
+            (ollama-buddy--rewrite-style-region)))))))
 
 (defun ollama-buddy--rewrite-strip-fences ()
   "Strip markdown code-block fences from the rewrite region if present.
@@ -259,10 +305,7 @@ and the matching closing fence, replacing the region with the inner content."
                                (marker-position end-m))
                 (goto-char (marker-position start-m))
                 (insert inner)
-                (add-text-properties (marker-position start-m)
-                                     (marker-position end-m)
-                                     '(face ollama-buddy-rewrite-face
-                                       ollama-buddy-rewrite t))))))))))
+                (ollama-buddy--rewrite-style-region)))))))))
 
 (defun ollama-buddy--rewrite-complete ()
   "Called when the rewrite stream has finished."
@@ -351,22 +394,40 @@ Accepting (\\[ollama-buddy-rewrite-accept]) or rejecting
                 (plist-put ollama-buddy--rewrite-state
                            :diff-end-marker
                            (copy-marker diff-end-pos nil)))
-          ;; Apply word-level smerge diff between the two sections
+          ;; Apply word-level smerge diff between the two sections.
           ;; Both regions are now in the same buffer, so plain positions work.
-          (when (and (require 'smerge-mode nil t)
-                     (fboundp 'smerge-refine-regions))
-            (condition-case nil
-                (smerge-refine-regions
-                 (copy-marker orig-start nil)   ; original block start
-                 (copy-marker orig-end nil)     ; original block end
-                 (copy-marker (marker-position start-m) nil) ; new text start
-                 (copy-marker (marker-position end-m) nil)   ; new text end
-                 nil nil
-                 '((face . ollama-buddy-rewrite-removed-face))  ; removals → original block
-                 '((face . ollama-buddy-rewrite-changed-face))) ; additions → new text
-              (error nil)))
-          (message
-           "Diff shown.  C-c C-c accept  ·  C-c C-k reject  ·  C-c d hide")))))))
+          (let* ((new-size (- (marker-position end-m)
+                              (marker-position start-m)))
+                 (total-size (+ new-size (length (or original ""))))
+                 (refine-p (and (or (null ollama-buddy-rewrite-refine-max-chars)
+                                    (<= total-size
+                                        ollama-buddy-rewrite-refine-max-chars))
+                                (require 'smerge-mode nil t)
+                                (fboundp 'smerge-refine-regions))))
+            (when refine-p
+              (let ((existing (overlays-in (marker-position start-m)
+                                           diff-end-pos)))
+                (condition-case nil
+                    (smerge-refine-regions
+                     (copy-marker orig-start nil)   ; original block start
+                     (copy-marker orig-end nil)     ; original block end
+                     (copy-marker (marker-position start-m) nil) ; new text start
+                     (copy-marker (marker-position end-m) nil)   ; new text end
+                     nil nil
+                     '((face . ollama-buddy-rewrite-removed-face))  ; removals → original block
+                     '((face . ollama-buddy-rewrite-changed-face))) ; additions → new text
+                  (error nil))
+                ;; Tag only the overlays smerge just created so cleanup
+                ;; can remove them without touching unrelated overlays.
+                (dolist (overlay (overlays-in (marker-position start-m)
+                                              diff-end-pos))
+                  (unless (memq overlay existing)
+                    (overlay-put overlay 'ollama-buddy-rewrite-diff t)))))
+            (message
+             "Diff shown%s.  C-c C-c accept  ·  C-c C-k reject  ·  C-c d hide"
+             (if refine-p
+                 ""
+               " (word highlighting skipped for large rewrite)")))))))))
 
 ;;; Stream filter
 

@@ -138,6 +138,65 @@
   (should (equal (ollama-buddy-rewrite--format-error "plain failure")
                  "plain failure")))
 
+(ert-deftest ollama-buddy-rewrite-test-overlay-preserves-unrelated-overlays ()
+  "Rewrite styling uses its own overlay and leaves other overlays alone."
+  (with-temp-buffer
+    (insert "old")
+    (let ((start (copy-marker (point-min) nil)))
+      (delete-region (point-min) (point-max))
+      (insert "[Rewriting...]")
+      (let ((end (copy-marker (point-max) t))
+            (unrelated nil))
+        (setq ollama-buddy--rewrite-state
+              (list :source-buffer (current-buffer)
+                    :start-marker start
+                    :end-marker end
+                    :original-text "old"
+                    :first-content t
+                    :was-modified nil))
+        (unwind-protect
+            (progn
+              (ollama-buddy--rewrite-insert-content "new")
+              (should (equal "new" (buffer-string)))
+              (should (overlayp (plist-get ollama-buddy--rewrite-state :overlay)))
+              (should-not (get-text-property (point-min) 'face))
+              (setq unrelated (make-overlay (point-min) (point-max)))
+              (overlay-put unrelated 'my-test-property t)
+              (ollama-buddy-rewrite-accept)
+              (should (overlay-buffer unrelated))
+              (should-not ollama-buddy--rewrite-state))
+          (setq ollama-buddy--rewrite-state nil)
+          (when (and unrelated (overlay-buffer unrelated))
+            (delete-overlay unrelated))
+          (when (markerp start) (set-marker start nil))
+          (when (markerp end) (set-marker end nil)))))))
+
+(ert-deftest ollama-buddy-rewrite-test-diff-skips-refine-for-large-regions ()
+  "Large rewrites skip synchronous smerge refinement."
+  (let ((ollama-buddy-rewrite-refine-max-chars 0)
+        (ollama-buddy--rewrite-process nil)
+        (ollama-buddy--rewrite-state nil)
+        (refined nil)
+        (shown-message nil))
+    (with-temp-buffer
+      (insert "new text")
+      (setq ollama-buddy--rewrite-state
+            (list :source-buffer (current-buffer)
+                  :start-marker (copy-marker (point-min))
+                  :end-marker (copy-marker (point-max) t)
+                  :original-text "old text"
+                  :first-content nil
+                  :diff-end-marker nil))
+      (cl-letf (((symbol-function 'smerge-refine-regions)
+                 (lambda (&rest _) (setq refined t)))
+                ((symbol-function 'message)
+                 (lambda (format-string &rest args)
+                   (setq shown-message (apply #'format format-string args)))))
+        (ollama-buddy-rewrite-show-diff))
+      (should-not refined)
+      (should (string-match-p "── Original" (buffer-string)))
+      (should (string-match-p "word highlighting skipped" shown-message)))))
+
 (ert-deftest ollama-buddy-rewrite-test-diff-shown-on-complete ()
   "The inline diff appears automatically when a rewrite completes."
   (let ((ollama-buddy-rewrite-show-diff-on-complete t)
