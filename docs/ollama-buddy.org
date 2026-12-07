@@ -1047,11 +1047,11 @@ Next: [[#Core-Features][Core Features]], Previous:
   models from Ollama Hub, or =l= to launch a model in an external agent
   terminal.  Cloud models appear in the list marked with =☁=.
 
-- Using the transient menu :: Press =C-c O= for the transient menu.  The top
-  level keeps direct open/switch, new-session and switch-model actions (switch
-  role is inside Chat & Sessions, =S R=) and opens the top-level menus: Chat &
-  Sessions, Model, Parameters, Prompts & History, Context, RAG, Tools &
-  Settings, and Authentication, plus Roles.
+- Using the transient menu :: Press =C-c O= for the transient menu.  The
+  Quick Actions group keeps direct open/switch, new-session and switch-model
+  actions (switch role is inside Chat & Sessions, =S R=) and opens the
+  top-level menus: Chat & Sessions, Model, Parameters, Prompts & History,
+  Context, RAG, Tools & Settings, and Authentication, plus Roles.
 
 - Attaching files :: Open the Context sub-menu (=C-c C=), choose
   =a= for attachments, then =j= to attach a file.
@@ -2588,7 +2588,7 @@ every command.  From here you can access:
 
 - *Chat & Sessions* (=S=): Open or switch chat, switch role, roles
   directory, new/load/save/rename session, sessions directory, and rewind.
-- *Chat actions* (=o/n/m/g/r/j/l/~s=): Open or switch chat, start a new
+- *Quick Actions* (=o/n/m/g/r/j/l/~s=): Open or switch chat, start a new
   session, switch model, manage models, browse recommended models, set a saved
   prompt as the system prompt, list all prompts, choose a response tone, and
   show the current system prompt.
@@ -3891,7 +3891,7 @@ To switch between roles:
 M-x ollama-buddy-roles-switch-role
 #+end_src
 
-or use the transient menu's Chat group (C-c O R globally, or ? R in the chat buffer).
+or use the Chat & Sessions menu (C-c O S R globally, or ? S R in the chat buffer).
 
 You'll be presented with a list of available roles to choose from.
 

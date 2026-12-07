@@ -37,6 +37,7 @@ For a deeper dive have a ganders at:
 
 8.0.0 is a visual-feedback and hardening release built on the 7.8.0 workflow update.
 
+- *Quick Actions group* -- The top-level transient's primary group is now labelled =Quick Actions= instead of =Chat=, covering open/switch chat, new session, switch model, model management, prompts, tone, and system-prompt commands.
 - *Animated activity bar* -- The chat header now shows a colored pulsing bar while the LLM is working.  Blue means waiting, magenta thinking, green streaming, and orange tool execution; the bar returns to idle when the response completes or is cancelled.
 - *Clear completion and cancel states* -- Terminal statuses such as =Stream Completed= and =Stream Cancelled= stop the animation immediately, including the no-process cancel path.
 - *Review hardening* -- Session teardown/callback safety, provider secret handling, scratch-session completion filtering, rewrite completion/overlay safety, remote usage metrics, legacy in-buffer normalization, and Copilot token lifecycle fixes are included.
@@ -115,7 +116,7 @@ Submit queries, swap models, view token usage and statistics:
 
 | Version | Summary                                                                                                                                                                                                                   |
 |---------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| *8.0.0* | Visual activity feedback: an animated header bar distinguishes waiting, thinking, streaming, and tool execution, and now stops cleanly on completion or cancel.  Includes the 7.8.0 review hardening.  See [[*What's New in 8.0.0][What's New in 8.0.0]]. |
+| *8.0.0* | Visual activity feedback: an animated header bar distinguishes waiting, thinking, streaming, and tool execution, and now stops cleanly on completion or cancel.  The top-level transient's primary group is renamed Quick Actions.  Includes the 7.8.0 review hardening.  See [[*What's New in 8.0.0][What's New in 8.0.0]]. |
 | *7.8.0* | Major workflow release: transient-first menus, concurrent sessions, in-buffer polish, prompt-library consolidation, Copilot provider normalization, provider-grouped model management, tool-aware history, and a rationalised keymap.  See [[*What's New in 7.8.0][What's New in 7.8.0]]. |
 | *7.7.0* | Named thinking levels and real =think: false= support; exact final-chunk token metrics; official cloud balance/usage report via API key; cloud structured-output guard; local-first Model Management ordering; refreshed Recommended Models and launch registry; removed cookie-based and OpenCode usage tracking. |
 | *7.6.2* | OpenCode Go requests send the required =x-opencode-session= header (stable UUID plus identifying User-Agent); model discovery clears its "Fetching ... models..." status; in-buffer rewrite supports provider-prefixed models (e.g. =n:=). |
@@ -379,7 +380,7 @@ The chat buffer keeps the familiar send (=C-c C-c= / =C-c RET=), cancel
 (=C-c C-k=), and transient-menu (=?=) keys even though they overlap Org mode.
 The remaining direct sub-menu bindings mostly use uppercase =C-c= sequences;
 the top-level transient consolidates them into the top-level menus while keeping
-the direct Chat actions at the top.
+the direct Quick Actions at the top.
 
 | Key            | Action                                                     |
 |----------------+------------------------------------------------------------|
@@ -432,7 +433,7 @@ Other transient menu keys:
 | O              | Roles (user-defined command menu)                          |
 | i / I          | Info manual / Install extras                               |
 
-The transient menu's =O= key opens the user-defined Roles menu; the primary global path is =C-c O O= (or =? O= in the chat buffer), with =C-c R= available as an optional direct global shortcut. Switch role is inside =S= Chat & Sessions (=R=), while the top-level =R= opens RAG; the roles directory is on =D= inside the role menu.  In the top-level transient, =P= opens Parameters and =H= opens Prompts & History; =C-c P= remains the chat-buffer Prompts & History shortcut.  The Chat group also provides direct shortcuts for Switch model (=m=), Manage models (=g=), Recommended models (=r=), Set as System Prompt (=j=), List All Prompts (=l=), Set tone (=~=), and Show current system prompt (=s=).  The top-level transient also exposes stateful toggles for tools (=t=), auto-execute (=e=), unguarded mode (=u=), auto-scroll (=G=), and airplane mode (=!=).  The top-level menus consolidate the previous Model/Prompts/Context/History/Sessions/Tools/Parameters/Settings submenus; the chat-buffer direct =C-c= bindings remain available.
+The transient menu's =O= key opens the user-defined Roles menu; the primary global path is =C-c O O= (or =? O= in the chat buffer), with =C-c R= available as an optional direct global shortcut. Switch role is inside =S= Chat & Sessions (=R=), while the top-level =R= opens RAG; the roles directory is on =D= inside the role menu.  In the top-level transient, =P= opens Parameters and =H= opens Prompts & History; =C-c P= remains the chat-buffer Prompts & History shortcut.  The Quick Actions group also provides direct shortcuts for Switch model (=m=), Manage models (=g=), Recommended models (=r=), Set as System Prompt (=j=), List All Prompts (=l=), Set tone (=~=), and Show current system prompt (=s=).  The top-level transient also exposes stateful toggles for tools (=t=), auto-execute (=e=), unguarded mode (=u=), auto-scroll (=G=), and airplane mode (=!=).  The top-level menus consolidate the previous Model/Prompts/Context/History/Sessions/Tools/Parameters/Settings submenus; the chat-buffer direct =C-c= bindings remain available.
 
 The previous, larger chat keymap is still available.  Set
 =ollama-buddy-legacy-keybindings= to =t= before opening the chat buffer

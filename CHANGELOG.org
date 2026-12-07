@@ -14,6 +14,8 @@ Animated activity feedback plus hardening from the 7.8.0 review.
 
 *** Features
 
+- *Quick Actions group* -- The top-level transient's primary group is now labelled =Quick Actions= instead of =Chat=, making its mixed chat, model, prompt, and tone commands easier to find.  The keys are unchanged.
+
 - *Switch model from the top-level transient* -- =m= now opens the model picker directly from the main transient, without first entering the Model sub-menu.  The Model sub-menu remains available on =M= and =C-c m= / =C-c M=.
 
 - *Animated activity indicator* -- The chat header now includes a colored pulsing bar while the LLM is active.  Blue indicates waiting, magenta thinking, green streaming, and orange tool execution; the bar disappears when the request finishes.

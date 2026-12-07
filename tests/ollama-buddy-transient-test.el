@@ -184,6 +184,29 @@
                 (when (or (vectorp child) (consp child))
                   (push child stack)))))))))))
 
+(ert-deftest ollama-buddy-test-transient-quick-actions-group ()
+  "The top-level transient's primary group is named Quick Actions."
+  :tags '(ui)
+  (let ((descriptions nil)
+        (stack (list (get 'ollama-buddy-transient-menu 'transient--layout))))
+    (while stack
+      (let ((item (pop stack)))
+        (cond
+         ((vectorp item)
+          (dotimes (i (length item))
+            (push (aref item i) stack)))
+         ((consp item)
+          (let ((description (if (keywordp (car item))
+                                 (plist-get item :description)
+                               (plist-get (cdr item) :description))))
+            (when (stringp description)
+              (push description descriptions)))
+          (dolist (child item)
+            (when (or (vectorp child) (consp child))
+              (push child stack)))))))
+    (should (member "Quick Actions" descriptions))
+    (should-not (member "Chat" descriptions))))
+
 (defun ollama-buddy-test--suffix-command (menu key)
   "Return the command bound to KEY in transient MENU."
   (condition-case nil

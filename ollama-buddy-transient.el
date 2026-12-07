@@ -342,7 +342,7 @@ PREDICATE is called with no arguments; the label shows [on] or [off]."
 (transient-define-prefix ollama-buddy-transient-menu ()
   "Ollama Buddy transient menu."
   :info-manual "(ollama-buddy)Top"
-  [["Chat"
+  [["Quick Actions"
     ("o" "Open or switch chat" ollama-buddy--open-chat)
     ("n" "New session" ollama-buddy-sessions-new)
     ("m" "Switch model" ollama-buddy--swap-model)

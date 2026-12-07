@@ -540,11 +540,11 @@ Ollama Hub, or @code{l} to launch a model in an external agent terminal.
 Cloud models appear in the list marked with @code{☁}.
 
 @item Using the transient menu
-Press @code{C-c O} for the transient menu.  The top level keeps direct
-open/switch, new-session and switch-model actions (switch role is inside Chat
-& Sessions, @code{S R}) and opens the top-level menus: Chat & Sessions, Model,
-Parameters, Prompts & History, Context, RAG, Tools & Settings, and
-Authentication, plus Roles.
+Press @code{C-c O} for the transient menu.  The Quick Actions group keeps
+direct open/switch, new-session and switch-model actions (switch role is inside
+Chat & Sessions, @code{S R}) and opens the top-level menus: Chat &
+Sessions, Model, Parameters, Prompts & History, Context, RAG, Tools &
+Settings, and Authentication, plus Roles.
 
 @item Attaching files
 Open the Context sub-menu (@code{C-c C}) and choose @code{a} for attachments, then @code{j} to attach a file.
@@ -1735,7 +1735,7 @@ every command.  From here you can access:
 
 @itemize @bullet
 @item @strong{Chat & Sessions} (@code{S}): Open or switch chat, switch role, roles directory, new/load/save/rename session, sessions directory, and rewind.
-@item @strong{Chat actions} (@code{o/n/m/g/r/j/l/~s}): Open or switch chat, start a new session, switch model, manage models, browse recommended models, set a saved prompt as the system prompt, list all prompts, choose a response tone, and show the current system prompt.
+@item @strong{Quick Actions} (@code{o/n/m/g/r/j/l/~s}): Open or switch chat, start a new session, switch model, manage models, browse recommended models, set a saved prompt as the system prompt, list all prompts, choose a response tone, and show the current system prompt.
 @item @strong{Toggles} (@code{t/e/u/G/!}): Stateful toggles for tools, auto-execute, unguarded mode, auto-scroll, and airplane mode.
 @item @strong{Model} (@code{M}): Model selection, management, pull, recommended models, information, multishot, unload, keepalive, benchmark, thinking and thinking level.
 @item @strong{Parameters} (@code{P}): All parameters, default/creative/precise profiles, reset, help, and the params-in-header toggle.
@@ -2670,7 +2670,7 @@ To switch between roles:
 @example
 M-x ollama-buddy-roles-switch-role
 @end example
-or use the transient menu's Chat group (@kbd{C-c O R} globally, or @kbd{? R} in the chat buffer).
+or use the Chat & Sessions menu (@kbd{C-c O S R} globally, or @kbd{? S R} in the chat buffer).
 
 You'll be presented with a list of available roles to choose from.
 

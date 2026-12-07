@@ -1137,11 +1137,11 @@ Cloud models appear in the list marked with <code class="code">☁</code>.
 </p>
 </dd>
 <dt>Using the transient menu</dt>
-<dd><p>Press <code class="code">C-c O</code> for the transient menu.  The top level keeps direct
-open/switch, new-session and switch-model actions (switch role is inside Chat
-&amp; Sessions, <code class="code">S R</code>) and opens the top-level menus: Chat &amp; Sessions, Model,
-Parameters, Prompts &amp; History, Context, RAG, Tools &amp; Settings, and
-Authentication, plus Roles.
+<dd><p>Press <code class="code">C-c O</code> for the transient menu.  The Quick Actions group keeps
+direct open/switch, new-session and switch-model actions (switch role is inside
+Chat &amp; Sessions, <code class="code">S R</code>) and opens the top-level menus: Chat &amp;
+Sessions, Model, Parameters, Prompts &amp; History, Context, RAG, Tools &amp;
+Settings, and Authentication, plus Roles.
 </p>
 </dd>
 <dt>Attaching files</dt>
@@ -2718,7 +2718,7 @@ every command.  From here you can access:
 </p>
 <ul class="itemize mark-bullet">
 <li><strong class="strong">Chat &amp; Sessions</strong> (<code class="code">S</code>): Open or switch chat, switch role, roles directory, new/load/save/rename session, sessions directory, and rewind.
-</li><li><strong class="strong">Chat actions</strong> (<code class="code">o/n/m/g/r/j/l/~s</code>): Open or switch chat, start a new session, switch model, manage models, browse recommended models, set a saved prompt as the system prompt, list all prompts, choose a response tone, and show the current system prompt.
+</li><li><strong class="strong">Quick Actions</strong> (<code class="code">o/n/m/g/r/j/l/~s</code>): Open or switch chat, start a new session, switch model, manage models, browse recommended models, set a saved prompt as the system prompt, list all prompts, choose a response tone, and show the current system prompt.
 </li><li><strong class="strong">Toggles</strong> (<code class="code">t/e/u/G/!</code>): Stateful toggles for tools, auto-execute, unguarded mode, auto-scroll, and airplane mode.
 </li><li><strong class="strong">Model</strong> (<code class="code">M</code>): Model selection, management, pull, recommended models, information, multishot, unload, keepalive, benchmark, thinking and thinking level.
 </li><li><strong class="strong">Parameters</strong> (<code class="code">P</code>): All parameters, default/creative/precise profiles, reset, help, and the params-in-header toggle.
@@ -3901,7 +3901,7 @@ explanations, commit messages, dictionary lookups).
 </p><div class="example">
 <pre class="example-preformatted">M-x ollama-buddy-roles-switch-role
 </pre></div>
-<p>or use the transient menu&rsquo;s Chat group (<kbd class="kbd">C-c O R</kbd> globally, or <kbd class="kbd">? R</kbd> in the chat buffer).
+<p>or use the Chat &amp; Sessions menu (<kbd class="kbd">C-c O S R</kbd> globally, or <kbd class="kbd">? S R</kbd> in the chat buffer).
 </p>
 <p>You&rsquo;ll be presented with a list of available roles to choose from.
 </p>

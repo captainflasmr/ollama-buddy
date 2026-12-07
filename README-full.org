@@ -168,11 +168,11 @@ The transient menu leverages Emacs’ =transient.el= package (the same technolog
 
 ** Main Menu Layout
 
-The main menu is a transient menu: it keeps the direct Chat actions at the
+The main menu is a transient menu: it keeps the direct Quick Actions at the
 top and opens the top-level menus for everything else.
 
 #+begin_src
-[Chat]                 [Toggles]              [Menus]                [Help]
+[Quick Actions]        [Toggles]              [Menus]                [Help]
 o  Open/switch chat    t  Tools               S  Chat & sessions     i  Info manual
 n  New session         e  Auto-execute        M  Model               I  Install extras
 m  Switch model                               P  Parameters
