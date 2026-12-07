@@ -35,7 +35,7 @@
 
 (defun ollama-buddy-project-current-root ()
   "Return the root of the current project, or nil."
-  (when-let ((proj (project-current)))
+  (when-let* ((proj (project-current)))
     (if (fboundp 'project-root)
         (project-root proj)
       (with-no-warnings (car (project-roots proj))))))
@@ -44,7 +44,7 @@
 (defun ollama-buddy-project-attach-file ()
   "Attach a file from the current project using completion."
   (interactive)
-  (if-let ((root (ollama-buddy-project-current-root)))
+  (if-let* ((root (ollama-buddy-project-current-root)))
       (let* ((proj (project-current))
              (files (project-files proj))
              (relative-files (mapcar (lambda (f) (file-relative-name f root)) files))
@@ -59,7 +59,7 @@
 Looks for files defined in `ollama-buddy-project-standard-files' within
 the current project root."
   (interactive)
-  (if-let ((root (ollama-buddy-project-current-root)))
+  (if-let* ((root (ollama-buddy-project-current-root)))
       (let ((attached-count 0))
         (dolist (name ollama-buddy-project-standard-files)
           (let ((path (expand-file-name name root)))
@@ -78,7 +78,7 @@ the current project root."
 (defun ollama-buddy-project-info ()
   "Show information about the current project in the echo area."
   (interactive)
-  (if-let ((root (ollama-buddy-project-current-root)))
+  (if-let* ((root (ollama-buddy-project-current-root)))
       (let* ((proj (project-current))
              (files (project-files proj)))
         (message "Project Root: %s (%d files indexed)" (abbreviate-file-name root) (length files)))
@@ -87,7 +87,7 @@ the current project root."
 ;;;###autoload
 (defun ollama-buddy-project-get-status-string ()
   "Return a concise project status string for the welcome screen."
-  (if-let ((root (ollama-buddy-project-current-root)))
+  (if-let* ((root (ollama-buddy-project-current-root)))
       (let* ((proj (project-current))
              (files (project-files proj)))
         (format "Project: [[file:%s][%s]] (%d files)" root (abbreviate-file-name root) (length files)))
@@ -185,7 +185,7 @@ completes, the user is prompted to save the result."
   "Save the project summary if a generation is pending.
 Called automatically from the stream sentinel after a response
 completes.  Checks `ollama-buddy-project--pending-save-path'."
-  (when-let ((summary-path ollama-buddy-project--pending-save-path))
+  (when-let* ((summary-path ollama-buddy-project--pending-save-path))
     (setq ollama-buddy-project--pending-save-path nil)
     (let* ((model (or ollama-buddy--current-model ollama-buddy-default-model))
            (history (gethash model ollama-buddy--conversation-history-by-model nil))
@@ -206,7 +206,7 @@ completes.  Checks `ollama-buddy-project--pending-save-path'."
   "Attach the cached project summary if it exists.
 Called during chat buffer initialization to automatically provide
 project context."
-  (when-let ((root (ollama-buddy-project-current-root)))
+  (when-let* ((root (ollama-buddy-project-current-root)))
     (let ((summary-path (expand-file-name ollama-buddy-project-summary-file root)))
       (when (file-exists-p summary-path)
         (ollama-buddy-attach-file summary-path)

@@ -3446,6 +3446,9 @@ When SYSTEM-PROMPT is non-nil, mark as a system prompt."
 
     (let ((buf (get-buffer-create ollama-buddy--chat-buffer)))
       (with-current-buffer buf
+        (when (and (buffer-narrowed-p)
+                   (ollama-buddy--scratch-chat-buffer-p))
+          (widen))
         (let ((inhibit-read-only t))
           ;; Clean up existing prompt
           (goto-char (point-max))
@@ -3596,7 +3599,7 @@ request fails, so callers do not lose known models during a hiccup."
                  ollama-buddy--models-cache-ttl))
       ;; Refresh opportunistically; keep the previous cache on failure.
       (when (ollama-buddy--ollama-running)
-        (when-let ((response (ollama-buddy--make-request-backend "/api/tags" "GET")))
+        (when-let* ((response (ollama-buddy--make-request-backend "/api/tags" "GET")))
           (setq ollama-buddy--models-cache
                 (sort
                  (ollama-buddy--get-model-names-from-result response)
@@ -3642,7 +3645,7 @@ preserving any capability data already fetched from /api/show."
                            (family         . ,(alist-get 'family details)))))
           ;; Preserve capability entries from previous /api/show fetch.
           (dolist (key cap-keys)
-            (when-let ((val (alist-get key old-meta)))
+            (when-let* ((val (alist-get key old-meta)))
               (push (cons key val) new-meta)))
           (puthash full-name new-meta ollama-buddy--models-metadata-cache)
           (push full-name new-names)))
@@ -3670,7 +3673,7 @@ preserving any capability data already fetched from /api/show."
                 (> (- current-time ollama-buddy--running-models-cache-timestamp)
                    ollama-buddy--models-cache-ttl))
         ;; Use backend dispatcher
-        (when-let ((response (ollama-buddy--make-request-backend "/api/ps" "GET")))
+        (when-let* ((response (ollama-buddy--make-request-backend "/api/ps" "GET")))
           (setq ollama-buddy--running-models-cache
                 (mapcar (lambda (m)
                           (ollama-buddy--get-full-model-name (alist-get 'name m)))
@@ -4400,7 +4403,7 @@ ACTUAL-MODEL is the model being used instead."
 
 (defun ollama-buddy--update-unguarded-header-face ()
   "Apply or remove the red header-line background for unguarded mode."
-  (when-let ((buf (get-buffer ollama-buddy--chat-buffer)))
+  (when-let* ((buf (get-buffer ollama-buddy--chat-buffer)))
     (with-current-buffer buf
       (if (and (boundp 'ollama-buddy-tools-unguarded)
                ollama-buddy-tools-unguarded)

@@ -762,5 +762,12 @@ list has never loaded, after one retry of the fetch."
     (let ((block (ollama-buddy--attachment-context-block attachment t)))
       (should (string-match-p "### Path: /tmp/example\\.el" block)))))
 
+(ert-deftest ollama-buddy-test-annotate-validate-early-return ()
+  "A malformed annotation database returns cleanly from validation."
+  (require 'ollama-buddy-annotate)
+  (cl-letf (((symbol-function 'ollama-buddy-annotate--load-existing)
+             (lambda (_path) (error "malformed database"))))
+    (should-not (ollama-buddy-annotate-validate "/tmp/example.db"))))
+
 (provide 'ollama-buddy-core-test)
 ;;; ollama-buddy-core-test.el ends here

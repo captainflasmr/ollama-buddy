@@ -120,6 +120,38 @@
             (should (equal "hello world" (buffer-string)))))
       (kill-buffer chat))))
 
+(ert-deftest ollama-buddy-test-in-buffer-command-preserves-active-session ()
+  "An in-buffer rewrite does not switch to the scratch session."
+  :tags '(ui)
+  (let* ((session (ollama-buddy--create-session
+                   "active" "*OB in-buffer active*"))
+         (ollama-buddy-command-definitions
+          '((test-rewrite
+             :prompt "Rewrite this:"
+             :destination in-buffer
+             :action ignore)))
+         (captured nil))
+    (unwind-protect
+        (progn
+          (ollama-buddy--session-activate session)
+          (setq ollama-buddy--current-model "test-model"
+                ollama-buddy--current-system-prompt "BASE PROMPT")
+          (cl-letf (((symbol-function 'featurep)
+                     (lambda (feature &optional _sub)
+                       (eq feature 'ollama-buddy-rewrite)))
+                    ((symbol-function 'ollama-buddy-rewrite-from-command)
+                     (lambda (&rest args) (setq captured args))))
+            (with-temp-buffer
+              (insert "hello world")
+              (goto-char (point-min))
+              (deactivate-mark)
+              (ollama-buddy--send-with-command 'test-rewrite)))
+          (should (eq session ollama-buddy--active-session))
+          (should captured)
+          (should (string-match-p "BASE PROMPT" (nth 4 captured))))
+      (when (buffer-live-p (ollama-buddy-session-buffer session))
+        (kill-buffer (ollama-buddy-session-buffer session))))))
+
 (ert-deftest ollama-buddy-test-in-buffer-command-gets-best-guess-model ()
   "An in-buffer rewrite without any chat open picks the first model."
   :tags '(ui)

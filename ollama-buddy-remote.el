@@ -653,12 +653,14 @@ START-POINT is the response content position returned by
 current `** [MODEL: RESPONSE]' heading and any blank lines before it
 so a rebuilt tool batch replaces the empty eager response heading."
   (save-excursion
-    (goto-char start-point)
-    (if (not (re-search-backward "^\\*\\* \\[[^]\n]*: RESPONSE\\]" nil t))
-        start-point
-      (goto-char (line-beginning-position))
-      (skip-chars-backward " \t\n")
-      (point))))
+    (save-restriction
+      (widen)
+      (goto-char start-point)
+      (if (not (re-search-backward "^\\*\\* \\[[^]\n]*: RESPONSE\\]" nil t))
+          start-point
+        (goto-char (line-beginning-position))
+        (skip-chars-backward " \t\n")
+        (point)))))
 
 (defun ollama-buddy-remote--handle-tool-calls
     (tool-calls content start-point prompt tool-continuation-p)

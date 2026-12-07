@@ -185,6 +185,33 @@ rather than making them unbound."
       (should-not called)
       (should (eq second ollama-buddy--active-session)))))
 
+(ert-deftest ollama-buddy-test-autosave-widens-narrowed-chat ()
+  "Autosave writes the whole chat buffer, not just the narrowed region."
+  :tags '(core)
+  (let* ((sessions-dir (make-temp-file "ob-sessions-" t))
+         (ollama-buddy-sessions-directory sessions-dir)
+         (session (ollama-buddy--create-session
+                   "narrowed" "*OB narrowed autosave*")))
+    (unwind-protect
+        (progn
+          (ollama-buddy--session-activate session)
+          (with-current-buffer (ollama-buddy-session-buffer session)
+            (insert "TRANSCRIPT HEADER\nresponse body\n")
+            (narrow-to-region (point-min) (point-max))
+            (goto-char (point-min))
+            (forward-line 1)
+            (narrow-to-region (point) (point-max))
+            (ollama-buddy--autosave-transcript))
+          (let ((recovery (ollama-buddy--session-recovery-file session)))
+            (should (file-exists-p recovery))
+            (with-temp-buffer
+              (insert-file-contents recovery)
+              (should (string-match-p "TRANSCRIPT HEADER" (buffer-string)))
+              (should (string-match-p "response body" (buffer-string))))))
+      (when (buffer-live-p (ollama-buddy-session-buffer session))
+        (kill-buffer (ollama-buddy-session-buffer session)))
+      (delete-directory sessions-dir t))))
+
 (ert-deftest ollama-buddy-test-open-chat-creates-first-session ()
   "Open chat with no live sessions creates and activates one."
   :tags '(core)
