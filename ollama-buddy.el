@@ -4407,12 +4407,13 @@ prompt when BASE is nil)."
 
 (defun ollama-buddy--prompt-commands-in-buffer-p ()
   "Whether the free-form prompt command should rewrite in-buffer.
-Only the forced in-buffer override state (or a legacy truthy
-value) routes it through the rewrite path; the default and the
-forced-chat state both use the chat buffer."
+Only the forced in-buffer override state routes it through the
+rewrite path; the default and the forced-chat state both use the
+chat buffer."
   (and (featurep 'ollama-buddy-rewrite)
-       (not (memq ollama-buddy-in-buffer-replace '(nil chat)))
-       ollama-buddy-in-buffer-replace))
+       (eq 'in-buffer
+           (ollama-buddy--normalize-in-buffer-replace
+            ollama-buddy-in-buffer-replace))))
 
 (defun ollama-buddy--menu-minibuffer-prompt ()
   "Show the custom minibuffer prompt.
@@ -4464,13 +4465,13 @@ prompt and selection go to the chat buffer."
            (use-in-buffer
             (and (featurep 'ollama-buddy-rewrite)
                  selected-text
-                 (pcase ollama-buddy-in-buffer-replace
+                 (pcase (ollama-buddy--normalize-in-buffer-replace
+                         ollama-buddy-in-buffer-replace)
                    ('chat nil)
                    ;; nil honours :destination; un-annotated -> chat.
                    ((or 'nil 'auto)
                     (pcase dest ('in-buffer t) (_ nil)))
-                   ;; 'in-buffer, and any legacy truthy value, force
-                   ;; the in-buffer path for every command.
+                   ;; 'in-buffer forces every region command in-buffer.
                    (_ t)))))
     (if use-in-buffer
         (let* ((source-buf      (current-buffer))

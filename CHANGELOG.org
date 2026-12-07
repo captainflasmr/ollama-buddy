@@ -70,6 +70,10 @@ Chat keybinding rationalisation and transient sub-menus.
 
 - *Rewrite diff responsiveness and overlay safety* -- Completed in-buffer rewrites now skip word-level smerge refinement when the combined original/new text exceeds =ollama-buddy-rewrite-refine-max-chars= (default 4000), avoiding a synchronous external diff freeze.  Pending rewrite text is styled with a dedicated overlay, so accepting or hiding a rewrite no longer removes unrelated overlays or strips font-lock faces.
 
+- *Legacy in-buffer override normalized* -- The old boolean =ollama-buddy-in-buffer-replace= value =t= is now normalized to =in-buffer= instead of being displayed as “honour :destination”.  This prevents upgraded configurations from silently forcing destructive in-place replacements while the UI claims to follow each command's destination.
+
+- *Copilot token lifecycle* -- Copilot access tokens are persisted with their expiry, refreshed in the background before expiry, and invalidated on HTTP 401/403 so the next request re-authenticates instead of looping on a stale token.  Copilot settings changes now re-register the provider immediately rather than requiring an Emacs restart.
+
 *** Documentation
 
 - Updated the README key-binding table and the transient menu guide with the new transient menu, sub-menu, and legacy-keymap documentation.

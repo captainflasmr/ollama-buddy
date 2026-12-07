@@ -266,6 +266,20 @@ Return (REWRITE-CALLED SEND-CALLED)."
     (ollama-buddy-toggle-in-buffer-replace)
     (should-not ollama-buddy-in-buffer-replace)))
 
+(ert-deftest ollama-buddy-test-legacy-in-buffer-value-normalized ()
+  "Legacy boolean t is treated as the forced in-buffer state."
+  :tags '(core)
+  (should (eq 'in-buffer
+              (ollama-buddy--normalize-in-buffer-replace t)))
+  (should (eq 'chat
+              (ollama-buddy--normalize-in-buffer-replace 'chat)))
+  (should (eq 'in-buffer
+              (ollama-buddy--normalize-in-buffer-replace 'in-buffer)))
+  (should-not (ollama-buddy--normalize-in-buffer-replace nil))
+  (let ((ollama-buddy-in-buffer-replace t))
+    (ollama-buddy-toggle-in-buffer-replace)
+    (should-not ollama-buddy-in-buffer-replace)))
+
 (defmacro ollama-buddy-command-test--with-prompt-stubs (override prompt &rest body)
   "Run BODY with prompt command stubs using OVERRIDE and PROMPT.
 Exposes `rewrite-args', `send-args', and `scratch-called' to BODY."

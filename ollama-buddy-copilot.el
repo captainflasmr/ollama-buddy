@@ -37,6 +37,12 @@
   :group 'ollama-buddy
   :prefix "ollama-buddy-copilot-")
 
+(defun ollama-buddy-copilot--custom-set (symbol value)
+  "Set SYMBOL to VALUE and refresh the registered Copilot provider."
+  (set-default symbol value)
+  (when (fboundp 'ollama-buddy-copilot--register-provider)
+    (ollama-buddy-copilot--register-provider)))
+
 (defcustom ollama-buddy-copilot-marker-prefix "p:"
   "Prefix to indicate that a model is from GitHub Copilot rather than Ollama."
   :type 'string
@@ -55,11 +61,13 @@
 (defcustom ollama-buddy-copilot-default-model "gpt-4o"
   "Default GitHub Copilot model to use."
   :type 'string
+  :set #'ollama-buddy-copilot--custom-set
   :group 'ollama-buddy-copilot)
 
 (defcustom ollama-buddy-copilot-api-endpoint "https://api.githubcopilot.com/chat/completions"
   "Endpoint for GitHub Copilot chat completions API."
   :type 'string
+  :set #'ollama-buddy-copilot--custom-set
   :group 'ollama-buddy-copilot)
 
 (defcustom ollama-buddy-copilot-available-models
@@ -84,18 +92,21 @@
 These are the models available through GitHub Copilot Chat.
 Model availability depends on your Copilot subscription plan."
   :type '(repeat string)
+  :set #'ollama-buddy-copilot--custom-set
   :group 'ollama-buddy-copilot)
 
 (defcustom ollama-buddy-copilot-temperature 0.7
   "Temperature setting for Copilot requests (0.0-2.0).
 Lower values make the output more deterministic, higher values more creative."
   :type 'float
+  :set #'ollama-buddy-copilot--custom-set
   :group 'ollama-buddy-copilot)
 
 (defcustom ollama-buddy-copilot-max-tokens nil
   "Maximum number of tokens to generate in the response.
 Use nil for API default behavior (adaptive)."
   :type '(choice integer (const nil))
+  :set #'ollama-buddy-copilot--custom-set
   :group 'ollama-buddy-copilot)
 
 ;; Internal variables
@@ -118,38 +129,162 @@ Use nil for API default behavior (adaptive)."
 (defvar ollama-buddy-copilot--poll-timer nil
   "Timer for polling during device flow authentication.")
 
+(defvar ollama-buddy-copilot--token-refresh-timer nil
+  "Timer for proactively refreshing the Copilot access token.")
+
+(defvar ollama-buddy-copilot--token-refresh-buffer nil
+  "URL response buffer for an in-flight access-token refresh.")
+
 ;;; Token persistence functions
 ;; ============================================================================
 
-(defun ollama-buddy-copilot--save-oauth-token (token)
-  "Save OAuth TOKEN to file for persistence."
-  (let ((data (json-encode `((oauth_token . ,token))))
+(defun ollama-buddy-copilot--save-token-data ()
+  "Persist OAuth token, access token, and expiry to disk."
+  (let ((data (json-encode
+               `((oauth_token . ,ollama-buddy-copilot--oauth-token)
+                 (access_token . ,ollama-buddy-copilot--access-token)
+                 (expires_at
+                  . ,(when ollama-buddy-copilot--token-expiry
+                       (float-time ollama-buddy-copilot--token-expiry))))))
         (saved-modes (default-file-modes)))
     (unwind-protect
         (progn
           (set-default-file-modes #o600)
           (with-temp-file ollama-buddy-copilot-token-file
-            (insert data)))
+            (insert data))
+          (set-file-modes ollama-buddy-copilot-token-file #o600))
       (set-default-file-modes saved-modes))))
 
+(defun ollama-buddy-copilot--save-oauth-token (token)
+  "Save OAuth TOKEN and the current access-token cache."
+  (setq ollama-buddy-copilot--oauth-token token)
+  (ollama-buddy-copilot--save-token-data))
+
 (defun ollama-buddy-copilot--load-oauth-token ()
-  "Load OAuth token from file if it exists."
+  "Load OAuth and access tokens from disk, returning the OAuth token.
+The cached access token is used only while it is unexpired."
   (when (file-exists-p ollama-buddy-copilot-token-file)
     (condition-case nil
         (with-temp-buffer
           (insert-file-contents ollama-buddy-copilot-token-file)
           (let* ((json-object-type 'alist)
                  (json-key-type 'symbol)
-                 (data (json-read)))
-            (alist-get 'oauth_token data)))
+                 (data (json-read))
+                 (expiry (alist-get 'expires_at data)))
+            (setq ollama-buddy-copilot--oauth-token
+                  (alist-get 'oauth_token data)
+                  ollama-buddy-copilot--access-token
+                  (alist-get 'access_token data)
+                  ollama-buddy-copilot--token-expiry
+                  (when expiry (seconds-to-time expiry)))
+            (unless (ollama-buddy-copilot--token-valid-p 0)
+              (setq ollama-buddy-copilot--access-token nil
+                    ollama-buddy-copilot--token-expiry nil))
+            ollama-buddy-copilot--oauth-token))
       (error nil))))
 
 (defun ollama-buddy-copilot--ensure-oauth-token ()
   "Ensure we have an OAuth token, loading from file if needed."
   (unless ollama-buddy-copilot--oauth-token
-    (setq ollama-buddy-copilot--oauth-token
-          (ollama-buddy-copilot--load-oauth-token)))
+    (ollama-buddy-copilot--load-oauth-token))
   ollama-buddy-copilot--oauth-token)
+
+(defun ollama-buddy-copilot--token-valid-p (&optional margin)
+  "Return non-nil when the access token is valid for MARGIN seconds."
+  (and ollama-buddy-copilot--access-token
+       ollama-buddy-copilot--token-expiry
+       (time-less-p (time-add (current-time) (or margin 0))
+                    ollama-buddy-copilot--token-expiry)))
+
+(defun ollama-buddy-copilot--schedule-token-refresh ()
+  "Schedule a background access-token refresh before expiry."
+  (when ollama-buddy-copilot--token-refresh-timer
+    (cancel-timer ollama-buddy-copilot--token-refresh-timer)
+    (setq ollama-buddy-copilot--token-refresh-timer nil))
+  (when ollama-buddy-copilot--token-expiry
+    (let ((seconds (- (float-time ollama-buddy-copilot--token-expiry)
+                      (float-time)
+                      120)))
+      (when (> seconds 0)
+        (setq ollama-buddy-copilot--token-refresh-timer
+              (run-at-time seconds nil
+                           #'ollama-buddy-copilot--refresh-access-token-async))))))
+
+(defun ollama-buddy-copilot--clear-access-token ()
+  "Clear the cached access token and persist the cleared cache."
+  (setq ollama-buddy-copilot--access-token nil
+        ollama-buddy-copilot--token-expiry nil)
+  (ollama-buddy-copilot--save-token-data))
+
+(defun ollama-buddy-copilot--handle-access-token-response (status)
+  "Handle the async Copilot access-token response for STATUS."
+  (let ((buffer (current-buffer)))
+    (unwind-protect
+        (let ((status-code nil))
+          (goto-char (point-min))
+          (when (re-search-forward "^HTTP/[0-9.]+ \\([0-9]+\\)" nil t)
+            (setq status-code (string-to-number (match-string 1))))
+          (cond
+           ((plist-get status :error)
+            (ollama-buddy-copilot--clear-access-token)
+            (message "Copilot token refresh failed: %s"
+                     (error-message-string (plist-get status :error))))
+           ((and status-code (not (and (>= status-code 200)
+                                       (< status-code 300))))
+            (ollama-buddy-copilot--clear-access-token)
+            (when (memq status-code '(401 403))
+              (setq ollama-buddy-copilot--oauth-token nil)
+              (when (file-exists-p ollama-buddy-copilot-token-file)
+                (ignore-errors (delete-file ollama-buddy-copilot-token-file)))
+              (ollama-buddy-copilot--show-auth-error
+               "GitHub Copilot authentication expired"))
+            (message "Copilot token refresh failed: HTTP %s" status-code))
+           (t
+            (let* ((json-object-type 'alist)
+                   (json-array-type 'vector)
+                   (json-key-type 'symbol)
+                   (response (progn
+                               (goto-char (point-min))
+                               (when (re-search-forward "\r?\n\r?\n" nil t)
+                                 (json-read))))
+                   (new-token (alist-get 'token response))
+                   (expires-at (alist-get 'expires_at response)))
+              (if (and (stringp new-token)
+                       (not (string-empty-p new-token)))
+                  (progn
+                    (setq ollama-buddy-copilot--access-token new-token
+                          ollama-buddy-copilot--token-expiry
+                          (when expires-at (seconds-to-time expires-at)))
+                    (ollama-buddy-copilot--save-token-data)
+                    (ollama-buddy-copilot--schedule-token-refresh))
+                (ollama-buddy-copilot--clear-access-token)
+                (message "Copilot token refresh returned no access token"))))))
+      (setq ollama-buddy-copilot--token-refresh-buffer nil)
+      (when (buffer-live-p buffer)
+        (kill-buffer buffer)))))
+
+(defun ollama-buddy-copilot--refresh-access-token-async ()
+  "Refresh the Copilot access token in the background."
+  (when (and ollama-buddy-copilot--token-refresh-buffer
+             (buffer-live-p ollama-buddy-copilot--token-refresh-buffer))
+    (user-error "Copilot token refresh already in progress"))
+  (let ((oauth-token (ollama-buddy-copilot--ensure-oauth-token)))
+    (unless oauth-token
+      (ollama-buddy-copilot--show-auth-error
+       "Not authenticated with GitHub Copilot")
+      (user-error "GitHub Copilot authentication required"))
+    (let ((url-request-method "GET")
+          (url-request-extra-headers
+           `(("Authorization" . ,(concat "token " oauth-token))
+             ("Accept" . "application/json")
+             ("Editor-Version" . "Emacs/29.0")
+             ("Editor-Plugin-Version" . "ollama-buddy/1.0.0")
+             ("User-Agent" . "ollama-buddy"))))
+      (setq ollama-buddy-copilot--token-refresh-buffer
+            (url-retrieve
+             "https://api.github.com/copilot_internal/v2/token"
+             #'ollama-buddy-copilot--handle-access-token-response
+             nil t)))))
 
 ;;; Device flow authentication
 ;; ============================================================================
@@ -324,11 +459,16 @@ STATUS is the URL retrieval status."
                    ;; Got the token!
                    (access-token
                     (ollama-buddy-copilot--stop-polling)
-                    (setq ollama-buddy-copilot--oauth-token access-token)
+                    (setq ollama-buddy-copilot--oauth-token access-token
+                          ollama-buddy-copilot--access-token nil
+                          ollama-buddy-copilot--token-expiry nil)
                     (ollama-buddy-copilot--save-oauth-token access-token)
                     (when (get-buffer "*Copilot Auth*")
                       (kill-buffer "*Copilot Auth*"))
-                    (message "GitHub Copilot authentication successful! Token saved."))
+                    (message "GitHub Copilot authentication successful! Token saved.")
+                    (condition-case nil
+                        (ollama-buddy-copilot--refresh-access-token-async)
+                      (error nil)))
 
                    ;; Unknown error
                    (error-code
@@ -354,9 +494,16 @@ STATUS is the URL retrieval status."
 (defun ollama-buddy-copilot-logout ()
   "Remove saved Copilot authentication."
   (interactive)
-  (setq ollama-buddy-copilot--oauth-token nil)
-  (setq ollama-buddy-copilot--access-token nil)
-  (setq ollama-buddy-copilot--token-expiry nil)
+  (setq ollama-buddy-copilot--oauth-token nil
+        ollama-buddy-copilot--access-token nil
+        ollama-buddy-copilot--token-expiry nil)
+  (when ollama-buddy-copilot--token-refresh-timer
+    (cancel-timer ollama-buddy-copilot--token-refresh-timer)
+    (setq ollama-buddy-copilot--token-refresh-timer nil))
+  (when (and ollama-buddy-copilot--token-refresh-buffer
+             (buffer-live-p ollama-buddy-copilot--token-refresh-buffer))
+    (kill-buffer ollama-buddy-copilot--token-refresh-buffer)
+    (setq ollama-buddy-copilot--token-refresh-buffer nil))
   (when (file-exists-p ollama-buddy-copilot-token-file)
     (delete-file ollama-buddy-copilot-token-file))
   (message "Copilot authentication removed."))
@@ -383,97 +530,70 @@ STATUS is the URL retrieval status."
       (ollama-buddy--update-status "Auth Required"))))
 
 (defun ollama-buddy-copilot--get-access-token ()
-  "Return a valid Copilot access token, fetching one when necessary.
-The token is cached until expiry.  Fetching is synchronous because the
-generic provider layer resolves `:api-key' functions before sending."
-  (let ((oauth-token (ollama-buddy-copilot--ensure-oauth-token)))
-    (unless oauth-token
-      (ollama-buddy-copilot--show-auth-error
-       "Not authenticated with GitHub Copilot")
-      (user-error "GitHub Copilot authentication required"))
-    (if (and ollama-buddy-copilot--access-token
-             ollama-buddy-copilot--token-expiry
-             (time-less-p (current-time)
-                          ollama-buddy-copilot--token-expiry))
-        ollama-buddy-copilot--access-token
-      (let* ((url-request-method "GET")
-             (url-request-extra-headers
-              `(("Authorization" . ,(concat "token " oauth-token))
-                ("Accept" . "application/json")
-                ("Editor-Version" . "Emacs/29.0")
-                ("Editor-Plugin-Version" . "ollama-buddy/1.0.0")
-                ("User-Agent" . "ollama-buddy")))
-             (url-buffer
-              (condition-case err
-                  (url-retrieve-synchronously
-                   "https://api.github.com/copilot_internal/v2/token"
-                   t t 10)
-                (error
-                 (message "Copilot token request failed: %s"
-                          (error-message-string err))
-                 nil))))
-        (unless (buffer-live-p url-buffer)
-          (setq ollama-buddy-copilot--oauth-token nil)
-          (ollama-buddy-copilot--show-auth-error
-           "Failed to get Copilot access token")
-          (user-error "Copilot access-token request failed"))
-        (unwind-protect
-            (with-current-buffer url-buffer
-              (goto-char (point-min))
-              (unless (re-search-forward "\n\n" nil t)
-                (setq ollama-buddy-copilot--oauth-token nil)
-                (ollama-buddy-copilot--show-auth-error
-                 "Failed to parse the Copilot access-token response")
-                (user-error "Copilot access-token response was malformed"))
-              (let* ((response
-                      (condition-case err
-                          (let ((json-object-type 'alist)
-                                (json-array-type 'vector)
-                                (json-key-type 'symbol))
-                            (json-read))
-                        (error
-                         (setq ollama-buddy-copilot--oauth-token nil)
-                         (ollama-buddy-copilot--show-auth-error
-                          (format "Failed to parse Copilot access token: %s"
-                                  (error-message-string err)))
-                         (user-error "Failed to parse Copilot access token: %s"
-                                     (error-message-string err)))))
-                     (new-token (alist-get 'token response))
-                     (expires-at (alist-get 'expires_at response))
-                     (api-message (alist-get 'message response)))
-                (unless (and (stringp new-token)
-                             (not (string-empty-p new-token)))
-                  (setq ollama-buddy-copilot--oauth-token nil)
-                  (ollama-buddy-copilot--show-auth-error
-                   (format "Copilot access-token request failed: %s"
-                           (or api-message "no token returned")))
-                  (user-error "Copilot access-token request failed: %s"
-                              (or api-message "no token returned")))
-                (setq ollama-buddy-copilot--access-token new-token
-                      ollama-buddy-copilot--token-expiry
-                      (when expires-at
-                        (seconds-to-time expires-at)))
-                new-token))
-          (when (buffer-live-p url-buffer)
-            (kill-buffer url-buffer)))))))
+  "Return a cached Copilot access token, refreshing it in the background.
+This function never performs blocking network I/O.  When no valid token
+is available it starts an asynchronous refresh and asks the caller to
+retry shortly."
+  (unless (ollama-buddy-copilot--ensure-oauth-token)
+    (ollama-buddy-copilot--show-auth-error
+     "Not authenticated with GitHub Copilot")
+    (user-error "GitHub Copilot authentication required"))
+  (cond
+   ((ollama-buddy-copilot--token-valid-p 60)
+    ;; Refresh proactively while the current token can still be used.
+    (unless (or (ollama-buddy-copilot--token-valid-p 180)
+                (and ollama-buddy-copilot--token-refresh-buffer
+                     (buffer-live-p ollama-buddy-copilot--token-refresh-buffer)))
+      (condition-case nil
+          (ollama-buddy-copilot--refresh-access-token-async)
+        (error nil)))
+    ollama-buddy-copilot--access-token)
+   ((and ollama-buddy-copilot--token-refresh-buffer
+         (buffer-live-p ollama-buddy-copilot--token-refresh-buffer))
+    (user-error "Copilot token refresh in progress; retry shortly"))
+   (t
+    (ollama-buddy-copilot--refresh-access-token-async)
+    (user-error "Copilot token refresh started; retry shortly"))))
 
-;; Register via the generic provider system
-(ollama-buddy-provider-create
- :name "copilot"
- :prefix ollama-buddy-copilot-marker-prefix
- :endpoint ollama-buddy-copilot-api-endpoint
- :api-key  #'ollama-buddy-copilot--get-access-token
- :api-type 'openai
- :models ollama-buddy-copilot-available-models ; static model list
- :models-endpoint nil                          ; copilot does not allow model discovery through API
- :default-model ollama-buddy-copilot-default-model
- :temperature ollama-buddy-copilot-temperature
- :max-tokens ollama-buddy-copilot-max-tokens
- :extra-headers '(("Editor-Version" . "vscode/1.85.0")
-                  ("Editor-Plugin-Version" . "copilot-chat/0.12.0")
-                  ("Openai-Organization" . "github-copilot")
-                  ("Openai-Intent" . "conversation-panel")
-                  ("User-Agent" . "GitHubCopilotChat/0.12.0")))
+(defun ollama-buddy-copilot--handle-auth-error (status _body)
+  "Handle a Copilot HTTP auth failure with STATUS."
+  (when (memq status '(401 403))
+    (ollama-buddy-copilot--clear-access-token)
+    (message "Copilot authentication error; refreshing access token...")
+    (condition-case nil
+        (ollama-buddy-copilot--refresh-access-token-async)
+      (error nil))))
+
+(defun ollama-buddy-copilot--register-provider ()
+  "Register or refresh the Copilot provider with current settings."
+  (ollama-buddy-provider-create
+   :name "copilot"
+   :prefix ollama-buddy-copilot-marker-prefix
+   :endpoint ollama-buddy-copilot-api-endpoint
+   :api-key  #'ollama-buddy-copilot--get-access-token
+   :api-type 'openai
+   :models ollama-buddy-copilot-available-models
+   :models-endpoint nil
+   :default-model ollama-buddy-copilot-default-model
+   :temperature ollama-buddy-copilot-temperature
+   :max-tokens ollama-buddy-copilot-max-tokens
+   :auth-error-fn #'ollama-buddy-copilot--handle-auth-error
+   :extra-headers '(("Editor-Version" . "vscode/1.85.0")
+                    ("Editor-Plugin-Version" . "copilot-chat/0.12.0")
+                    ("Openai-Organization" . "github-copilot")
+                    ("Openai-Intent" . "conversation-panel")
+                    ("User-Agent" . "GitHubCopilotChat/0.12.0"))))
+
+(ollama-buddy-copilot--register-provider)
+
+;; Refresh the token in the background on load when the saved access
+;; token is missing or expired.
+(when (ollama-buddy-copilot--ensure-oauth-token)
+  (if (ollama-buddy-copilot--token-valid-p 60)
+      (ollama-buddy-copilot--schedule-token-refresh)
+    (condition-case nil
+        (ollama-buddy-copilot--refresh-access-token-async)
+      (error nil))))
 
 (provide 'ollama-buddy-copilot)
 ;;; ollama-buddy-copilot.el ends here

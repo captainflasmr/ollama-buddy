@@ -126,7 +126,9 @@
 Either an alist or a function returning one.  The function form lets
 headers change per request, e.g. a per-session routing ID.")
   (token-count-sym nil
-                   :documentation "Interned symbol for token count storage."))
+                   :documentation "Interned symbol for token count storage.")
+  (auth-error-fn nil
+                 :documentation "Function called with (STATUS BODY) on 401/403."))
 
 ;;; Registry
 ;; ============================================================================
@@ -868,6 +870,7 @@ Optional:
   :max-tokens     - Max tokens integer or nil
   :extra-headers  - Additional HTTP headers: an alist, or a function
                     returning one (evaluated per request)
+  :auth-error-fn  - Function called with (STATUS BODY) on 401/403
 
 Either :models or :models-endpoint (or both) should be provided.
 When both are set, :models-endpoint is tried first with :models as
@@ -902,7 +905,8 @@ Returns the provider struct."
            :temperature (or (plist-get args :temperature) 0.7)
            :max-tokens (plist-get args :max-tokens)
            :extra-headers (plist-get args :extra-headers)
-           :token-count-sym token-sym)))
+           :token-count-sym token-sym
+           :auth-error-fn (plist-get args :auth-error-fn))))
 
     ;; Initialise the token counter symbol
     (set token-sym 0)

@@ -296,6 +296,18 @@ Use `ollama-buddy-toggle-airplane-mode' to toggle."
   :type 'boolean
   :group 'ollama-buddy)
 
+(defun ollama-buddy--normalize-in-buffer-replace (value)
+  "Return a normalized destination override for VALUE.
+The old boolean setting used t to mean force in-buffer.  Preserve the
+known states and map any other truthy value to `in-buffer'."
+  (if (memq value '(nil chat in-buffer auto))
+      value
+    'in-buffer))
+
+(defun ollama-buddy--set-in-buffer-replace (symbol value)
+  "Set SYMBOL to normalized in-buffer override VALUE."
+  (set-default symbol (ollama-buddy--normalize-in-buffer-replace value)))
+
 (defcustom ollama-buddy-in-buffer-replace nil
   "Destination override for commands that operate on a region.
 nil      - honour each command's `:destination' annotation; commands
@@ -303,11 +315,19 @@ nil      - honour each command's `:destination' annotation; commands
 `chat'    - override all region commands to the chat buffer.
 `in-buffer' - override all region commands to stream in-buffer,
            replacing the selection in the source buffer.
-The role menu's W entry cycles through these states."
+The role menu's W entry cycles through these states.  For backwards
+compatibility, a legacy non-nil boolean value is normalized to
+`in-buffer'."
   :type '(choice (const :tag "Honour :destination" nil)
                  (const :tag "Force chat buffer" chat)
                  (const :tag "Force in-buffer" in-buffer))
+  :set #'ollama-buddy--set-in-buffer-replace
   :group 'ollama-buddy)
+
+;; Normalize values set with `setq' before this defcustom was loaded.
+(setq ollama-buddy-in-buffer-replace
+      (ollama-buddy--normalize-in-buffer-replace
+       ollama-buddy-in-buffer-replace))
 
 (defcustom ollama-buddy-image-formats '("\\.png$" "\\.jpg$" "\\.jpeg$" "\\.webp$" "\\.gif$")
   "List of regular expressions matching supported image file formats."
@@ -1676,6 +1696,7 @@ the next model in the sequence is tried.  Set to nil to disable."
     ollama-buddy-remote--streaming-tool-call-acc
     ollama-buddy-remote--streaming-tool-continuation-p
     ollama-buddy-remote--streaming-http-error
+    ollama-buddy-remote--streaming-http-status
     ollama-buddy-remote--tool-continuation-p
     ollama-buddy--reasoning-skip-newlines
     ollama-buddy--reasoning-marker-found
@@ -1747,6 +1768,7 @@ Their values are swapped when switching between chat buffers.")
     ollama-buddy-remote--streaming-tool-call-acc
     ollama-buddy-remote--streaming-tool-continuation-p
     ollama-buddy-remote--streaming-http-error
+    ollama-buddy-remote--streaming-http-status
     ollama-buddy-remote--tool-continuation-p
     ollama-buddy--reasoning-skip-newlines
     ollama-buddy--reasoning-marker-found
@@ -3436,7 +3458,7 @@ When SYSTEM-PROMPT is non-nil, mark as a system prompt."
          (tools-indicator (if (ollama-buddy--model-supports-tools model) "⚒" ""))
          (vision-indicator (if (ollama-buddy--model-supports-vision model) "⊙" ""))
          (thinking-indicator (or (ollama-buddy--thinking-indicator model) ""))
-         (in-buffer-indicator (pcase ollama-buddy-in-buffer-replace
+         (in-buffer-indicator (pcase (ollama-buddy--normalize-in-buffer-replace ollama-buddy-in-buffer-replace)
                                 ('in-buffer "✎")
                                 ('chat "⇢")
                                 (_ "")))
@@ -3750,12 +3772,15 @@ buffer); the other two force every region command to that
 destination."
   (interactive)
   (setq ollama-buddy-in-buffer-replace
-        (pcase ollama-buddy-in-buffer-replace
+        (ollama-buddy--normalize-in-buffer-replace
+         ollama-buddy-in-buffer-replace))
+  (setq ollama-buddy-in-buffer-replace
+        (pcase (ollama-buddy--normalize-in-buffer-replace ollama-buddy-in-buffer-replace)
           ('chat 'in-buffer)
           ('in-buffer nil)
           (_ 'chat)))
   (message "In-buffer destination: %s"
-           (pcase ollama-buddy-in-buffer-replace
+           (pcase (ollama-buddy--normalize-in-buffer-replace ollama-buddy-in-buffer-replace)
              ('chat "all commands -> chat buffer")
              ('in-buffer "all commands -> in-buffer")
              (_ "honour :destination (un-annotated -> chat)"))))
@@ -4351,7 +4376,7 @@ ACTUAL-MODEL is the model being used instead."
                                 (propertize "⚙" 'face '(:weight bold))
                               ""))
            (curl-indicator (if (eq ollama-buddy-communication-backend 'curl) "⇄" ""))
-           (in-buffer-indicator (pcase ollama-buddy-in-buffer-replace
+           (in-buffer-indicator (pcase (ollama-buddy--normalize-in-buffer-replace ollama-buddy-in-buffer-replace)
                                   ('in-buffer "✎")
                                   ('chat "⇢")
                                   (_ "")))

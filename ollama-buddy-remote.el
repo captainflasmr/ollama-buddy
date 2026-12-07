@@ -36,6 +36,8 @@
 (declare-function ollama-buddy-tools--format-args-for-display "ollama-buddy-tools")
 ;; Provider module forward declarations
 (declare-function ollama-buddy-provider--model-is-provider-p "ollama-buddy-provider")
+(declare-function ollama-buddy-provider--get-for-model "ollama-buddy-provider")
+(declare-function ollama-buddy-provider-auth-error-fn "ollama-buddy-provider")
 
 (defvar ollama-buddy-remote--request-start-time nil
   "Timestamp when the current remote request was sent.")
@@ -542,6 +544,9 @@ Used to accumulate incremental tool_calls from OpenAI SSE chunks.")
   "Non-nil when the streaming response had an HTTP error.
 Contains the error body string for display.")
 
+(defvar ollama-buddy-remote--streaming-http-status nil
+  "HTTP status code for a failed streaming response, or nil.")
+
 (defun ollama-buddy-remote--streaming-insert-content (content)
   "Insert CONTENT token into the chat buffer during streaming."
   (when (and content (not (string-empty-p content)))
@@ -574,10 +579,22 @@ If tool calls were accumulated during streaming, executes them and
 sends a continuation request through the same provider."
   (if ollama-buddy-remote--streaming-http-error
       ;; === HTTP ERROR PATH ===
-      (let ((error-body ollama-buddy-remote--streaming-http-error))
+      (let ((error-body ollama-buddy-remote--streaming-http-error)
+            (status ollama-buddy-remote--streaming-http-status))
         (setq ollama-buddy-remote--streaming-http-error nil
+              ollama-buddy-remote--streaming-http-status nil
               ollama-buddy-remote--streaming-tool-call-acc nil
               ollama-buddy-remote--streaming-tool-continuation-p nil)
+        (when (and (memq status '(401 403))
+                   (fboundp 'ollama-buddy-provider--get-for-model)
+                   (fboundp 'ollama-buddy-provider-auth-error-fn))
+          (when-let* ((provider
+                       (ollama-buddy-provider--get-for-model
+                        ollama-buddy--current-model))
+                      (handler
+                       (ollama-buddy-provider-auth-error-fn provider)))
+            (when (functionp handler)
+              (funcall handler status error-body))))
         ;; Try to extract a readable error message from the JSON body
         (let ((error-msg
                (condition-case nil
@@ -815,6 +832,7 @@ PROC is the curl process, OUTPUT is the new chunk of text."
                     (let ((status-code (string-to-number (match-string 1 headers))))
                       (unless (and (>= status-code 200) (< status-code 300))
                         (message "ollama-buddy: HTTP %d error from remote API" status-code)
+                        (setq ollama-buddy-remote--streaming-http-status status-code)
                         ;; Capture remaining body as error
                         (setq ollama-buddy-remote--streaming-http-error
                               (buffer-substring (point) (point-max))))))
@@ -930,7 +948,8 @@ START-POINT is the buffer position where content should be inserted."
         ollama-buddy-remote--streaming-content-extractor content-extractor
         ollama-buddy-remote--streaming-provider-name provider-name
         ollama-buddy-remote--streaming-tool-call-acc nil
-        ollama-buddy-remote--streaming-http-error nil)
+        ollama-buddy-remote--streaming-http-error nil
+        ollama-buddy-remote--streaming-http-status nil)
   ;; Kill any existing active process
   (when (and ollama-buddy--active-process
              (process-live-p ollama-buddy--active-process))
