@@ -4347,7 +4347,7 @@ directory so that project.el and file-relative commands reflect the
 buffer the user launched from."
   (interactive)
   (let* ((caller-dir default-directory)
-         (sessions (ollama-buddy--live-sessions))
+         (sessions (ollama-buddy--user-sessions))
          (session
           (cond
            ;; First run: adopt a leftover chat buffer or create a session.

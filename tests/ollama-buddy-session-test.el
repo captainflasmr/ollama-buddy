@@ -212,6 +212,29 @@ rather than making them unbound."
         (kill-buffer (ollama-buddy-session-buffer session)))
       (delete-directory sessions-dir t))))
 
+(ert-deftest ollama-buddy-test-open-chat-excludes-scratch-from-completion ()
+  "The scratch session never appears in the open-chat completion list."
+  :tags '(core)
+  (ollama-buddy-test--with-clean-sessions
+    (let ((scratch (ollama-buddy--scratch-session))
+          (first (ollama-buddy--create-session "one"))
+          (second (ollama-buddy--create-session "two"))
+          (choices nil))
+      (cl-letf (((symbol-function 'completing-read)
+                 (lambda (_prompt collection &rest _)
+                   (setq choices (mapcar #'car collection))
+                   (caar collection)))
+                ((symbol-function 'ollama-buddy--initialize-chat-buffer)
+                 (lambda () nil)))
+        (with-temp-buffer
+          (ollama-buddy--open-chat)))
+      (should (= 2 (length choices)))
+      (should-not (seq-some (lambda (choice)
+                              (string-match-p "Scratch" choice))
+                            choices))
+      (should (memq ollama-buddy--active-session (list first second)))
+      (should-not (eq scratch ollama-buddy--active-session)))))
+
 (ert-deftest ollama-buddy-test-open-chat-creates-first-session ()
   "Open chat with no live sessions creates and activates one."
   :tags '(core)

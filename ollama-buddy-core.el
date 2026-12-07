@@ -1823,6 +1823,12 @@ to variables those modules later define."
                 (buffer-live-p (ollama-buddy-session-buffer session)))
               ollama-buddy--sessions))
 
+(defun ollama-buddy--user-sessions ()
+  "Return live, user-visible sessions, excluding the scratch session."
+  (seq-remove (lambda (session)
+                (ollama-buddy-session-scratch session))
+              (ollama-buddy--live-sessions)))
+
 (defun ollama-buddy--session-display-name (session)
   "Return a human-readable name for SESSION."
   (or (ollama-buddy-session-name session)
