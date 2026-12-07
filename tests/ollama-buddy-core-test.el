@@ -434,16 +434,16 @@ are loaded, so the real model name is returned without the prefix."
   "The welcome title shows the package and Ollama versions."
   :tags '(core)
   (cl-letf (((symbol-function 'ollama-buddy--package-version)
-             (lambda () "7.8.0"))
+             (lambda () "8.0.0"))
             ((symbol-function 'ollama-buddy--get-version)
              (lambda () "0.40.19")))
-    (should (equal "Ollama Buddy v7.8.0  ·  Ollama v0.40.19"
+    (should (equal "Ollama Buddy v8.0.0  ·  Ollama v0.40.19"
                    (ollama-buddy--version-summary))))
   (cl-letf (((symbol-function 'ollama-buddy--package-version)
-             (lambda () "7.8.0"))
+             (lambda () "8.0.0"))
             ((symbol-function 'ollama-buddy--get-version)
              (lambda () nil)))
-    (should (equal "Ollama Buddy v7.8.0"
+    (should (equal "Ollama Buddy v8.0.0"
                    (ollama-buddy--version-summary)))))
 
 (ert-deftest ollama-buddy-test-intro-visibility-uses-org-properties ()
@@ -768,6 +768,40 @@ list has never loaded, after one retry of the fetch."
   (cl-letf (((symbol-function 'ollama-buddy-annotate--load-existing)
              (lambda (_path) (error "malformed database"))))
     (should-not (ollama-buddy-annotate-validate "/tmp/example.db"))))
+
+(ert-deftest ollama-buddy-test-activity-kinds ()
+  "Activity statuses map to distinct visual indicator kinds."
+  (let ((ollama-buddy--active-process nil)
+        (ollama-buddy--current-token-count 0))
+    (dolist (pair '(("Thinking... [1 2.0]" . thinking)
+                    ("Working..." . waiting)
+                    ("Streaming from OpenCode Go..." . streaming)
+                    ("⚒ Preparing tool call…" . tools)
+                    ("Sending request to OpenAI..." . waiting)
+                    ("Stream Completed [10 tokens, 2.0]" . nil)
+                    ("Stream Cancelled" . nil)
+                    ("Cancelled" . nil)
+                    ("Idle" . nil)
+                    ("CANCELLED" . nil)))
+      (let ((ollama-buddy--status (car pair)))
+        (should (eq (cdr pair) (ollama-buddy--activity-kind))))))
+  (let ((ollama-buddy--active-process nil)
+        (ollama-buddy--current-token-count 1)
+        (ollama-buddy--status "Working... [1 2.0]"))
+    (should (eq 'streaming (ollama-buddy--activity-kind)))))
+
+(ert-deftest ollama-buddy-test-activity-indicator-string ()
+  "The activity indicator is a propertized moving bar."
+  (let ((ollama-buddy-show-activity-indicator t)
+        (ollama-buddy-activity-bar-width 4)
+        (ollama-buddy--activity-frame 0)
+        (ollama-buddy--active-process nil)
+        (ollama-buddy--current-token-count 0)
+        (ollama-buddy--status "Working..."))
+    (let ((bar (ollama-buddy--activity-indicator-string)))
+      (should (string-match-p "█" bar))
+      (should (string-match-p "░" bar))
+      (should (get-text-property 0 'face bar)))))
 
 (provide 'ollama-buddy-core-test)
 ;;; ollama-buddy-core-test.el ends here

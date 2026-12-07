@@ -1484,6 +1484,50 @@ Set to 0 to always show the timer, or nil to disable it."
                  (integer :tag "Seconds"))
   :group 'ollama-buddy)
 
+(defcustom ollama-buddy-show-activity-indicator t
+  "Whether to show an animated activity bar in the chat header.
+The bar distinguishes waiting, thinking, streaming, and tool activity."
+  :type 'boolean
+  :group 'ollama-buddy)
+
+(defcustom ollama-buddy-activity-bar-width 7
+  "Width of the animated activity bar, in characters."
+  :type 'integer
+  :group 'ollama-buddy)
+
+(defcustom ollama-buddy-activity-indicator-interval 0.15
+  "Seconds between activity-bar animation frames."
+  :type 'number
+  :group 'ollama-buddy)
+
+(defface ollama-buddy-activity-thinking-face
+  '((((class color) (background dark)) :foreground "#c678dd" :weight bold)
+    (((class color) (background light)) :foreground "#8e44ad" :weight bold)
+    (t :weight bold))
+  "Face for the thinking activity indicator."
+  :group 'ollama-buddy)
+
+(defface ollama-buddy-activity-streaming-face
+  '((((class color) (background dark)) :foreground "#98c379" :weight bold)
+    (((class color) (background light)) :foreground "#2e7d32" :weight bold)
+    (t :weight bold))
+  "Face for the streaming activity indicator."
+  :group 'ollama-buddy)
+
+(defface ollama-buddy-activity-tools-face
+  '((((class color) (background dark)) :foreground "#e5c07b" :weight bold)
+    (((class color) (background light)) :foreground "#b26a00" :weight bold)
+    (t :weight bold))
+  "Face for the tool activity indicator."
+  :group 'ollama-buddy)
+
+(defface ollama-buddy-activity-waiting-face
+  '((((class color) (background dark)) :foreground "#61afef" :weight bold)
+    (((class color) (background light)) :foreground "#1565c0" :weight bold)
+    (t :weight bold))
+  "Face for the waiting activity indicator."
+  :group 'ollama-buddy)
+
 (defvar ollama-buddy--response-wait-start nil
   "Timestamp (`float-time') when the current request was sent, nil when idle.")
 
@@ -1521,6 +1565,12 @@ Plist keys are `:eval-count', `:prompt-eval-count',
 
 (defvar ollama-buddy--token-update-timer nil
   "Timer for updating token rate display.")
+
+(defvar ollama-buddy--activity-frame 0
+  "Current animation frame for the chat activity indicator.")
+
+(defvar ollama-buddy--activity-timer nil
+  "Timer driving the animated activity indicator.")
 
 (defvar ollama-buddy--last-token-count 0
   "Token count at last update interval.")
@@ -4296,12 +4346,93 @@ Returns a propertized string with the SVG image."
               bar-text)))))
     ""))
 
+(defun ollama-buddy--activity-kind ()
+  "Return the current activity kind, or nil when idle.
+Kinds are `thinking', `streaming', `tools', and `waiting'."
+  (let* ((status (downcase (or ollama-buddy--status "")))
+         (terminal (string-match-p
+                    "\\(?:completed\\|finished\\|cancelled\\|canceled\\|interrupted\\|error\\|failed\\|offline\\|idle\\)"
+                    status))
+         (process-live
+          (and (bound-and-true-p ollama-buddy--active-process)
+               (process-live-p ollama-buddy--active-process)))
+         (active (and (not terminal)
+                      (or process-live
+                          (string-match-p "\\.\\.\\.\\|…\\|\\[" status)))))
+    (when active
+      (cond
+       ((string-match-p "think" status) 'thinking)
+       ((string-match-p "⚒\\|tool" status) 'tools)
+       ((string-match-p "stream" status) 'streaming)
+       ((string-match-p "working" status)
+        (if (> (or ollama-buddy--current-token-count 0) 0)
+            'streaming
+          'waiting))
+       ((string-match-p "sending\\|loading\\|waiting" status) 'waiting)
+       (process-live 'streaming)
+       (t nil)))))
+
+(defun ollama-buddy--activity-face (kind)
+  "Return the activity face for KIND."
+  (pcase kind
+    ('thinking 'ollama-buddy-activity-thinking-face)
+    ('streaming 'ollama-buddy-activity-streaming-face)
+    ('tools 'ollama-buddy-activity-tools-face)
+    (_ 'ollama-buddy-activity-waiting-face)))
+
+(defun ollama-buddy--activity-indicator-string ()
+  "Return the animated activity-bar string for the current status."
+  (when (and ollama-buddy-show-activity-indicator
+             (ollama-buddy--activity-kind))
+    (let* ((kind (ollama-buddy--activity-kind))
+           (width (max 1 ollama-buddy-activity-bar-width))
+           (cycle (* 2 (1- width)))
+           (position (if (<= cycle 0)
+                         0
+                       (let ((p (mod ollama-buddy--activity-frame cycle)))
+                         (if (< p width) p (- cycle p)))))
+           (parts (make-list width "░")))
+      (setcar (nthcdr position parts) "█")
+      (concat (propertize (mapconcat #'identity parts "")
+                          'face (ollama-buddy--activity-face kind))
+              " "))))
+
+(defun ollama-buddy--activity-tick ()
+  "Advance the activity animation and refresh header lines."
+  (if (ollama-buddy--activity-kind)
+      (progn
+        (setq ollama-buddy--activity-frame
+              (1+ ollama-buddy--activity-frame))
+        (force-mode-line-update t))
+    (ollama-buddy--activity-stop)))
+
+(defun ollama-buddy--activity-start ()
+  "Start the activity animation timer when needed."
+  (unless (timerp ollama-buddy--activity-timer)
+    (setq ollama-buddy--activity-timer
+          (run-with-timer 0 ollama-buddy-activity-indicator-interval
+                          #'ollama-buddy--activity-tick))))
+
+(defun ollama-buddy--activity-stop ()
+  "Stop the activity animation timer and reset its frame."
+  (when (timerp ollama-buddy--activity-timer)
+    (cancel-timer ollama-buddy--activity-timer)
+    (setq ollama-buddy--activity-timer nil))
+  (setq ollama-buddy--activity-frame 0))
+
+(defun ollama-buddy--activity-sync ()
+  "Start or stop the activity animation for the current status."
+  (if (ollama-buddy--activity-kind)
+      (ollama-buddy--activity-start)
+    (ollama-buddy--activity-stop)))
+
 (defun ollama-buddy--update-status (status &optional original-model actual-model)
   "Update the Ollama status and refresh the display.
 STATUS is the current operation status.
 ORIGINAL-MODEL is the model that was requested.
 ACTUAL-MODEL is the model being used instead."
   (setq ollama-buddy--status status)
+  (ollama-buddy--activity-sync)
   (when ollama-buddy-show-context-percentage
     (ollama-buddy--calculate-prompt-context-percentage))
   (ollama-buddy--update-unguarded-header-face)
@@ -4392,45 +4523,48 @@ ACTUAL-MODEL is the model being used instead."
                                (propertize (format "~%c" (aref tone 0))
                                            'face '(:weight bold))))))
       (setq header-line-format
-            (replace-regexp-in-string
-             "%" "%%"
-            (concat
-             (format "%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s %s%s%s %s%s%s"
-                     airplane-indicator
-                     curl-indicator
-                     scroll-indicator
-                     (if ollama-buddy-streaming-enabled "" "x")
-                     (ollama-buddy--add-context-to-status-format)
-                     (if ollama-buddy-global-system-prompt-enabled "" "<")
-                     history
-                     cloud-indicator
-                     tools-indicator
-                     auto-exec-indicator
-                     unguarded-indicator
-                     vision-indicator
-                     thinking-indicator
-                     in-buffer-indicator
-                     attachment-indicator
-                     web-search-indicator
-                     rag-indicator
-                     (if (and ollama-buddy-hide-reasoning
-                              (not ollama-buddy-collapse-thinking)) "V" "")
-                     tone-indicator
-                     format-indicator
+            (list '(:eval (ollama-buddy--activity-indicator-string))
+                  (replace-regexp-in-string
+                   "%" "%%"
+                   (concat
+                    (format "%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s %s%s%s %s%s%s"
+                            airplane-indicator
+                            curl-indicator
+                            scroll-indicator
+                            (if ollama-buddy-streaming-enabled "" "x")
+                            (ollama-buddy--add-context-to-status-format)
+                            (if ollama-buddy-global-system-prompt-enabled "" "<")
+                            history
+                            cloud-indicator
+                            tools-indicator
+                            auto-exec-indicator
+                            unguarded-indicator
+                            vision-indicator
+                            thinking-indicator
+                            in-buffer-indicator
+                            attachment-indicator
+                            web-search-indicator
+                            rag-indicator
+                            (if (and ollama-buddy-hide-reasoning
+                                     (not ollama-buddy-collapse-thinking)) "V" "")
+                            tone-indicator
+                            format-indicator
 
-                     (ollama-buddy--update-multishot-status)
-                     (propertize (if (ollama-buddy--check-status) "" " OFFLINE")
-                                 'face '(:weight bold))
+                            (ollama-buddy--update-multishot-status)
+                            (propertize (if (ollama-buddy--check-status) "" " OFFLINE")
+                                        'face '(:weight bold))
 
-                     (if (ollama-buddy--check-status)
-                         (propertize model 'face `(:weight bold :box (:line-width 1 :style flat-button)))
-                       (propertize model 'face `(:weight bold :inherit shadow :box (:line-width 1 :style flat-button))))
-                     status
-                     system-indicator
-                     (or params ""))
-             (when (and original-model actual-model (not (string= original-model actual-model)))
-               (propertize (format " [Using %s instead of %s]" actual-model original-model)
-                           'face '(:foreground "orange" :weight bold)))))))))
+                            (if (ollama-buddy--check-status)
+                                (propertize model 'face `(:weight bold :box (:line-width 1 :style flat-button)))
+                              (propertize model 'face `(:weight bold :inherit shadow :box (:line-width 1 :style flat-button))))
+                            status
+                            system-indicator
+                            (or params ""))
+                    (when (and original-model actual-model
+                               (not (string= original-model actual-model)))
+                      (propertize (format " [Using %s instead of %s]"
+                                          actual-model original-model)
+                                  'face '(:foreground "orange" :weight bold))))))))))
 
 (defun ollama-buddy--update-unguarded-header-face ()
   "Apply or remove the red header-line background for unguarded mode."

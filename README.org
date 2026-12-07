@@ -33,6 +33,14 @@ For a deeper dive have a ganders at:
 
 - [[file:README-full.org][Full README]] -- Detailed README tutorials, transient menu guide, and role setup
 
+* What's New in 8.0.0
+
+8.0.0 is a visual-feedback and hardening release built on the 7.8.0 workflow update.
+
+- *Animated activity bar* -- The chat header now shows a colored pulsing bar while the LLM is working.  Blue means waiting, magenta thinking, green streaming, and orange tool execution; the bar returns to idle when the response completes or is cancelled.
+- *Clear completion and cancel states* -- Terminal statuses such as =Stream Completed= and =Stream Cancelled= stop the animation immediately, including the no-process cancel path.
+- *Review hardening* -- Session teardown/callback safety, provider secret handling, scratch-session completion filtering, rewrite completion/overlay safety, remote usage metrics, legacy in-buffer normalization, and Copilot token lifecycle fixes are included.
+
 * What's New in 7.8.0
 
 7.8.0 is a broad workflow release rather than a single feature.  The main changes are:
@@ -97,6 +105,7 @@ Submit queries, swap models, view token usage and statistics:
 - *Model Management* -- Provider-grouped Ollama local/cloud and external model lists; local/cloud pull, copy, delete, unload, and launch actions; external models select/info only; categorized recommendations; cloud model support
 - *Multishot & Benchmark* -- Send the same prompt to multiple models simultaneously; benchmark all models in one command with per-model timeout
 - *Parameters* -- Full control over temperature, top_k, top_p, and all Ollama API options
+- *Activity Indicator* -- A colored pulsing bar in the header line distinguishes waiting, thinking, streaming, and tool execution.
 - *Token Tracking* -- Real-time token usage statistics with graphs
 - *Skills* -- Specialized AI personas and task-specific instructions integrated into the User Prompts library; use =/skill= slash command or =@skill(name)= for inline expansion
 - *RAG* -- Index local documents and source code; retrieve relevant context via semantic search; inline =@rag(query)= syntax; configurable embedding backend (Ollama =/api/embed= or any OpenAI-compatible =/v1/embeddings= service, e.g. LM Studio)
@@ -106,6 +115,7 @@ Submit queries, swap models, view token usage and statistics:
 
 | Version | Summary                                                                                                                                                                                                                   |
 |---------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| *8.0.0* | Visual activity feedback: an animated header bar distinguishes waiting, thinking, streaming, and tool execution, and now stops cleanly on completion or cancel.  Includes the 7.8.0 review hardening.  See [[*What's New in 8.0.0][What's New in 8.0.0]]. |
 | *7.8.0* | Major workflow release: transient-first menus, concurrent sessions, in-buffer polish, prompt-library consolidation, Copilot provider normalization, provider-grouped model management, tool-aware history, and a rationalised keymap.  See [[*What's New in 7.8.0][What's New in 7.8.0]]. |
 | *7.7.0* | Named thinking levels and real =think: false= support; exact final-chunk token metrics; official cloud balance/usage report via API key; cloud structured-output guard; local-first Model Management ordering; refreshed Recommended Models and launch registry; removed cookie-based and OpenCode usage tracking. |
 | *7.6.2* | OpenCode Go requests send the required =x-opencode-session= header (stable UUID plus identifying User-Agent); model discovery clears its "Fetching ... models..." status; in-buffer rewrite supports provider-prefixed models (e.g. =n:=). |

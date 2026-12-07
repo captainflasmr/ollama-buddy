@@ -2958,6 +2958,7 @@ Local Ollama models use the @code{o:} prefix when remote models are available, o
 The header line shows compact status indicators:
 
 @itemize @bullet
+@item @code{█/░} - Animated activity bar; its color distinguishes waiting, thinking, streaming, and tool execution
 @item @code{✈} - Airplane mode active (local Ollama only, internet blocked)
 @item @code{☁} - Currently using an Ollama cloud model
 @item @code{⚒} - Tool calling enabled AND model supports tools

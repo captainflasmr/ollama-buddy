@@ -4266,6 +4266,7 @@ available, or no prefix when only local models are present.
 :END:
 The header line shows compact status indicators:
 
+- =█/░= - Animated activity bar; its color distinguishes waiting, thinking, streaming, and tool execution
 - =✈= - Airplane mode active (local Ollama only, internet blocked)
 - =☁= - Currently using an Ollama cloud model
 - =⚒= - Tool calling enabled AND model supports tools

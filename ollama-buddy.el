@@ -1,7 +1,7 @@
 ;;; ollama-buddy.el --- Friendly AI assistant for Ollama and cloud LLMs -*- lexical-binding: t; -*-
 ;;
 ;; Author: James Dyer <captainflasmr@gmail.com>
-;; Version: 7.8.0
+;; Version: 8.0.0
 ;; Package-Requires: ((emacs "29.1") (transient "0.4.0"))
 ;; Keywords: applications, tools, convenience
 ;; URL: https://github.com/captainflasmr/ollama-buddy
@@ -5539,6 +5539,7 @@ Modifies the variable in place."
     (progn
       ;; otherwise regenerate/reset the prompt
       (put 'ollama-buddy--cycle-prompt-history 'history-position -1)
+      (ollama-buddy--update-status "Idle")
       (with-current-buffer ollama-buddy--chat-buffer
         (let ((inhibit-read-only t))
           (goto-char (point-max))

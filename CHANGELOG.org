@@ -8,6 +8,30 @@
 
 * Versions
 
+** <2026-12-07 Mon> *8.0.0*
+
+Animated activity feedback plus hardening from the 7.8.0 review.
+
+*** Features
+
+- *Animated activity indicator* -- The chat header now includes a colored pulsing bar while the LLM is active.  Blue indicates waiting, magenta thinking, green streaming, and orange tool execution; the bar disappears when the request finishes.
+
+*** Bug Fixes
+
+- *Activity bar stops after completion or cancel* -- The header activity bar now returns to idle for terminal statuses such as =Stream Completed= and =Stream Cancelled=, and the no-process cancel path resets the status to =Idle=.  This prevents the green streaming pulse from continuing after a response has finished or been cancelled.
+
+- *Session teardown and async safety* -- Killing the last session no longer unbinds variables owned by optional modules, callbacks belonging to dead sessions are dropped instead of running against another session, and provider API keys are passed to curl through mode-0600 header files rather than command-line arguments.
+
+- *Scratch session hidden from completion* -- The disposable scratch chat no longer appears in the open-chat completion list.
+
+- *Rewrite completion and overlay safety* -- Empty responses and HTTP errors restore the original text, large rewrites skip word-level smerge refinement via =ollama-buddy-rewrite-refine-max-chars=, and pending rewrite text uses a dedicated overlay so accepting or hiding a rewrite no longer removes unrelated overlays or font-lock faces.
+
+- *Remote usage metrics* -- OpenAI-compatible, Claude, and Gemini usage fields are captured and shown in remote response property drawers.
+
+- *Legacy in-buffer override normalized* -- The old boolean =ollama-buddy-in-buffer-replace= value =t= is now normalized to =in-buffer= instead of being displayed as “honour :destination”.  This prevents upgraded configurations from silently forcing destructive in-place replacements while the UI claims to follow each command's destination.
+
+- *Copilot token lifecycle* -- Copilot access tokens are persisted with their expiry, refreshed in the background before expiry, and invalidated on HTTP 401/403 so the next request re-authenticates instead of looping on a stale token.  Copilot settings changes now re-register the provider immediately rather than requiring an Emacs restart.
+
 ** <2026-12-03 Thu> *7.8.0*
 
 Chat keybinding rationalisation and transient sub-menus.
@@ -67,12 +91,6 @@ Chat keybinding rationalisation and transient sub-menus.
 - *Duplicate parameter-menu key* -- "Use MMAP" no longer shares the =m= key with "Min P"; it is now bound to =U=.
 
 - *Model info spacing* -- Remote model-info output no longer leaves excess blank lines before the next prompt; the information block is trimmed to a single separating blank line.
-
-- *Rewrite diff responsiveness and overlay safety* -- Completed in-buffer rewrites now skip word-level smerge refinement when the combined original/new text exceeds =ollama-buddy-rewrite-refine-max-chars= (default 4000), avoiding a synchronous external diff freeze.  Pending rewrite text is styled with a dedicated overlay, so accepting or hiding a rewrite no longer removes unrelated overlays or strips font-lock faces.
-
-- *Legacy in-buffer override normalized* -- The old boolean =ollama-buddy-in-buffer-replace= value =t= is now normalized to =in-buffer= instead of being displayed as “honour :destination”.  This prevents upgraded configurations from silently forcing destructive in-place replacements while the UI claims to follow each command's destination.
-
-- *Copilot token lifecycle* -- Copilot access tokens are persisted with their expiry, refreshed in the background before expiry, and invalidated on HTTP 401/403 so the next request re-authenticates instead of looping on a stale token.  Copilot settings changes now re-register the provider immediately rather than requiring an Emacs restart.
 
 *** Documentation
 
