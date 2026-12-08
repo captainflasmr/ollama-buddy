@@ -33,6 +33,12 @@ For a deeper dive have a ganders at:
 
 - [[file:README-full.org][Full README]] -- Detailed README tutorials, transient menu guide, and role setup
 
+* What's New in 8.0.1
+
+8.0.1 adds an experimental, opt-in live Markdown-to-Org streaming path.  It is off by default, so existing behaviour is unchanged.
+
+- *Live Org conversion (experimental, opt-in)* -- Complete Markdown lines can now be converted to Org as they stream.  Fenced code blocks are tracked across chunks, the final whole-response conversion is skipped to avoid double conversion, and both local and remote streaming paths are supported.  Enable it with =ollama-buddy-stream-live-conversion= or =L= in the transient; it requires =ollama-buddy-convert-markdown-to-org=.
+
 * What's New in 8.0.0
 
 8.0.0 is a visual-feedback and hardening release built on the 7.8.0 workflow update.
@@ -104,6 +110,7 @@ Submit queries, swap models, view token usage and statistics:
 - *Roles & Presets* -- Switchable command configurations (developer, writer, tutor, documenter, custom); each command carries a =:destination= hint (=chat= or =in-buffer=) so rewrites go to the right place automatically
 - *Sessions & History* -- Run several chat sessions concurrently, each with its own model, history, attachments, and in-flight request; save/load conversations and navigate prompt history; role-menu queries go to a disposable scratch session narrowed to the response while it streams (=ollama-buddy-narrow-scratch-response=) and requests are stateless unless =ollama-buddy-scratch-share-context= is set
 - *Thinking Block Folding* -- Reasoning output from Ollama models, local and cloud (=<think>= tags and API thinking fields), rendered as collapsible org headings; =TAB= on the heading to peek mid-stream
+- *Live Org Conversion (experimental, opt-in)* -- Convert complete Markdown lines to Org as they stream, tracking fenced code blocks across chunks and skipping the final whole-response conversion to avoid double conversion.  Off by default; set =ollama-buddy-stream-live-conversion= to =t= or press =L= in the transient.  Requires Markdown conversion; an unfinished line appears at the next newline or when the response ends.
 - *File Attachments* -- Attach files to conversations; native image input is supported for Ollama vision models, local and cloud where advertised.
 - *Model Management* -- Provider-grouped Ollama local/cloud and external model lists; local/cloud pull, copy, delete, unload, and launch actions; external models select/info only; categorized recommendations; cloud model support
 - *Multishot & Benchmark* -- Send the same prompt to multiple models simultaneously; benchmark all models in one command with per-model timeout
@@ -119,6 +126,7 @@ Submit queries, swap models, view token usage and statistics:
 
 | Version | Summary                                                                                                                                                                                                                   |
 |---------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| *8.0.1* | Experimental, opt-in live line-buffered Markdown-to-Org conversion during streaming; enable =ollama-buddy-stream-live-conversion= or press =L= in the transient.  Existing behaviour is unchanged while the option is nil.  See [[*What's New in 8.0.1][What's New in 8.0.1]]. |
 | *8.0.0* | Visual activity feedback: an animated header bar distinguishes waiting, thinking, streaming, and tool execution, and now stops cleanly on completion or cancel.  The top-level transient's primary group is renamed Quick Actions.  Includes the 7.8.0 review hardening.  See [[*What's New in 8.0.0][What's New in 8.0.0]]. |
 | *7.8.0* | Major workflow release: transient-first menus, concurrent sessions, in-buffer polish, prompt-library consolidation, Copilot provider normalization, provider-grouped model management, tool-aware history, and a rationalised keymap.  See [[*What's New in 7.8.0][What's New in 7.8.0]]. |
 | *7.7.0* | Named thinking levels and real =think: false= support; exact final-chunk token metrics; official cloud balance/usage report via API key; cloud structured-output guard; local-first Model Management ordering; refreshed Recommended Models and launch registry; removed cookie-based and OpenCode usage tracking. |

@@ -17,6 +17,7 @@
 (require 'url)
 (require 'cl-lib)
 (require 'ollama-buddy-core)
+(require 'ollama-buddy-stream)
 
 ;; Web search forward declarations
 (declare-function ollama-buddy-web-search-process-inline "ollama-buddy-web-search")
@@ -212,6 +213,7 @@ This must be called within a `let' that binds `inhibit-read-only' to t."
       (insert "\n\n")
       (setq start-point (point))
       (insert "Loading response...")
+      (ollama-buddy-stream-start 2)
       (ollama-buddy--narrow-scratch-response-live start-point)
       (setq ollama-buddy-remote--request-start-time (float-time)
             ollama-buddy--last-response-metrics nil)
@@ -321,7 +323,8 @@ TOKEN-COUNT-SYMBOL is the symbol to set with the token count."
       (ollama-buddy--update-status
        (format "Finished [%d tokens in %.1fs, %.1f]"
                (symbol-value token-count-symbol)
-               elapsed-time token-rate)))))
+               elapsed-time token-rate)))
+    (ollama-buddy-stream-clear)))
 
 ;;; Error handling
 ;; ============================================================================
@@ -339,7 +342,8 @@ ERROR-INFO is a string with error details."
       (insert "Details: " error-info "\n")
       (insert "\n\n*** FAILED")
       (ollama-buddy--prepare-prompt-area)
-      (ollama-buddy--update-status "Failed - JSON parse error"))))
+      (ollama-buddy--update-status "Failed - JSON parse error"))
+    (ollama-buddy-stream-clear)))
 
 (defun ollama-buddy-remote--http-status-message (code)
   "Return a human-readable message for HTTP status CODE."
@@ -562,7 +566,7 @@ Contains the error body string for display.")
                (old-window-start (and window (window-start window))))
           (save-excursion
             (goto-char (point-max))
-            (insert content))
+            (ollama-buddy-stream-insert-text content))
           (ollama-buddy--narrow-scratch-response-live
            ollama-buddy-remote--streaming-start-point)
           (when window
@@ -615,9 +619,18 @@ sends a continuation request through the same provider."
                 (goto-char (point-max))
                 (insert (format "\n\nAPI Error: %s\n" error-msg))
                 (ollama-buddy--prepare-prompt-area)
-                (ollama-buddy--update-status "API error"))))))
+                (ollama-buddy--update-status "API error"))
+              (ollama-buddy-stream-clear)))))
 
     ;; === NORMAL/TOOL PATH ===
+    ;; Emit any buffered partial line before completion handling.
+    (when (buffer-live-p (get-buffer ollama-buddy--chat-buffer))
+      (with-current-buffer (get-buffer ollama-buddy--chat-buffer)
+        (let ((inhibit-read-only t))
+          (save-excursion
+            (goto-char (point-max))
+            (ollama-buddy-stream-flush-insert)))))
+
     (let* ((content ollama-buddy-remote--streaming-response)
            (start-point ollama-buddy-remote--streaming-start-point)
            (prompt ollama-buddy-remote--streaming-prompt)
@@ -648,8 +661,10 @@ sends a continuation request through the same provider."
           (with-current-buffer ollama-buddy--chat-buffer
             (let* ((inhibit-read-only t)
                    (window (get-buffer-window ollama-buddy--chat-buffer t)))
-              ;; Convert markdown to org in-place if enabled
-              (when (and ollama-buddy-convert-markdown-to-org start-point)
+              ;; Convert markdown to org in-place if enabled.  When live
+              ;; conversion already emitted Org, leave the buffer alone.
+              (when (and ollama-buddy-convert-markdown-to-org start-point
+                         (not (ollama-buddy-stream-used-p)))
                 (ollama-buddy--md-to-org-convert-region start-point (point-max)))
               ;; Write to register
               (let* ((reg-char ollama-buddy-default-register)
@@ -685,7 +700,8 @@ sends a continuation request through the same provider."
               (ollama-buddy--maybe-goto-prompt window start-point)
               (ollama-buddy--update-status
                (format "Finished [%d tokens in %.1fs, %.1f]"
-                       token-count elapsed-time token-rate)))))
+                       token-count elapsed-time token-rate)))
+            (ollama-buddy-stream-clear)))
         ;; Auto-save transcript
         (when (fboundp 'ollama-buddy--autosave-transcript)
           (ollama-buddy--autosave-transcript))
@@ -756,7 +772,19 @@ TOOL-CONTINUATION-P is non-nil if this is already a continuation."
              (batch-tool-results
               (mapcar (lambda (r)
                         `((content . ,(alist-get 'content r))))
-                      tool-results)))
+                      tool-results))
+             ;; The streamed buffer text is deleted by the rebuild.  When
+             ;; live conversion was active, show converted response text.
+             (display-content
+              (if (and content (not (string-empty-p content))
+                       ollama-buddy-convert-markdown-to-org
+                       (ollama-buddy-stream-used-p))
+                  (with-temp-buffer
+                    (insert content)
+                    (ollama-buddy--md-to-org-convert-region
+                     (point-min) (point-max))
+                    (buffer-string))
+                content)))
 
         ;; Rebuild buffer with structured tool batch display
         (when (buffer-live-p (get-buffer ollama-buddy--chat-buffer))
@@ -767,7 +795,10 @@ TOOL-CONTINUATION-P is non-nil if this is already a continuation."
               (ollama-buddy--rebuild-tool-batch
                batch-start model batch-tool-calls batch-tool-results
                nil  ; thinking-content
-               (when (and content (not (string-empty-p content))) content)))))
+               (when (and display-content
+                          (not (string-empty-p display-content)))
+                 display-content))
+              (ollama-buddy-stream-clear))))
 
         ;; Add tool results to history (OpenAI format with tool_call_id)
         (when ollama-buddy-history-enabled
@@ -899,8 +930,10 @@ PROC is the curl process, EVENT is the status event string."
             (with-current-buffer ollama-buddy--chat-buffer
               (let ((inhibit-read-only t))
                 (goto-char (point-max))
+                (ollama-buddy-stream-flush-insert)
                 (insert "\n\n*** CANCELLED")
-                (ollama-buddy--prepare-prompt-area)))))
+                (ollama-buddy--prepare-prompt-area))
+              (ollama-buddy-stream-clear))))
          (t
           (ollama-buddy--update-status
            (format "Remote streaming failed: %s" event))
@@ -908,9 +941,11 @@ PROC is the curl process, EVENT is the status event string."
             (with-current-buffer ollama-buddy--chat-buffer
               (let ((inhibit-read-only t))
                 (goto-char (point-max))
+                (ollama-buddy-stream-flush-insert)
                 (insert (format "\n\nError: streaming failed: %s" event))
                 (insert "\n\n*** FAILED")
-                (ollama-buddy--prepare-prompt-area)))))))
+                (ollama-buddy--prepare-prompt-area))
+              (ollama-buddy-stream-clear))))))
     (error
      (message "Error in remote streaming sentinel: %s" (error-message-string err)))))
 

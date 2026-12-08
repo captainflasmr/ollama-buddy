@@ -1,7 +1,7 @@
 ;;; ollama-buddy.el --- Friendly AI assistant for Ollama and cloud LLMs -*- lexical-binding: t; -*-
 ;;
 ;; Author: James Dyer <captainflasmr@gmail.com>
-;; Version: 8.0.0
+;; Version: 8.0.1
 ;; Package-Requires: ((emacs "29.1") (transient "0.4.0"))
 ;; Keywords: applications, tools, convenience
 ;; URL: https://github.com/captainflasmr/ollama-buddy
@@ -118,6 +118,7 @@
 (require 'savehist)
 (require 'iso8601)
 (require 'ollama-buddy-core)
+(require 'ollama-buddy-stream)
 (require 'ollama-buddy-project) ;; Added by user instruction
 (require 'ollama-buddy-transient nil t)
 (require 'ollama-buddy-user-prompts)
@@ -748,7 +749,9 @@ registers the heading for toggle-all."
         (save-excursion
           (goto-char (marker-position heading-marker))
           (when (re-search-forward "^\\*\\*\\* Response\n+" nil t)
-            (setq ollama-buddy--response-start-position (copy-marker (point))))))))
+            (setq ollama-buddy--response-start-position (copy-marker (point))))))
+      ;; Live conversion now runs below a level-3 Response heading.
+      (ollama-buddy-stream-set-level 3)))
   ;; Clean up
   (setq ollama-buddy--thinking-content-accumulator nil))
 
@@ -2096,6 +2099,24 @@ Returns the full prompt text ready to be sent."
   (message "Markdown to Org conversion: %s"
            (if ollama-buddy-convert-markdown-to-org "enabled" "disabled")))
 
+(defun ollama-buddy-toggle-stream-live-conversion ()
+  "Toggle experimental line-by-line Markdown to Org conversion.
+This is opt-in and disabled by default.  When enabled, complete lines
+are converted as they arrive instead of converting the whole response
+at the end.  Requires `ollama-buddy-convert-markdown-to-org'."
+  (interactive)
+  (setq ollama-buddy-stream-live-conversion
+        (not ollama-buddy-stream-live-conversion))
+  (ollama-buddy--update-status
+   (if ollama-buddy-stream-live-conversion
+       "Live Org (experimental) enabled"
+     "Live Org (experimental) disabled"))
+  (message "Live Org conversion (experimental): %s%s"
+           (if ollama-buddy-stream-live-conversion "enabled" "disabled")
+           (if ollama-buddy-convert-markdown-to-org
+               ""
+             " (enable Markdown conversion first)")))
+
 (defun ollama-buddy--ensure-sessions-directory ()
   "Create the ollama-buddy sessions directory if it doesn't exist."
   (unless (file-directory-p ollama-buddy-sessions-directory)
@@ -3047,7 +3068,8 @@ TCP packets split a JSON object across multiple filter calls."
                 (if is-auth-error
                     (insert (format "\n\n*Authentication Error:* %s\n\nPlease sign in using =C-c A= or =M-x ollama-buddy-cloud-signin=" error-msg))
                   (insert (format "\n\n*Error:* %s" error-msg)))
-                (ollama-buddy--prepare-prompt-area))))
+                (ollama-buddy--prepare-prompt-area)))
+            (ollama-buddy-stream-clear))
           ;; Clean up timers - the request is over
           (when ollama-buddy--token-update-timer
             (cancel-timer ollama-buddy--token-update-timer)
@@ -3256,10 +3278,10 @@ TCP packets split a JSON object across multiple filter calls."
                   (if (and ollama-buddy--reasoning-skip-newlines
                            (not ollama-buddy--in-reasoning-section))
                       (let ((cleaned-text (replace-regexp-in-string "\\`[\n\r]+" "" text)))
-                        (insert cleaned-text)
+                        (ollama-buddy-stream-insert-text cleaned-text)
                         (unless (string-empty-p cleaned-text)
                           (setq ollama-buddy--reasoning-skip-newlines nil)))
-                    (insert text))))
+                    (ollama-buddy-stream-insert-text text))))
               
               ;; Track the complete response for history
               (when (boundp 'ollama-buddy--current-response)
@@ -3292,6 +3314,10 @@ TCP packets split a JSON object across multiple filter calls."
               (when (eq (alist-get 'done json-data) t)
                 ;; Cancel the response wait timer immediately on completion
                 (ollama-buddy--cancel-response-wait-timer)
+
+                ;; Emit a final unterminated line before deciding between
+                ;; the tool-batch and normal completion paths.
+                (ollama-buddy-stream-flush-insert)
 
                 (let ((batch-start (if (markerp ollama-buddy--turn-start-position)
                                        (marker-position ollama-buddy--turn-start-position)
@@ -3366,6 +3392,10 @@ TCP packets split a JSON object across multiple filter calls."
                            tool-results
                            thinking-content
                            response-text)
+
+                          ;; The live streamed text was replaced by the
+                          ;; rebuilt batch; a continuation starts fresh.
+                          (ollama-buddy-stream-clear)
 
                           ;; Add tool results to history
                           (dolist (result tool-results)
@@ -3448,7 +3478,9 @@ TCP packets split a JSON object across multiple filter calls."
                            'ollama-buddy-response-post-process-functions
                            region-start region-end))))
 
-                    ;; Convert the response from markdown to org format if enabled
+                    ;; Convert the response from markdown to org format if
+                    ;; enabled.  When live conversion already emitted Org,
+                    ;; only the register copy needs converting.
                     (when ollama-buddy-convert-markdown-to-org
                       (let* ((clean-response
                               (let ((extracted (ollama-buddy--extract-thinking-from-response
@@ -3460,22 +3492,25 @@ TCP packets split a JSON object across multiple filter calls."
                                                   (buffer-string))))
                         (set-register ollama-buddy-default-register converted-content))
 
-                      (when ollama-buddy--response-start-position
-                        (let ((offset (if (save-excursion
-                                            (goto-char ollama-buddy--response-start-position)
-                                            (re-search-backward "^\\*\\*\\* Response$" nil t))
-                                          3 2)))
-                          (ollama-buddy--md-to-org-convert-region
-                           ollama-buddy--response-start-position
-                           (point-max)
-                           offset))
-                        ;; Reset the marker after conversion
-                        (when (markerp ollama-buddy--response-start-position)
-                          (set-marker ollama-buddy--response-start-position nil))
-                        (setq ollama-buddy--response-start-position nil)))
+                      (unless (ollama-buddy-stream-used-p)
+                        (when ollama-buddy--response-start-position
+                          (let ((offset (if (save-excursion
+                                              (goto-char ollama-buddy--response-start-position)
+                                              (re-search-backward "^\\*\\*\\* Response$" nil t))
+                                            3 2)))
+                            (ollama-buddy--md-to-org-convert-region
+                             ollama-buddy--response-start-position
+                             (point-max)
+                             offset))))
+                      ;; Reset the marker after conversion
+                      (when (markerp ollama-buddy--response-start-position)
+                        (set-marker ollama-buddy--response-start-position nil))
+                      (setq ollama-buddy--response-start-position nil))
 
                     (unless ollama-buddy-convert-markdown-to-org
                       (set-register ollama-buddy-default-register ollama-buddy--current-response))
+
+                    (ollama-buddy-stream-clear)
 
                     (makunbound 'ollama-buddy--current-response)
 
@@ -3694,6 +3729,11 @@ TCP packets split a JSON object across multiple filter calls."
              (old-point (and window (window-point window)))
              (old-window-start (and window (window-start window))))
 
+        ;; Emit any buffered partial line before the completion notice.
+        (save-excursion
+          (goto-char (point-max))
+          (ollama-buddy-stream-flush-insert))
+
         ;; Preserve accumulated thinking content before inserting completion msg
         (ollama-buddy--finalize-pending-thinking)
 
@@ -3725,7 +3765,8 @@ TCP packets split a JSON object across multiple filter calls."
                        (plist-get last-info :rate)))
             (ollama-buddy--update-status (concat "Stream " status))))
       (progn
-        (when ollama-buddy-convert-markdown-to-org
+        (when (and ollama-buddy-convert-markdown-to-org
+                   (not (ollama-buddy-stream-used-p)))
           (save-excursion
             (goto-char (point-max))
             (beginning-of-line)
@@ -3739,6 +3780,8 @@ TCP packets split a JSON object across multiple filter calls."
                   (ollama-buddy--md-to-org-convert-region
                    (point) end offset))))))
         (ollama-buddy--update-status (concat "Stream " status))))
+
+    (ollama-buddy-stream-clear)
 
     ;; Auto-save transcript (for sentinel-based completions)
     (ollama-buddy--autosave-transcript)))))
@@ -5018,6 +5061,7 @@ TOOL-CONTINUATION-P non-nil means this follows tool execution."
           (set-marker ollama-buddy--response-start-position pos)
           (set-marker pos nil)))
       (setq ollama-buddy--header-inserted-p t)
+      (ollama-buddy-stream-start 2)
 
       (visual-line-mode 1))
 

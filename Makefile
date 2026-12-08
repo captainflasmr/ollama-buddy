@@ -7,6 +7,7 @@ BATCH = $(EMACS) -Q --batch
 # All elisp files
 ELISP_FILES = ollama-buddy.el \
               ollama-buddy-core.el \
+              ollama-buddy-stream.el \
               ollama-buddy-curl.el \
               ollama-buddy-transient.el \
               ollama-buddy-user-prompts.el \

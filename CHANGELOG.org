@@ -8,6 +8,14 @@
 
 * Versions
 
+** <2026-12-08 Tue> *8.0.1*
+
+8.0.1 adds an experimental, opt-in live Markdown-to-Org streaming path.  It is disabled by default, so the existing whole-response conversion remains the default behaviour.
+
+*** Features
+
+- *Live line-buffered Markdown to Org conversion (experimental, opt-in)* -- A new =ollama-buddy-stream= module can convert complete Markdown lines to Org as they arrive instead of waiting for the whole response.  It tracks fenced code blocks across chunks, handles headings, lists, emphasis, inline code, links and quotes, and skips the final whole-response conversion so text is not converted twice.  The feature is *experimental and disabled by default*: set =ollama-buddy-stream-live-conversion= to =t=, or press =L= in the top-level transient (also available under Tools & Settings), to try it.  It requires =ollama-buddy-convert-markdown-to-org=; with the option off, streaming behaviour is unchanged.  Local and remote streaming paths both use the converter, and an unfinished final line appears at the next newline or when the response ends.
+
 ** <2026-12-07 Mon> *8.0.0*
 
 Animated activity feedback plus hardening from the 7.8.0 review.

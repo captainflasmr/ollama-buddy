@@ -434,16 +434,16 @@ are loaded, so the real model name is returned without the prefix."
   "The welcome title shows the package and Ollama versions."
   :tags '(core)
   (cl-letf (((symbol-function 'ollama-buddy--package-version)
-             (lambda () "8.0.0"))
+             (lambda () "8.0.1"))
             ((symbol-function 'ollama-buddy--get-version)
              (lambda () "0.40.19")))
-    (should (equal "Ollama Buddy v8.0.0  ·  Ollama v0.40.19"
+    (should (equal "Ollama Buddy v8.0.1  ·  Ollama v0.40.19"
                    (ollama-buddy--version-summary))))
   (cl-letf (((symbol-function 'ollama-buddy--package-version)
-             (lambda () "8.0.0"))
+             (lambda () "8.0.1"))
             ((symbol-function 'ollama-buddy--get-version)
              (lambda () nil)))
-    (should (equal "Ollama Buddy v8.0.0"
+    (should (equal "Ollama Buddy v8.0.1"
                    (ollama-buddy--version-summary)))))
 
 (ert-deftest ollama-buddy-test-intro-visibility-uses-org-properties ()

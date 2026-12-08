@@ -47,6 +47,7 @@
 (declare-function ollama-buddy-toggle-show-history-indicator "ollama-buddy")
 (declare-function ollama-buddy-display-token-stats "ollama-buddy")
 (declare-function ollama-buddy-toggle-markdown-conversion "ollama-buddy")
+(declare-function ollama-buddy-toggle-stream-live-conversion "ollama-buddy")
 (declare-function ollama-buddy-toggle-history "ollama-buddy")
 (declare-function ollama-buddy-clear-history "ollama-buddy")
 (declare-function ollama-buddy-history-edit "ollama-buddy")
@@ -141,6 +142,11 @@ PREDICATE is called with no arguments; the label shows [on] or [off]."
     ("d" "Debug mode" ollama-buddy-toggle-debug-mode)
     ("#" "Token statistics" ollama-buddy-display-token-stats)
     ("m" "Markdown conversion" ollama-buddy-toggle-markdown-conversion)
+    ("L" (lambda ()
+           (funcall (ollama-buddy-transient--on-off-label
+                     "Live Org conversion (experimental)"
+                     (lambda () ollama-buddy-stream-live-conversion))))
+     ollama-buddy-toggle-stream-live-conversion :transient t)
     (">" "History indicator" ollama-buddy-toggle-show-history-indicator)]
 
    ["Behaviour"
@@ -302,6 +308,11 @@ PREDICATE is called with no arguments; the label shows [on] or [off]."
                      "Markdown conversion"
                      (lambda () ollama-buddy-convert-markdown-to-org))))
      ollama-buddy-toggle-markdown-conversion :transient t)
+    ("L" (lambda ()
+           (funcall (ollama-buddy-transient--on-off-label
+                     "Live Org conversion (experimental)"
+                     (lambda () ollama-buddy-stream-live-conversion))))
+     ollama-buddy-toggle-stream-live-conversion :transient t)
     (">" (lambda ()
            (funcall (ollama-buddy-transient--on-off-label
                      "History indicator" (lambda () ollama-buddy-show-history-indicator))))
@@ -379,6 +390,11 @@ PREDICATE is called with no arguments; the label shows [on] or [off]."
            (funcall (ollama-buddy-transient--on-off-label
                      "Auto-scroll" (lambda () ollama-buddy-auto-scroll))))
      ollama-buddy-toggle-auto-scroll :transient t)
+    ("L" (lambda ()
+           (funcall (ollama-buddy-transient--on-off-label
+                     "Live Org conversion (experimental)"
+                     (lambda () ollama-buddy-stream-live-conversion))))
+     ollama-buddy-toggle-stream-live-conversion :transient t)
     ("!" (lambda ()
            (funcall (ollama-buddy-transient--on-off-label
                      "Airplane mode" (lambda () ollama-buddy-airplane-mode))))
