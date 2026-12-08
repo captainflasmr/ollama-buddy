@@ -43,6 +43,16 @@ has an effect when `ollama-buddy-convert-markdown-to-org' is non-nil."
   :type 'boolean
   :group 'ollama-buddy-stream)
 
+(defcustom ollama-buddy-stream-shadow-buffer nil
+  "When non-nil, mirror raw Markdown to a read-only shadow buffer.
+The shadow buffer receives every streamed chunk before line-buffered
+conversion, so a long unfinished line is visible while it arrives.
+It is only populated while `ollama-buddy-stream-live-conversion' and
+`ollama-buddy-convert-markdown-to-org' are both non-nil.  Show it with
+`ollama-buddy-stream-shadow-show'."
+  :type 'boolean
+  :group 'ollama-buddy-stream)
+
 (defconst ollama-buddy-stream--fence-regexp
   "\\`\\([ \t]*\\)\\(`\\{3,\\}\\|~\\{3,\\}\\)[ \t]*\\([^`[:space:]]*\\)[^`]*\\'"
   "Regexp for a Markdown fence line: indent, fence, language.")
@@ -61,6 +71,12 @@ has an effect when `ollama-buddy-convert-markdown-to-org' is non-nil."
 (defvar-local ollama-buddy-stream--converter nil
   "The live converter of the current buffer, or nil.")
 
+(defvar-local ollama-buddy-stream--shadow-buffer nil
+  "The raw Markdown shadow buffer of the current chat buffer, or nil.")
+
+(defvar-local ollama-buddy-stream--inline-overlay nil
+  "Overlay showing the unfinished raw Markdown line in the chat buffer.")
+
 (defun ollama-buddy-stream-active-p ()
   "Return non-nil when live Markdown to Org conversion is enabled.
 This checks both `ollama-buddy-stream-live-conversion' and
@@ -68,15 +84,130 @@ This checks both `ollama-buddy-stream-live-conversion' and
   (and ollama-buddy-stream-live-conversion
        (bound-and-true-p ollama-buddy-convert-markdown-to-org)))
 
+(defun ollama-buddy-stream--inline-clear ()
+  "Remove the inline raw Markdown preview overlay."
+  (when (overlayp ollama-buddy-stream--inline-overlay)
+    (delete-overlay ollama-buddy-stream--inline-overlay))
+  (setq ollama-buddy-stream--inline-overlay nil))
+
+(defun ollama-buddy-stream--inline-update (text)
+  "Show unfinished raw Markdown TEXT inline in the current chat buffer.
+The text uses the `shadow' face and is removed again when the line is
+converted or the response ends."
+  (ollama-buddy-stream--inline-clear)
+  (when (and ollama-buddy-stream-shadow-buffer
+             (ollama-buddy-stream-active-p)
+             text
+             (not (string-empty-p text)))
+    (let ((overlay (make-overlay (point-max) (point-max) nil t t)))
+      (overlay-put overlay 'after-string (propertize text 'face 'shadow))
+      (overlay-put overlay 'priority 100)
+      (setq ollama-buddy-stream--inline-overlay overlay))))
+
+(defun ollama-buddy-stream-pending-text ()
+  "Return the raw Markdown line waiting for a newline, or nil."
+  (and ollama-buddy-stream--converter
+       (ollama-buddy-stream-converter-pending
+        ollama-buddy-stream--converter)))
+
+(defun ollama-buddy-stream--shadow-name (&optional buffer)
+  "Return the raw Markdown shadow buffer name for BUFFER."
+  (format "*Ollama Buddy Raw Stream: %s*"
+          (string-trim (buffer-name (or buffer (current-buffer)))
+                       "\\*" "\\*")))
+
+(defun ollama-buddy-stream--shadow-ensure (&optional buffer)
+  "Return the raw Markdown shadow buffer for BUFFER, creating it if needed."
+  (when ollama-buddy-stream-shadow-buffer
+    (let* ((source (or buffer (current-buffer)))
+           (shadow (get-buffer-create
+                    (ollama-buddy-stream--shadow-name source))))
+      (with-current-buffer shadow
+        (unless (derived-mode-p 'fundamental-mode)
+          (fundamental-mode))
+        (setq buffer-read-only t)
+        (visual-line-mode 1)
+        (setq header-line-format
+              "Raw Markdown stream (read-only; updates while streaming)"))
+      (with-current-buffer source
+        (setq-local ollama-buddy-stream--shadow-buffer shadow))
+      shadow)))
+
+(defun ollama-buddy-stream-shadow-start ()
+  "Clear and prepare the raw Markdown shadow buffer for a new response."
+  (when (and ollama-buddy-stream-shadow-buffer
+             (ollama-buddy-stream-active-p))
+    (when-let* ((shadow (ollama-buddy-stream--shadow-ensure)))
+      (with-current-buffer shadow
+        (let ((inhibit-read-only t))
+          (erase-buffer))))))
+
+(defun ollama-buddy-stream--shadow-append (text)
+  "Append raw streaming TEXT to the live shadow buffer, when enabled."
+  (when (and ollama-buddy-stream-shadow-buffer
+             (ollama-buddy-stream-active-p)
+             (stringp text)
+             (not (string-empty-p text)))
+    (let ((shadow (if (buffer-live-p ollama-buddy-stream--shadow-buffer)
+                      ollama-buddy-stream--shadow-buffer
+                    (ollama-buddy-stream--shadow-ensure))))
+      (when (buffer-live-p shadow)
+        (with-current-buffer shadow
+          (let* ((inhibit-read-only t)
+                 (window (get-buffer-window shadow t))
+                 (follow (and window (= (window-point window) (point-max)))))
+            (goto-char (point-max))
+            (insert text)
+            (when (and window follow)
+              (set-window-point window (point-max)))))))))
+
+(defun ollama-buddy-stream-shadow-show (&optional buffer)
+  "Show the raw Markdown shadow buffer for BUFFER in a side window.
+BUFFER defaults to the current buffer."
+  (interactive)
+  (let* ((source (or buffer (current-buffer)))
+         (shadow (with-current-buffer source
+                   (or (and (buffer-live-p ollama-buddy-stream--shadow-buffer)
+                            ollama-buddy-stream--shadow-buffer)
+                       (ollama-buddy-stream--shadow-ensure)))))
+    (unless shadow
+      (user-error "Raw Markdown shadow buffer is disabled"))
+    (display-buffer
+     shadow
+     '((display-buffer-reuse-window display-buffer-in-side-window)
+       (side . right)
+       (slot . 0)
+       (window-width . 0.33)))
+    (with-current-buffer shadow
+      (goto-char (point-max)))
+    shadow))
+
+(defun ollama-buddy-stream-shadow-hide (&optional buffer)
+  "Hide the raw Markdown shadow buffer for BUFFER.
+BUFFER defaults to the current buffer."
+  (interactive)
+  (let* ((source (or buffer (current-buffer)))
+         (shadow (with-current-buffer source
+                   (and (buffer-live-p ollama-buddy-stream--shadow-buffer)
+                        ollama-buddy-stream--shadow-buffer))))
+    (when shadow
+      (dolist (window (get-buffer-window-list shadow nil t))
+        (ignore-errors (delete-window window))))))
+
 (defun ollama-buddy-stream-start (&optional level)
   "Start a new live conversion with heading LEVEL.
-When live conversion is disabled, clear any previous converter instead."
+When live conversion is disabled, clear any previous converter instead.
+When enabled, clear the raw Markdown shadow buffer and inline preview
+for the new response."
+  (ollama-buddy-stream--inline-clear)
   (setq ollama-buddy-stream--converter
         (when (ollama-buddy-stream-active-p)
-          (ollama-buddy-stream-converter-make :level (or level 2)))))
+          (ollama-buddy-stream-converter-make :level (or level 2))))
+  (ollama-buddy-stream-shadow-start))
 
 (defun ollama-buddy-stream-clear ()
   "Forget the live converter of the current buffer."
+  (ollama-buddy-stream--inline-clear)
   (setq ollama-buddy-stream--converter nil))
 
 (defun ollama-buddy-stream-used-p ()
@@ -245,6 +376,7 @@ this creates a new converter."
 (defun ollama-buddy-stream-flush ()
   "Flush the unfinished line of the live converter.
 Also close an open code fence.  Return the text to insert, or nil."
+  (ollama-buddy-stream--inline-clear)
   (when ollama-buddy-stream--converter
     (let* ((converter ollama-buddy-stream--converter)
            (pending (ollama-buddy-stream-converter-pending converter))
@@ -265,20 +397,30 @@ Also close an open code fence.  Return the text to insert, or nil."
 
 (defun ollama-buddy-stream-insert-text (text)
   "Insert TEXT at point, converting complete lines when enabled.
-When live conversion is disabled, insert TEXT unchanged."
+When live conversion is disabled, insert TEXT unchanged.  The raw
+TEXT is also appended to the read-only shadow buffer when that option
+is enabled."
   (if (ollama-buddy-stream-active-p)
-      (let ((converted (ollama-buddy-stream-feed text)))
-        (unless (string-empty-p converted)
-          (insert converted)))
+      (progn
+        (ollama-buddy-stream--shadow-append text)
+        (ollama-buddy-stream--inline-clear)
+        (let ((converted (ollama-buddy-stream-feed text)))
+          (unless (string-empty-p converted)
+            (insert converted)))
+        (ollama-buddy-stream--inline-update
+         (ollama-buddy-stream-pending-text)))
+    (ollama-buddy-stream--inline-clear)
     (insert text)))
 
 (defun ollama-buddy-stream-flush-insert ()
   "Insert the unfinished line and close an open code fence, when active."
   (when (and (ollama-buddy-stream-active-p)
              ollama-buddy-stream--converter)
+    (ollama-buddy-stream--inline-clear)
     (let ((converted (ollama-buddy-stream-flush)))
       (when converted
-        (insert converted)))))
+        (insert converted)))
+    (ollama-buddy-stream--inline-clear)))
 
 (provide 'ollama-buddy-stream)
 ;;; ollama-buddy-stream.el ends here

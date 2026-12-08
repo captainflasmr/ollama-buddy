@@ -2153,6 +2153,25 @@ at the end.  Requires `ollama-buddy-convert-markdown-to-org'."
                ""
              " (enable Markdown conversion first)")))
 
+(defun ollama-buddy-toggle-stream-shadow ()
+  "Toggle the raw Markdown shadow buffer for live conversion.
+When enabled, every streamed chunk is mirrored to a read-only buffer
+before line-buffered conversion, so long unfinished lines are visible."
+  (interactive)
+  (setq ollama-buddy-stream-shadow-buffer
+        (not ollama-buddy-stream-shadow-buffer))
+  (let ((chat (get-buffer ollama-buddy--chat-buffer)))
+    (if ollama-buddy-stream-shadow-buffer
+        (if chat
+            (with-current-buffer chat
+              (ollama-buddy-stream-shadow-show))
+          (message "Raw Markdown shadow enabled for the next chat"))
+      (when chat
+        (with-current-buffer chat
+          (ollama-buddy-stream-shadow-hide))))
+    (message "Raw Markdown shadow: %s"
+             (if ollama-buddy-stream-shadow-buffer "enabled" "disabled"))))
+
 (defun ollama-buddy--ensure-sessions-directory ()
   "Create the ollama-buddy sessions directory if it doesn't exist."
   (unless (file-directory-p ollama-buddy-sessions-directory)

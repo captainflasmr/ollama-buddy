@@ -48,6 +48,7 @@
 (declare-function ollama-buddy-display-token-stats "ollama-buddy")
 (declare-function ollama-buddy-toggle-markdown-conversion "ollama-buddy")
 (declare-function ollama-buddy-toggle-stream-live-conversion "ollama-buddy")
+(declare-function ollama-buddy-toggle-stream-shadow "ollama-buddy")
 (declare-function ollama-buddy-toggle-history "ollama-buddy")
 (declare-function ollama-buddy-clear-history "ollama-buddy")
 (declare-function ollama-buddy-history-edit "ollama-buddy")
@@ -147,6 +148,11 @@ PREDICATE is called with no arguments; the label shows [on] or [off]."
                      "Live Org conversion (experimental)"
                      (lambda () ollama-buddy-stream-live-conversion))))
      ollama-buddy-toggle-stream-live-conversion :transient t)
+    ("V" (lambda ()
+           (funcall (ollama-buddy-transient--on-off-label
+                     "Raw stream shadow"
+                     (lambda () ollama-buddy-stream-shadow-buffer))))
+     ollama-buddy-toggle-stream-shadow :transient t)
     (">" "History indicator" ollama-buddy-toggle-show-history-indicator)]
 
    ["Behaviour"
@@ -313,6 +319,11 @@ PREDICATE is called with no arguments; the label shows [on] or [off]."
                      "Live Org conversion (experimental)"
                      (lambda () ollama-buddy-stream-live-conversion))))
      ollama-buddy-toggle-stream-live-conversion :transient t)
+    ("V" (lambda ()
+           (funcall (ollama-buddy-transient--on-off-label
+                     "Raw stream shadow"
+                     (lambda () ollama-buddy-stream-shadow-buffer))))
+     ollama-buddy-toggle-stream-shadow :transient t)
     (">" (lambda ()
            (funcall (ollama-buddy-transient--on-off-label
                      "History indicator" (lambda () ollama-buddy-show-history-indicator))))
@@ -395,6 +406,11 @@ PREDICATE is called with no arguments; the label shows [on] or [off]."
                      "Live Org conversion (experimental)"
                      (lambda () ollama-buddy-stream-live-conversion))))
      ollama-buddy-toggle-stream-live-conversion :transient t)
+    ("V" (lambda ()
+           (funcall (ollama-buddy-transient--on-off-label
+                     "Raw stream shadow"
+                     (lambda () ollama-buddy-stream-shadow-buffer))))
+     ollama-buddy-toggle-stream-shadow :transient t)
     ("!" (lambda ()
            (funcall (ollama-buddy-transient--on-off-label
                      "Airplane mode" (lambda () ollama-buddy-airplane-mode))))

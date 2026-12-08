@@ -22,6 +22,8 @@
 
 - *Persistent menu model assignments* -- =ollama-buddy-update-menu-entry= now records =:model= assignments in =ollama-buddy-menu-model-overrides= and reapplies them after a role preset replaces the menu definitions.  Assignments can also be declared directly in that variable and applied with =ollama-buddy-apply-menu-model-overrides=.
 
+- *Raw Markdown shadow stream* -- =ollama-buddy-stream-shadow-buffer= shows the unfinished raw Markdown line inline in the chat buffer with the =shadow= face while live conversion is active.  Complete lines are converted and replace the preview, and every chunk is also mirrored to a read-only shadow buffer for the full raw stream.  It is optional and only active with live Org conversion; show the side buffer with =ollama-buddy-stream-shadow-show= or =V= in the Tools & Settings transient.
+
 *** Bug Fixes
 
 - *Scratch activity bar* -- Role-menu responses that use the scratch buffer now clear their header activity bar reliably.  Each chat header uses its own session's status instead of the globally active session's status, and the animation timer now stays alive while any live chat is busy rather than stopping when one session finishes.

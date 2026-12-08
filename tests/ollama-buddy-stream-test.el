@@ -120,6 +120,124 @@ Return the inserted buffer text, including the flushed remainder."
       (should (equal "## Heading\n" (buffer-string)))
       (should-not (ollama-buddy-stream-used-p)))))
 
+(ert-deftest ollama-buddy-stream-test-shadow-buffer-mirrors-raw-text ()
+  "Raw chunks reach the shadow buffer before line conversion."
+  (let ((ollama-buddy-stream-live-conversion t)
+        (ollama-buddy-convert-markdown-to-org t)
+        (ollama-buddy-stream-shadow-buffer t)
+        (chat (generate-new-buffer " *ob-shadow-chat*")))
+    (unwind-protect
+        (with-current-buffer chat
+          (org-mode)
+          (ollama-buddy-stream-start 2)
+          (ollama-buddy-stream-insert-text
+           "## Heading\nSome **bold**")
+          (let ((shadow (get-buffer
+                         (ollama-buddy-stream--shadow-name chat))))
+            (should shadow)
+            (with-current-buffer shadow
+              ;; The unfinished Markdown line is visible immediately.
+              (should (equal "## Heading\nSome **bold**"
+                             (buffer-string))))
+            ;; The chat buffer has only the converted complete line.
+            (should (equal "**** Heading\n" (buffer-string)))))
+      (when-let* ((shadow (get-buffer
+                           (ollama-buddy-stream--shadow-name chat))))
+        (kill-buffer shadow))
+      (kill-buffer chat))))
+
+(ert-deftest ollama-buddy-stream-test-inline-shadow-preview ()
+  "The unfinished raw line is previewed inline with the shadow face."
+  (let ((ollama-buddy-stream-live-conversion t)
+        (ollama-buddy-convert-markdown-to-org t)
+        (ollama-buddy-stream-shadow-buffer t)
+        (chat (generate-new-buffer " *ob-inline-shadow*")))
+    (unwind-protect
+        (with-current-buffer chat
+          (org-mode)
+          (ollama-buddy-stream-start 2)
+          (ollama-buddy-stream-insert-text
+           "## Heading\nSome **bold**")
+          ;; Only the converted complete line is real buffer text.
+          (should (equal "**** Heading\n" (buffer-string)))
+          (let ((overlay ollama-buddy-stream--inline-overlay))
+            (should (overlayp overlay))
+            (should (equal "Some **bold**"
+                           (substring-no-properties
+                            (overlay-get overlay 'after-string))))
+            (should (eq 'shadow
+                        (get-text-property
+                         0 'face (overlay-get overlay 'after-string)))))
+          ;; The newline converts the line and removes the preview.
+          (ollama-buddy-stream-insert-text " text\n")
+          (should (equal "**** Heading\nSome *bold* text\n"
+                         (buffer-string)))
+          (should-not ollama-buddy-stream--inline-overlay))
+      (when-let* ((shadow (get-buffer
+                           (ollama-buddy-stream--shadow-name chat))))
+        (kill-buffer shadow))
+      (kill-buffer chat))))
+
+(ert-deftest ollama-buddy-stream-test-inline-shadow-flush ()
+  "Flushing a final line removes the inline preview."
+  (let ((ollama-buddy-stream-live-conversion t)
+        (ollama-buddy-convert-markdown-to-org t)
+        (ollama-buddy-stream-shadow-buffer t)
+        (chat (generate-new-buffer " *ob-inline-flush*")))
+    (unwind-protect
+        (with-current-buffer chat
+          (org-mode)
+          (ollama-buddy-stream-start 2)
+          (ollama-buddy-stream-insert-text "final **line**")
+          (should (overlayp ollama-buddy-stream--inline-overlay))
+          (ollama-buddy-stream-flush-insert)
+          (should (equal "final *line*" (buffer-string)))
+          (should-not ollama-buddy-stream--inline-overlay))
+      (when-let* ((shadow (get-buffer
+                           (ollama-buddy-stream--shadow-name chat))))
+        (kill-buffer shadow))
+      (kill-buffer chat))))
+
+(ert-deftest ollama-buddy-stream-test-shadow-buffer-clears-on-start ()
+  "Starting a new response clears the previous raw shadow text."
+  (let ((ollama-buddy-stream-live-conversion t)
+        (ollama-buddy-convert-markdown-to-org t)
+        (ollama-buddy-stream-shadow-buffer t)
+        (chat (generate-new-buffer " *ob-shadow-reset*")))
+    (unwind-protect
+        (with-current-buffer chat
+          (org-mode)
+          (ollama-buddy-stream-start 2)
+          (ollama-buddy-stream-insert-text "first raw chunk")
+          (ollama-buddy-stream-start 2)
+          (let ((shadow (get-buffer
+                         (ollama-buddy-stream--shadow-name chat))))
+            (should shadow)
+            (with-current-buffer shadow
+              (should (equal "" (buffer-string))))))
+      (when-let* ((shadow (get-buffer
+                           (ollama-buddy-stream--shadow-name chat))))
+        (kill-buffer shadow))
+      (kill-buffer chat))))
+
+(ert-deftest ollama-buddy-stream-test-shadow-buffer-inactive-without-live ()
+  "The shadow buffer is not created when live conversion is off."
+  (let ((ollama-buddy-stream-live-conversion nil)
+        (ollama-buddy-convert-markdown-to-org t)
+        (ollama-buddy-stream-shadow-buffer t)
+        (chat (generate-new-buffer " *ob-shadow-off*")))
+    (unwind-protect
+        (with-current-buffer chat
+          (org-mode)
+          (ollama-buddy-stream-start 2)
+          (ollama-buddy-stream-insert-text "raw chunk")
+          (should-not (get-buffer
+                       (ollama-buddy-stream--shadow-name chat))))
+      (when-let* ((shadow (get-buffer
+                           (ollama-buddy-stream--shadow-name chat))))
+        (kill-buffer shadow))
+      (kill-buffer chat))))
+
 (ert-deftest ollama-buddy-stream-test-local-stream-live-conversion ()
   "The local stream inserts Org as tokens arrive and does not reconvert."
   (let* ((ollama-buddy--chat-buffer (generate-new-buffer " *test-live-org*"))
