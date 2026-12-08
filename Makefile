@@ -23,6 +23,7 @@ ELISP_FILES = ollama-buddy.el \
               ollama-buddy-openai-compat.el \
               ollama-buddy-rag.el \
               ollama-buddy-tools.el \
+              ollama-buddy-kiwix.el \
               ollama-buddy-project.el \
               ollama-buddy-provider.el \
               ollama-buddy-web-search.el \

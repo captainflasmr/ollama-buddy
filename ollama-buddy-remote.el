@@ -130,27 +130,31 @@ FULL-CONTEXT is the attachment/search context string (or nil)."
 
 (defun ollama-buddy-remote--process-inline-features (prompt)
   "Process inline web search and RAG features in PROMPT.
-Returns the possibly-modified prompt string."
-  ;; Process inline web search delimiters if web-search module is loaded
-  (when (and (featurep 'ollama-buddy-web-search)
-             (fboundp 'ollama-buddy-web-search-process-inline))
-    (setq prompt (ollama-buddy-web-search-process-inline prompt)))
-  ;; Process inline @rag() queries if RAG module is loaded
-  (when (and (featurep 'ollama-buddy-rag)
-             (fboundp 'ollama-buddy-rag-process-inline))
-    (setq prompt (ollama-buddy-rag-process-inline prompt)))
-  prompt)
+Returns the possibly-modified prompt string.  Respects
+`ollama-buddy--skip-inline-processing'."
+  (if (or (null prompt) ollama-buddy--skip-inline-processing)
+      prompt
+    ;; Process inline web search delimiters if web-search module is loaded
+    (when (and (featurep 'ollama-buddy-web-search)
+               (fboundp 'ollama-buddy-web-search-process-inline))
+      (setq prompt (ollama-buddy-web-search-process-inline prompt)))
+    ;; Process inline @rag() queries if RAG module is loaded
+    (when (and (featurep 'ollama-buddy-rag)
+               (fboundp 'ollama-buddy-rag-process-inline))
+      (setq prompt (ollama-buddy-rag-process-inline prompt)))
+    prompt))
 
 (defun ollama-buddy-remote--process-inline-features-async (prompt callback)
   "Process inline web search and RAG features in PROMPT asynchronously.
 Calls CALLBACK with the modified prompt when done.
-When PROMPT is nil (e.g. tool continuations), skips processing."
+When PROMPT is nil (e.g. tool continuations), or when
+`ollama-buddy--skip-inline-processing' is non-nil, skips processing."
   (let ((session ollama-buddy--active-session))
     (let ((wrapped (lambda (p)
                      (ollama-buddy--with-session
                       session
                       (lambda () (funcall callback p))))))
-      (if (null prompt)
+      (if (or (null prompt) ollama-buddy--skip-inline-processing)
           (funcall wrapped prompt)
         ;; Web search (async) → RAG (async) → callback
         (let ((web-search-next
@@ -563,19 +567,19 @@ Contains the error body string for display.")
         (let* ((inhibit-read-only t)
                (window (get-buffer-window ollama-buddy--chat-buffer t))
                (old-point (and window (window-point window)))
-               (old-window-start (and window (window-start window))))
+               (old-window-start (and window (window-start window)))
+               (follow-output (and window
+                                   ollama-buddy-auto-scroll
+                                   old-point
+                                   (= old-point (point-max)))))
           (save-excursion
             (goto-char (point-max))
             (ollama-buddy-stream-insert-text content))
           (ollama-buddy--narrow-scratch-response-live
            ollama-buddy-remote--streaming-start-point)
           (when window
-            (cond
-             (ollama-buddy-auto-scroll
-              (set-window-point window (point-max)))
-             (t
-              (set-window-point window old-point)
-              (set-window-start window old-window-start t)))))))))
+            (ollama-buddy--stream-restore-window
+             window old-point old-window-start follow-output)))))))
 
 (defun ollama-buddy-remote--streaming-finalize ()
   "Finalize a completed SSE streaming response in the chat buffer.

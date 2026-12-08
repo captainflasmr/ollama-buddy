@@ -62,6 +62,46 @@
         (ollama-buddy--send-with-command 'test-synonym)
         (should (equal "hello world" captured))))))
 
+(ert-deftest ollama-buddy-test-command-skips-inline-processing ()
+  "Role commands must not interpret @rag() inside selected diffs or docs."
+  :tags '(ui)
+  (let ((ollama-buddy-command-definitions
+         '((test-git
+            :prompt "Write a commit message:"
+            :destination chat
+            :action ignore)))
+        (captured nil))
+    (cl-letf (((symbol-function 'ollama-buddy--ensure-chat-session)
+               (lambda () nil))
+              ((symbol-function 'ollama-buddy--prepare-command-prompt)
+               (lambda (_command _selected)
+                 "Write a commit message:\n\nRAG docs: @rag(query)"))
+              ((symbol-function 'ollama-buddy--send-backend)
+               (lambda (&rest _)
+                 (setq captured ollama-buddy--skip-inline-processing))))
+      (with-temp-buffer
+        (insert "RAG docs: @rag(query)")
+        (goto-char (point-min))
+        (set-mark (point))
+        (goto-char (point-max))
+        (activate-mark)
+        (ollama-buddy--send-with-command 'test-git)
+        (should captured)))))
+
+(ert-deftest ollama-buddy-test-git-commit-command-is-concise ()
+  "The default git-commit command asks for a short title and paragraph."
+  :tags '(ui)
+  (let ((prompt (ollama-buddy--get-command-prop 'git-commit :prompt))
+        (system (ollama-buddy--get-command-prop 'git-commit :system)))
+    (should (string-match-p "one-line imperative title" prompt))
+    (should (string-match-p "at most 50 characters" prompt))
+    (should (string-match-p "blank line" prompt))
+    (should (string-match-p "one short paragraph" prompt))
+    (should (string-match-p "one-line imperative title" system))
+    (should (string-match-p "blank line" system))
+    (should (string-match-p "one short descriptive paragraph" system))
+    (should-not (string-match-p "under 50 characters" system))))
+
 (ert-deftest ollama-buddy-test-in-buffer-command-uses-symbol-bounds ()
   "An in-buffer rewrite without a region replaces the symbol at point."
   :tags '(ui)
@@ -334,6 +374,34 @@ Exposes `rewrite-args', `send-args', and `scratch-called' to BODY."
       (should-not rewrite-args)
       (should scratch-called)
       (should (equal '("do it\n\nhello") send-args)))))
+
+(ert-deftest ollama-buddy-test-minibuffer-prompt-selection-skips-inline ()
+  "A selected diff must not trigger inline @rag() processing."
+  :tags '(ui)
+  (let ((ollama-buddy-in-buffer-replace nil)
+        (ollama-buddy-default-model "llama3.2:1b")
+        (ollama-buddy--chat-buffer (generate-new-buffer " *ob-prompt-test*"))
+        (captured nil))
+    (unwind-protect
+        (cl-letf (((symbol-function 'featurep)
+                   (lambda (feature &optional _sub)
+                     (eq feature 'ollama-buddy-rewrite)))
+                  ((symbol-function 'read-string)
+                   (lambda (&rest _) "do it"))
+                  ((symbol-function 'ollama-buddy--open-scratch-chat)
+                   (lambda () nil))
+                  ((symbol-function 'ollama-buddy--send-backend)
+                   (lambda (&rest _)
+                     (setq captured ollama-buddy--skip-inline-processing))))
+          (with-temp-buffer
+            (insert "RAG docs: @rag(query)")
+            (goto-char (point-min))
+            (set-mark (point))
+            (goto-char (point-max))
+            (activate-mark)
+            (ollama-buddy--menu-minibuffer-prompt)
+            (should captured)))
+      (kill-buffer ollama-buddy--chat-buffer))))
 
 (defun ollama-buddy-command-test--scratch-chat-buffer ()
   "Create an org scratch chat buffer containing two response turns."

@@ -32,18 +32,18 @@
   "Streaming options for Ollama Buddy."
   :group 'ollama-buddy)
 
-(defcustom ollama-buddy-stream-live-conversion nil
-  "Experimental: convert Markdown to Org line by line while streaming.
-This option is opt-in and nil by default.  When non-nil, complete
-lines are converted as they arrive instead of converting the whole
-response at the end.  The response is still accumulated as raw
-Markdown for history and the kill register.  When nil, the whole
-response is converted once at the end, as before.  This option only
-has an effect when `ollama-buddy-convert-markdown-to-org' is non-nil."
+(defcustom ollama-buddy-stream-live-conversion t
+  "Convert Markdown to Org line by line while streaming.
+When non-nil (the default), complete lines are converted as they
+arrive instead of converting the whole response at the end.  The
+response is still accumulated as raw Markdown for history and the
+kill register.  When nil, the whole response is converted once at the
+end.  This option only has an effect when
+`ollama-buddy-convert-markdown-to-org' is non-nil."
   :type 'boolean
   :group 'ollama-buddy-stream)
 
-(defcustom ollama-buddy-stream-shadow-buffer nil
+(defcustom ollama-buddy-stream-shadow-buffer t
   "When non-nil, mirror raw Markdown to a read-only shadow buffer.
 The shadow buffer receives every streamed chunk before line-buffered
 conversion, so a long unfinished line is visible while it arrives.

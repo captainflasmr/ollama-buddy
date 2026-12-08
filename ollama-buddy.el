@@ -3206,6 +3206,10 @@ TCP packets split a JSON object across multiple filter calls."
                  (window (get-buffer-window ollama-buddy--chat-buffer t))
                  (old-point (and window (window-point window)))
                  (old-window-start (and window (window-start window)))
+                 (follow-output (and window
+                                     ollama-buddy-auto-scroll
+                                     old-point
+                                     (= old-point (point-max))))
                  (response-start (if (markerp ollama-buddy--response-start-position)
                                      (marker-position ollama-buddy--response-start-position)
                                    ollama-buddy--response-start-position))
@@ -3360,11 +3364,9 @@ TCP packets split a JSON object across multiple filter calls."
                                 (format "⚒ Preparing %s…" tool-name)
                               "⚒ Preparing tool call…")))
                   (ollama-buddy--update-status msg)
-                  (unless ollama-buddy--current-tool-calls
-                    (message "%s" msg)))
-                (setq ollama-buddy--current-tool-calls
-                      (nconc ollama-buddy--current-tool-calls
-                             (copy-sequence tool-calls))))
+                  (setq ollama-buddy--current-tool-calls
+                        (nconc ollama-buddy--current-tool-calls
+                               (copy-sequence tool-calls)))))
 
               ;; Check if this response is complete
               (when (eq (alist-get 'done json-data) t)
@@ -3707,17 +3709,10 @@ TCP packets split a JSON object across multiple filter calls."
                 (setq completed t))) ; closes when-done AND save-excursion
             ;; Window state management (must be outside save-excursion)
             (when window
-              (cond
-               ;; On completion with visible response, move to prompt
-               ((and completed (ollama-buddy--maybe-goto-prompt window response-start))
-                nil)
-               ;; Auto-scroll enabled, follow output
-               (ollama-buddy-auto-scroll
-                (set-window-point window (point-max)))
-               ;; Otherwise restore original position
-               (t
-                (set-window-point window old-point)
-                (set-window-start window old-window-start t))))))))))
+              (unless (and completed
+                           (ollama-buddy--maybe-goto-prompt window response-start))
+                (ollama-buddy--stream-restore-window
+                 window old-point old-window-start follow-output)))))))))
 
 (defun ollama-buddy--stream-sentinel (proc event)
   "Handle stream completion EVENT for PROC in its owning session."
@@ -3783,7 +3778,11 @@ TCP packets split a JSON object across multiple filter calls."
                    (ollama-buddy-session-scratch session)))
              (window (get-buffer-window ollama-buddy--chat-buffer t))
              (old-point (and window (window-point window)))
-             (old-window-start (and window (window-start window))))
+             (old-window-start (and window (window-start window)))
+             (follow-output (and window
+                                 ollama-buddy-auto-scroll
+                                 old-point
+                                 (= old-point (point-max)))))
 
         ;; Emit any buffered partial line before the completion notice.
         (save-excursion
@@ -3807,9 +3806,8 @@ TCP packets split a JSON object across multiple filter calls."
           ;; Window state management - same logic as stream filter
           (when window
             (unless (ollama-buddy--maybe-goto-prompt window response-start)
-              (when (not ollama-buddy-auto-scroll)
-                (set-window-point window old-point)
-                (set-window-start window old-window-start t)))))))
+              (ollama-buddy--stream-restore-window
+               window old-point old-window-start follow-output))))))
     ;; Only show token stats in status if we completed successfully
     (if (string= status "Completed")
         (let ((last-info (car ollama-buddy--token-usage-history)))
@@ -4544,7 +4542,11 @@ prompt and selection go to the chat buffer."
           (ollama-buddy--open-scratch-chat)
           (with-current-buffer (get-buffer-create ollama-buddy--chat-buffer)
             (insert (string-trim full-prompt)))
-          (ollama-buddy--send-backend (string-trim full-prompt)))))))
+          ;; Selected text is data: a literal @rag()/@search() example in a
+          ;; diff or document must not trigger inline processing.  Keep
+          ;; directives active when the user typed only a prompt.
+          (let ((ollama-buddy--skip-inline-processing (and selection t)))
+            (ollama-buddy--send-backend (string-trim full-prompt))))))))
 
 (defun ollama-buddy--send-with-command (command-name)
   "Send request using configuration from COMMAND-NAME."
@@ -4617,8 +4619,12 @@ prompt and selection go to the chat buffer."
             (put 'ollama-buddy--cycle-prompt-history 'history-position -1)
             (add-to-history 'ollama-buddy--prompt-history prompt-text))
 
-          ;; Send the request
-          (ollama-buddy--send-backend (string-trim full-prompt) model)
+          ;; Send the request.  Role-menu prompts append arbitrary selected
+          ;; text (diffs, code, documentation); a literal @rag(...) or
+          ;; @search(...) in that text must not be treated as an inline
+          ;; chat directive.
+          (let ((ollama-buddy--skip-inline-processing t))
+            (ollama-buddy--send-backend (string-trim full-prompt) model))
 
           ;; Restore the original system prompt if we changed it
           (when system-text
@@ -5093,6 +5099,19 @@ TOOL-CONTINUATION-P non-nil means this follows tool execution."
     (unless tool-continuation-p
       (setq ollama-buddy--tool-call-iteration 0))
 
+    ;; A cancelled or aborted request can leave the response accumulator
+    ;; bound.  Unbind it so the next response does not start with (and
+    ;; later insert into its tool batch) the previous partial answer.
+    (when (boundp 'ollama-buddy--current-response)
+      (makunbound 'ollama-buddy--current-response))
+
+    ;; A new user turn must not inherit a suppression flag from a
+    ;; cancelled terminal-tool continuation.
+    (unless tool-continuation-p
+      (setq ollama-buddy--suppress-tools-once nil)
+      (when (boundp 'ollama-buddy-tools--stop-after-batch)
+        (setq ollama-buddy-tools--stop-after-batch nil)))
+
     ;; Setup chat buffer
     (with-current-buffer (get-buffer-create ollama-buddy--chat-buffer)
       (unless tool-continuation-p
@@ -5101,6 +5120,26 @@ TOOL-CONTINUATION-P non-nil means this follows tool execution."
       (when (ollama-buddy--scratch-chat-buffer-p)
         (widen))
       (goto-char (point-max))
+
+      ;; Clear per-request thinking state left by a cancelled turn.
+      (setq ollama-buddy--thinking-api-active nil
+            ollama-buddy--thinking-content-accumulator nil
+            ollama-buddy--in-reasoning-section nil
+            ollama-buddy--reasoning-skip-newlines nil)
+      (when (markerp ollama-buddy--thinking-block-start)
+        (set-marker ollama-buddy--thinking-block-start nil))
+      (when (markerp ollama-buddy--thinking-arrow-marker)
+        (set-marker ollama-buddy--thinking-arrow-marker nil))
+      (setq ollama-buddy--thinking-block-start nil
+            ollama-buddy--thinking-arrow-marker nil)
+
+      ;; Remember where this turn starts in history so a cancellation can
+      ;; remove the user message, tool calls, and tool results together.
+      (unless tool-continuation-p
+        (setq ollama-buddy--turn-history-checkpoint
+              (and ollama-buddy-history-enabled
+                   (length (gethash model
+                                    ollama-buddy--conversation-history-by-model)))))
 
       (unless (> (buffer-size) 0)
         (insert (ollama-buddy--create-intro-message))
@@ -5639,7 +5678,14 @@ Modifies the variable in place."
           (setq ollama-buddy--multishot-sequence nil
                 ollama-buddy--multishot-progress 0))
         
-        (ollama-buddy--update-status "Cancelled"))
+        (ollama-buddy--update-status "Cancelled")
+
+        ;; Drop the incomplete turn from history so its user message,
+        ;; tool calls, and tool results cannot confuse the next request.
+        (with-current-buffer (get-buffer-create ollama-buddy--chat-buffer)
+          (ollama-buddy--rollback-cancelled-turn))
+        (when (boundp 'ollama-buddy--current-response)
+          (makunbound 'ollama-buddy--current-response)))
 
     (progn
       ;; otherwise regenerate/reset the prompt

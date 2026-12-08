@@ -318,5 +318,107 @@ Return the inserted buffer text, including the flushed remainder."
           (should-not (string-match-p "```" inserted)))
       (ignore-errors (kill-buffer ollama-buddy--chat-buffer)))))
 
+(ert-deftest ollama-buddy-stream-test-restore-window-preserves-user-point ()
+  "Streaming does not drag the cursor back to the output tail."
+  (let ((buffer (get-buffer-create " *ollama-buddy-stream-window-test*")))
+    (unwind-protect
+        (progn
+          (with-current-buffer buffer
+            (insert "first line\nsecond line\nthird line\n"))
+          (set-window-buffer (selected-window) buffer)
+          (with-current-buffer buffer
+            (set-window-point (selected-window) (point-min))
+            (let ((old-point (window-point (selected-window)))
+                  (old-start (window-start (selected-window))))
+              (goto-char (point-max))
+              (insert "streamed line\n")
+              (let ((ollama-buddy-auto-scroll t))
+                (ollama-buddy--stream-restore-window
+                 (selected-window) old-point old-start nil))
+              (should (= old-point (window-point (selected-window))))))
+          (with-current-buffer buffer
+            (goto-char (point-max))
+            (set-window-point (selected-window) (point-max))
+            (let ((old-point (window-point (selected-window)))
+                  (old-start (window-start (selected-window))))
+              (insert "more streamed text\n")
+              (let ((ollama-buddy-auto-scroll t))
+                (ollama-buddy--stream-restore-window
+                 (selected-window) old-point old-start t))
+              (should (= (point-max) (window-point (selected-window)))))))
+      (kill-buffer buffer))))
+
+(ert-deftest ollama-buddy-stream-test-streaming-keeps-user-point ()
+  "Streaming follows output only while the cursor is at the tail."
+  (let* ((chat (generate-new-buffer " *ob-stream-point*"))
+         (ollama-buddy--chat-buffer chat)
+         (ollama-buddy-auto-scroll t)
+         (ollama-buddy-stream-live-conversion nil)
+         (ollama-buddy-collapse-thinking nil)
+         (ollama-buddy-hide-reasoning nil)
+         (ollama-buddy--current-model "test-model")
+         (ollama-buddy--current-original-model "test-model")
+         (ollama-buddy--current-has-images nil)
+         (ollama-buddy--header-inserted-p t)
+         (ollama-buddy--current-token-count 0)
+         (ollama-buddy--current-token-start-time nil)
+         (ollama-buddy--token-update-timer nil)
+         (ollama-buddy--current-response "")
+         (ollama-buddy--current-tool-calls nil)
+         (ollama-buddy--tool-call-iteration 0)
+         (ollama-buddy--in-reasoning-section nil)
+         (ollama-buddy--reasoning-skip-newlines nil)
+         (ollama-buddy--thinking-api-active nil)
+         (ollama-buddy--last-response-metrics nil)
+         (ollama-buddy--token-usage-history nil)
+         (ollama-buddy--response-wait-duration 0)
+         (ollama-buddy-default-register ?z))
+    (unwind-protect
+        (progn
+          (with-current-buffer chat
+            (org-mode)
+            (insert "** [test-model: RESPONSE]\n\n")
+            (setq ollama-buddy--response-start-position (copy-marker (point-max))
+                  ollama-buddy--turn-start-position (copy-marker (point-max))))
+          (set-window-buffer (selected-window) chat)
+          (cl-letf (((symbol-function 'run-with-timer)
+                     (lambda (&rest _) nil))
+                    ((symbol-function 'ollama-buddy--update-token-rate-display)
+                     (lambda (&rest _) nil))
+                    ((symbol-function 'ollama-buddy--update-status)
+                     (lambda (&rest _) nil))
+                    ((symbol-function 'ollama-buddy--narrow-scratch-response-live)
+                     (lambda (&rest _) nil))
+                    ((symbol-function 'ollama-buddy--narrow-scratch-response)
+                     (lambda (&rest _) nil))
+                    ((symbol-function 'ollama-buddy--prepare-prompt-area)
+                     (lambda (&rest _) nil))
+                    ((symbol-function 'ollama-buddy--insert-response-properties)
+                     (lambda (&rest _) nil))
+                    ((symbol-function 'ollama-buddy--update-context-from-metrics)
+                     (lambda (&rest _) nil))
+                    ((symbol-function 'ollama-buddy--trim-token-history)
+                     (lambda (&rest _) nil))
+                    ((symbol-function 'ollama-buddy--autosave-transcript)
+                     (lambda (&rest _) nil))
+                    ((symbol-function 'ollama-buddy--add-to-history)
+                     (lambda (&rest _) nil))
+                    ((symbol-function 'ollama-buddy--maybe-goto-prompt)
+                     (lambda (&rest _) nil))
+                    ((symbol-function 'ollama-buddy--cancel-response-wait-timer)
+                     (lambda (&rest _) nil)))
+            (with-current-buffer chat
+              (set-window-point (selected-window) (point-min))
+              (let ((before (window-point (selected-window))))
+                (ollama-buddy--stream-process-json
+                 '((message . ((content . "Hello")))))
+                (should (= before (window-point (selected-window))))))
+            (with-current-buffer chat
+              (set-window-point (selected-window) (point-max))
+              (ollama-buddy--stream-process-json
+               '((message . ((content . " world")))))
+              (should (= (point-max) (window-point (selected-window)))))))
+      (kill-buffer chat))))
+
 (provide 'ollama-buddy-stream-test)
 ;;; ollama-buddy-stream-test.el ends here

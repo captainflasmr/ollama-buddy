@@ -424,15 +424,13 @@ Returns a list of tool result messages to append to the conversation."
         (let ((status-msg (if (> total 1)
                               (format "⚒ Running %s (%d/%d)…" name idx total)
                             (format "⚒ Running %s…" name))))
-          (ollama-buddy--update-status status-msg)
-          (message "%s" status-msg))
+          (ollama-buddy--update-status status-msg))
         (let ((result (ollama-buddy-tools--execute name arguments)))
           (push `((role . "tool")
                   (tool_name . ,name)
                   (content . ,result))
                 results))))
     (ollama-buddy--update-status "⚒ Tools complete")
-    (message "⚒ Tools complete")
     (nreverse results)))
 
 ;;; Built-in Tools

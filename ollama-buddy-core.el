@@ -447,12 +447,12 @@ Each function is called with one argument: the model name string that
 produced the response.  Used by automation such as
 `ollama-buddy-annotate-directory' to chain successive requests.")
 
-(defcustom ollama-buddy-auto-scroll nil
+(defcustom ollama-buddy-auto-scroll t
   "Whether to auto-scroll the chat buffer during streaming output.
-When non-nil, the buffer scrolls to follow new output if the
-cursor was at the end of the buffer.
-When nil (default), the cursor stays in place and you can
-manually scroll to view new output."
+When non-nil (the default), the buffer scrolls to follow new output
+if the cursor was at the end of the buffer.
+When nil, the cursor stays in place and you can manually scroll to
+view new output."
   :type 'boolean
   :group 'ollama-buddy)
 
@@ -561,8 +561,8 @@ These are the only parameters that will be sent to Ollama."
      :key ?g
      :description "Git commit message"
      :group "Custom"
-     :prompt "Write a git commit message for the following, returning only the commit message text:"
-     :system "You are a version control expert. Return ONLY the commit message text with no explanation or preamble. Use imperative mood, keep the summary under 50 characters, explain the what and why of changes, and reference issue numbers where applicable."
+     :prompt "Write a git commit message for the following. Return only the message: a one-line imperative title of at most 50 characters, then a blank line, then one short paragraph of description (2-3 sentences, under 60 words). No headings, bullets, labels, or preamble:"
+     :system "You are a version control expert. Return ONLY a git commit message in this exact shape: (1) a one-line imperative title of at most 50 characters, with no trailing period; (2) a blank line; (3) one short descriptive paragraph of 2-3 sentences and under 60 words explaining what changed and why. Do not include headings, bullet points, labels such as 'Title:' or 'Description:', or any other text."
      :action (lambda () (ollama-buddy--send-with-command 'git-commit))
      :destination chat)
 
@@ -722,6 +722,15 @@ Set to an empty string to disable without toggling the enabled flag."
 The global prompt provides consistent formatting instructions and is
 combined with session-specific prompts (personas, roles, etc.)."
   :type 'boolean
+  :group 'ollama-buddy)
+
+(defcustom ollama-buddy-system-prompt-additions nil
+  "Additional instructions included in the effective system prompt.
+Each element is either a string or a function returning a string or
+nil.  Functions are called each time the prompt is assembled, so they
+can make their contribution conditional on runtime state.  Additions
+are inserted after the global prompt and before the session prompt."
+  :type '(repeat (choice string function))
   :group 'ollama-buddy)
 
 (defcustom ollama-buddy-tone-alist
@@ -1625,6 +1634,11 @@ Plist keys are `:eval-count', `:prompt-eval-count',
 (defvar ollama-buddy--request-cancelled nil
   "Non-nil when the current request was explicitly cancelled by the user.")
 
+(defvar-local ollama-buddy--turn-history-checkpoint nil
+  "History length at the start of the current chat turn.
+Used to discard a cancelled turn's user message, tool calls, and tool
+results so they cannot affect the next request.")
+
 (defvar ollama-buddy--stream-http-status nil
   "Non-nil when the current stream received a non-2xx HTTP response.
 Holds the integer status code (e.g. 429).  The filter accumulates the full
@@ -2401,11 +2415,12 @@ Returns a cons cell (TEXT . POINT) with the prompt text and point position."
   (ollama-buddy--update-status "System prompt set"))
 
 (defun ollama-buddy--effective-system-prompt ()
-  "Return the combined tone, global and session system prompts.
+  "Return the combined tone, global, additional and session prompts.
 The tone modifier from `ollama-buddy-tone-alist' is prepended when
 non-empty.  When `ollama-buddy-global-system-prompt-enabled' is
 non-nil and `ollama-buddy-global-system-prompt' is non-empty, it
-follows the tone.  The session-specific
+follows the tone.  Entries from `ollama-buddy-system-prompt-additions'
+come next, and the session-specific
 `ollama-buddy--current-system-prompt' comes last.  Parts are
 separated by two newlines when combined."
   (let* ((tone-text (or (cdr (assoc ollama-buddy--current-tone
@@ -2416,10 +2431,24 @@ separated by two newlines when combined."
                       (stringp ollama-buddy-global-system-prompt)
                       (not (string-empty-p ollama-buddy-global-system-prompt))
                       ollama-buddy-global-system-prompt))
+         (additions
+          (delq nil
+                (mapcar (lambda (entry)
+                          (let ((text (if (functionp entry)
+                                          (condition-case nil
+                                              (funcall entry)
+                                            (error nil))
+                                        entry)))
+                            (and (stringp text)
+                                 (not (string-empty-p text))
+                                 text)))
+                        ollama-buddy-system-prompt-additions)))
          (session (and ollama-buddy--current-system-prompt
                        (not (string-empty-p ollama-buddy--current-system-prompt))
                        ollama-buddy--current-system-prompt))
-         (parts (delq nil (list tone global session))))
+         (parts (delq nil (list tone global
+                                (and additions (mapconcat #'identity additions "\n\n"))
+                                session))))
     (when parts
       (mapconcat #'identity parts "\n\n"))))
 
@@ -3409,6 +3438,20 @@ For parameters with 4 or fewer characters, returns the full name."
       (concat (substring param-name 0 2)
               (substring param-name (- param-len 2) param-len)))))
 
+(defun ollama-buddy--stream-restore-window (window old-point old-window-start follow)
+  "Restore WINDOW after inserting streamed text.
+OLD-POINT and OLD-WINDOW-START are the pre-insertion window point and
+start.  When FOLLOW is non-nil and `ollama-buddy-auto-scroll' is
+enabled, move to the new end of the buffer; otherwise leave the user's
+point and scroll position where they were."
+  (when (window-live-p window)
+    (if (and ollama-buddy-auto-scroll follow)
+        (set-window-point window (point-max))
+      (when old-point
+        (set-window-point window old-point))
+      (when old-window-start
+        (set-window-start window old-window-start t)))))
+
 (defun ollama-buddy--maybe-goto-prompt (window response-start)
   "Move point to prompt if response is wholly visible in WINDOW.
 RESPONSE-START is the position where the response began.
@@ -4122,6 +4165,22 @@ Used for tool result messages which already have the correct structure."
              (history (gethash model ollama-buddy--conversation-history-by-model nil)))
         history)
     nil))
+
+(defun ollama-buddy--rollback-cancelled-turn ()
+  "Discard the in-flight turn's history entries.
+The checkpoint is recorded when a non-continuation request starts, so
+cancelling removes the user message, tool calls, and tool results from
+that turn and leaves the next request with a clean history."
+  (when (and ollama-buddy-history-enabled
+             (integerp ollama-buddy--turn-history-checkpoint))
+    (let* ((model ollama-buddy--current-model)
+           (history (gethash model ollama-buddy--conversation-history-by-model nil))
+           (keep (min ollama-buddy--turn-history-checkpoint
+                      (length history))))
+      (puthash model
+               (seq-take history keep)
+               ollama-buddy--conversation-history-by-model)))
+  (setq ollama-buddy--turn-history-checkpoint nil))
 
 ;; Response property drawers
 

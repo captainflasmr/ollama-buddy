@@ -35,13 +35,14 @@ For a deeper dive have a ganders at:
 
 * What's New in 8.0.1
 
-8.0.1 adds an experimental, opt-in live Markdown-to-Org streaming path.  It is off by default, so existing behaviour is unchanged.
+8.0.1 adds a live Markdown-to-Org streaming path, enabled by default, along with auto-scroll and the raw Markdown shadow stream.
 
-- *Live Org conversion (experimental, opt-in)* -- Complete Markdown lines can now be converted to Org as they stream.  Fenced code blocks are tracked across chunks, the final whole-response conversion is skipped to avoid double conversion, and both local and remote streaming paths are supported.  Enable it with =ollama-buddy-stream-live-conversion= or =L= in the transient; it requires =ollama-buddy-convert-markdown-to-org=.
+- *Live Org conversion* -- Complete Markdown lines can now be converted to Org as they stream.  Fenced code blocks are tracked across chunks, the final whole-response conversion is skipped to avoid double conversion, and both local and remote streaming paths are supported.  Enabled by default via =ollama-buddy-stream-live-conversion=; set it to =nil= or press =L= in the transient to disable it.  It requires =ollama-buddy-convert-markdown-to-org=.
 - *Early scratch response view* -- Role-menu responses now narrow to the in-flight response as soon as the request starts, so the header activity bar is visible during model loading and thinking.  The bar keeps its stage colours: waiting, thinking, streaming, and tools.
 - *Laptop-friendly model recommendations* -- The recommended model list now includes =qwen2.5vl:3b= for OCR and document work, plus =qwen2.5:3b=, =llama3.2:3b=, =qwen2.5-coder:3b= and =qwen2.5-coder:1.5b= for CPU-only and low-memory machines.
 - *Persistent menu model assignments* -- =:model= assignments made with =ollama-buddy-update-menu-entry= are remembered and reapplied after switching roles.  Direct declarations can be placed in =ollama-buddy-menu-model-overrides= and applied with =ollama-buddy-apply-menu-model-overrides=.
-- *Raw Markdown shadow stream* -- The unfinished raw Markdown line is shown inline in the chat buffer with the =shadow= face and replaced by converted Org when the line completes.  A read-only side buffer can also mirror the full raw stream.  Enable =ollama-buddy-stream-shadow-buffer= and use =V= in the Tools & Settings transient for the side view.
+- *Raw Markdown shadow stream* -- The unfinished raw Markdown line is shown inline in the chat buffer with the =shadow= face and replaced by converted Org when the line completes.  A read-only side buffer mirrors the full raw stream.  Enabled by default via =ollama-buddy-stream-shadow-buffer=; use =V= in the Tools & Settings transient for the side view.
+- *Auto-scroll default* -- =ollama-buddy-auto-scroll= now defaults to =t=, so the chat follows new output while the cursor is at the end.  Moving the cursor away still stops it from following.
 - *Scratch activity bar fix* -- Each chat header now uses its own session's status, so completing a Role menu response in the scratch buffer no longer leaves the pulsing activity bar behind when another session is active.
 - *Scratch narrowing fix* -- Response headings with countdown or image suffixes are now recognised, so a second Role menu command no longer narrows back to the first response when its stream finishes.
 
@@ -110,14 +111,15 @@ Submit queries, swap models, view token usage and statistics:
 
 - *Plan Mode* -- Structured task planning with org-mode TODO integration.  =/plan= generates a step-by-step plan as TODO headings; cycle states with =S-<right>=; execute steps with =/plan-next= (with full tool calling support)
 - *Tool Calling* -- LLMs can invoke registered Emacs functions (file ops, shell commands, buffer search, calculations). Safe mode restricts to read-only tools; unguarded mode (=☠=) bypasses all prompts for uninterrupted execution.
+- *Offline Wikipedia (Kiwix)* -- An opt-in =wikipedia_search= tool queries a local =kiwix-serve= instance serving a downloaded Wikipedia ZIM.  Load =ollama-buddy-kiwix= explicitly to enable it.  The model prefers it for factual questions, and no cloud access or embedding index is required.  See [[#offline-wikipedia-kiwix][Offline Wikipedia (Kiwix)]].
 - *Multiple Providers* -- Local Ollama and Ollama Cloud; OpenAI-compatible providers (OpenAI, Grok, GitHub Copilot, Codestral, DeepSeek, OpenRouter, OpenCode Go) and any OpenAI-compatible server (LM Studio, llama.cpp, vLLM, Jan…); Claude via the Anthropic Messages API; and Gemini.  Providers are registered through the generic provider system.
 - *Web Search* -- Inline =@search(query)= syntax for real-time web search via Ollama's API
 - *Interactive Menus* -- Transient popup menus with role-based command grouping
 - *Roles & Presets* -- Switchable command configurations (developer, writer, tutor, documenter, custom); each command carries a =:destination= hint (=chat= or =in-buffer=) so rewrites go to the right place automatically
 - *Sessions & History* -- Run several chat sessions concurrently, each with its own model, history, attachments, and in-flight request; save/load conversations and navigate prompt history; role-menu queries go to a disposable scratch session narrowed to the response while it streams (=ollama-buddy-narrow-scratch-response=) and requests are stateless unless =ollama-buddy-scratch-share-context= is set
 - *Thinking Block Folding* -- Reasoning output from Ollama models, local and cloud (=<think>= tags and API thinking fields), rendered as collapsible org headings; =TAB= on the heading to peek mid-stream
-- *Live Org Conversion (experimental, opt-in)* -- Convert complete Markdown lines to Org as they stream, tracking fenced code blocks across chunks and skipping the final whole-response conversion to avoid double conversion.  Off by default; set =ollama-buddy-stream-live-conversion= to =t= or press =L= in the transient.  Requires Markdown conversion; an unfinished line appears at the next newline or when the response ends.
-- *Raw Markdown shadow stream (experimental, opt-in)* -- Show the unfinished raw Markdown line inline in the chat buffer with the =shadow= face while live conversion runs, replacing it with converted Org when the line completes.  Raw chunks are also mirrored to a read-only shadow buffer.  Off by default; set =ollama-buddy-stream-shadow-buffer= to =t= and use =M-x ollama-buddy-stream-shadow-show= or =V= in the Tools & Settings transient for the side buffer.
+- *Live Org Conversion* -- Convert complete Markdown lines to Org as they stream, tracking fenced code blocks across chunks and skipping the final whole-response conversion to avoid double conversion.  Enabled by default; set =ollama-buddy-stream-live-conversion= to =nil= or press =L= in the transient to disable.  Requires Markdown conversion; an unfinished line appears at the next newline or when the response ends.
+- *Raw Markdown shadow stream* -- Show the unfinished raw Markdown line inline in the chat buffer with the =shadow= face while live conversion runs, replacing it with converted Org when the line completes.  Raw chunks are also mirrored to a read-only shadow buffer.  Enabled by default; set =ollama-buddy-stream-shadow-buffer= to =nil= and use =M-x ollama-buddy-stream-shadow-show= or =V= in the Tools & Settings transient for the side buffer.
 - *File Attachments* -- Attach files to conversations; native image input is supported for Ollama vision models, local and cloud where advertised.
 - *Model Management* -- Provider-grouped Ollama local/cloud and external model lists; local/cloud pull, copy, delete, unload, and launch actions; external models select/info only; categorized recommendations; cloud model support
 - *Multishot & Benchmark* -- Send the same prompt to multiple models simultaneously; benchmark all models in one command with per-model timeout
@@ -129,11 +131,41 @@ Submit queries, swap models, view token usage and statistics:
 - *RAG* -- Index local documents and source code; retrieve relevant context via semantic search; inline =@rag(query)= syntax; configurable embedding backend (Ollama =/api/embed= or any OpenAI-compatible =/v1/embeddings= service, e.g. LM Studio)
 - *In-Buffer Replace* -- Stream LLM output directly into the source buffer, replacing the selected region (or the symbol at point when no region is selected) in-place; tri-state destination override (honour =:destination=, force chat, or force in-buffer; role menu =W= cycles while staying open); accept/reject confirmation; inline diff view (shown automatically on completion; =C-c d= toggles) with word-level smerge highlighting (skipped for large regions via =ollama-buddy-rewrite-refine-max-chars=); automatic code-fence stripping
 
+** Offline Wikipedia (Kiwix)
+:PROPERTIES:
+:CUSTOM_ID: offline-wikipedia-kiwix
+:END:
+
+The =wikipedia_search= tool queries a local [[https://kiwix.org][Kiwix]] server instead of the cloud.  It combines the ZIM's full-text index with Kiwix title suggestions, so exact-title articles such as =Albert Einstein= are not pushed out of the results by list or outline pages, then fetches the best matching article as context.  Natural-language queries are simplified automatically when the title suggestions are weak, so extra words such as "original name" do not hide the main article.  No embedding index is needed.
+
+This feature is *opt-in*.  The main package does not load =ollama-buddy-kiwix=; add the =require= to your init file when you want the tool.  If you do not load it, =wikipedia_search= and its system-prompt hint are not present.
+
+1. Download a Wikipedia ZIM, for example =wikipedia_en_all_nopic= (~49 GiB), from https://library.kiwix.org.
+2. Start the server:
+   #+begin_src shell
+   kiwix-serve --port 8080 --address 127.0.0.1 \
+     ~/zim/wikipedia_en_all_nopic_YYYY-MM.zim
+   #+end_src
+3. Enable tool calling and opt in by loading the module explicitly:
+   #+begin_src emacs-lisp
+   (setq ollama-buddy-tools-enabled t)
+   (require 'ollama-buddy-kiwix)
+   #+end_src
+   The main package deliberately does not require this file, so the tool is absent unless this line runs.  With =use-package=:
+   #+begin_src emacs-lisp
+   (use-package ollama-buddy-kiwix
+     :ensure nil
+     :after ollama-buddy)
+   #+end_src
+4. Verify the connection with =M-x ollama-buddy-kiwix-status=.
+
+The tool is registered as =wikipedia_search= and marked read-only, so it remains available in safe mode.  When =ollama-buddy-kiwix-prefer= is non-nil (the default), a system-prompt instruction asks the model to consult Wikipedia before answering encyclopedic or factual questions; the tool description reinforces that preference.  Relevant options are =ollama-buddy-kiwix-base-url=, =ollama-buddy-kiwix-book=, =ollama-buddy-kiwix-max-results=, =ollama-buddy-kiwix-max-articles=, and =ollama-buddy-kiwix-article-max-chars=.  Set =ollama-buddy-kiwix-enabled= to nil before loading the module if you want the helper commands without registering the tool, or use =M-x ollama-buddy-kiwix-unregister-tool=.
+
 * Recent Changes
 
 | Version | Summary                                                                                                                                                                                                                   |
 |---------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| *8.0.1* | Experimental, opt-in live line-buffered Markdown-to-Org conversion during streaming; enable =ollama-buddy-stream-live-conversion= or press =L= in the transient.  Existing behaviour is unchanged while the option is nil.  Role-menu scratch responses now narrow to the response at request start and clear the activity bar reliably.  See [[*What's New in 8.0.1][What's New in 8.0.1]]. |
+| *8.0.1* | Live line-buffered Markdown-to-Org conversion during streaming, enabled by default (set =ollama-buddy-stream-live-conversion= to nil or press =L= to disable).  Auto-scroll and the raw Markdown shadow stream are also enabled by default.  Role-menu scratch responses narrow to the response at request start and clear the activity bar reliably.  See [[*What's New in 8.0.1][What's New in 8.0.1]]. |
 | *8.0.0* | Visual activity feedback: an animated header bar distinguishes waiting, thinking, streaming, and tool execution, and now stops cleanly on completion or cancel.  The top-level transient's primary group is renamed Quick Actions.  Includes the 7.8.0 review hardening.  See [[*What's New in 8.0.0][What's New in 8.0.0]]. |
 | *7.8.0* | Major workflow release: transient-first menus, concurrent sessions, in-buffer polish, prompt-library consolidation, Copilot provider normalization, provider-grouped model management, tool-aware history, and a rationalised keymap.  See [[*What's New in 7.8.0][What's New in 7.8.0]]. |
 | *7.7.0* | Named thinking levels and real =think: false= support; exact final-chunk token metrics; official cloud balance/usage report via API key; cloud structured-output guard; local-first Model Management ordering; refreshed Recommended Models and launch registry; removed cookie-based and OpenCode usage tracking. |

@@ -138,6 +138,7 @@ If desired, the following will get you going! (of course, have =ollama= running 
 - *Tool Calling*
 
   - Built-in tools for file operations, shell commands, buffer access, and more
+  - Optional offline Wikipedia lookup via the opt-in =ollama-buddy-kiwix= module: add =(require 'ollama-buddy-kiwix)= and run a local =kiwix-serve= instance (see README.org for setup)
   - Custom tool registration API
   - Auto-execute mode with safety controls for unsafe tools
   - Works across all provider API types (Ollama, OpenAI, Claude, Gemini, and other registered providers); actual tool support depends on the model/provider

@@ -10,21 +10,37 @@
 
 ** <2026-12-08 Tue> *8.0.1*
 
-8.0.1 adds an experimental, opt-in live Markdown-to-Org streaming path.  It is disabled by default, so the existing whole-response conversion remains the default behaviour.
+8.0.1 adds a live Markdown-to-Org streaming path, enabled by default, along with auto-scroll and the raw Markdown shadow stream.
 
 *** Features
 
-- *Live line-buffered Markdown to Org conversion (experimental, opt-in)* -- A new =ollama-buddy-stream= module can convert complete Markdown lines to Org as they arrive instead of waiting for the whole response.  It tracks fenced code blocks across chunks, handles headings, lists, emphasis, inline code, links and quotes, and skips the final whole-response conversion so text is not converted twice.  The feature is *experimental and disabled by default*: set =ollama-buddy-stream-live-conversion= to =t=, or press =L= in the top-level transient (also available under Tools & Settings), to try it.  It requires =ollama-buddy-convert-markdown-to-org=; with the option off, streaming behaviour is unchanged.  Local and remote streaming paths both use the converter, and an unfinished final line appears at the next newline or when the response ends.
+- *Live line-buffered Markdown to Org conversion* -- A new =ollama-buddy-stream= module can convert complete Markdown lines to Org as they arrive instead of waiting for the whole response.  It tracks fenced code blocks across chunks, handles headings, lists, emphasis, inline code, links and quotes, and skips the final whole-response conversion so text is not converted twice.  The feature is *enabled by default*: set =ollama-buddy-stream-live-conversion= to =nil=, or press =L= in the top-level transient (also available under Tools & Settings), to disable it.  It requires =ollama-buddy-convert-markdown-to-org=.  Local and remote streaming paths both use the converter, and an unfinished final line appears at the next newline or when the response ends.
 
 - *Early scratch response view* -- Role-menu responses that use the scratch buffer now narrow to the in-flight response as soon as the request starts, not only when the first token arrives.  The header activity bar is therefore visible during model loading and thinking, with its stage colours still distinguishing waiting, thinking, streaming, and tool activity.
 
 - *Laptop-friendly model recommendations* -- The recommended model list now includes =qwen2.5vl:3b= for OCR and document work, plus =qwen2.5:3b=, =llama3.2:3b=, =qwen2.5-coder:3b= and =qwen2.5-coder:1.5b= for CPU-only and low-memory machines.
 
+- *Offline Wikipedia tool (Kiwix)* -- A new opt-in =wikipedia_search= tool queries a local =kiwix-serve= instance serving a downloaded Wikipedia ZIM.  The main package does not load =ollama-buddy-kiwix=; add =(require 'ollama-buddy-kiwix)= to your init file to enable it.  The tool combines the ZIM's full-text index with Kiwix title suggestions, so exact-title articles are not pushed out by list or outline pages, then fetches the best article as context.  No embedding index is required.  The tool description and a system-prompt hint ask the model to prefer Wikipedia for factual and encyclopedic questions.  The module supports ZIM auto-detection from the OPDS catalogue, configurable result and article limits, namespace filtering, title-based article selection, and a diagnostic =ollama-buddy-kiwix-status= command.  The core also gains =ollama-buddy-system-prompt-additions=, a list of strings or functions that modules can contribute to the effective system prompt.  See the README for setup.
+
+- *Quiet tool progress* -- Tool preparation, execution, and completion status is now shown only in the chat header line instead of being echoed to the minibuffer.
+
+- *Concise git-commit role* -- The default =git-commit= role now asks for a one-line imperative title of at most 50 characters, followed by a blank line and a single short paragraph of description (2-3 sentences, under 60 words).
+
 - *Persistent menu model assignments* -- =ollama-buddy-update-menu-entry= now records =:model= assignments in =ollama-buddy-menu-model-overrides= and reapplies them after a role preset replaces the menu definitions.  Assignments can also be declared directly in that variable and applied with =ollama-buddy-apply-menu-model-overrides=.
 
-- *Raw Markdown shadow stream* -- =ollama-buddy-stream-shadow-buffer= shows the unfinished raw Markdown line inline in the chat buffer with the =shadow= face while live conversion is active.  Complete lines are converted and replace the preview, and every chunk is also mirrored to a read-only shadow buffer for the full raw stream.  It is optional and only active with live Org conversion; show the side buffer with =ollama-buddy-stream-shadow-show= or =V= in the Tools & Settings transient.
+- *Raw Markdown shadow stream* -- =ollama-buddy-stream-shadow-buffer= shows the unfinished raw Markdown line inline in the chat buffer with the =shadow= face while live conversion is active.  Complete lines are converted and replace the preview, and every chunk is also mirrored to a read-only shadow buffer for the full raw stream.  It is enabled by default and only active with live Org conversion; show the side buffer with =ollama-buddy-stream-shadow-show= or =V= in the Tools & Settings transient.
+
+- *Auto-scroll by default* -- =ollama-buddy-auto-scroll= now defaults to =t=.  The chat follows new output only while the cursor is at the end; moving it away still stops the follow behaviour.
 
 *** Bug Fixes
+
+- *Role-menu inline directive false positives* -- Role-menu commands append arbitrary selected text (diffs, code, documentation) to their canned prompt.  A literal =@rag(query)= or =@search(...)= in that text was being treated as an inline chat directive, so a git-commit request could unexpectedly prompt for a RAG index.  Role-menu and prompt-on-selection sends now bypass inline delimiter processing, and the remote-provider inline processor honours the same skip flag; typed chat prompts still support the directives.
+
+- *Cancelled response state leak* -- A cancelled request could leave the response accumulator and thinking state bound, so the next response was appended to the aborted text and that stale text could later be inserted into the next tool batch.  Starting a new request now clears the per-request response, thinking, tool state, and stale tool-suppression flags before streaming begins.  Cancelling also rolls the incomplete turn out of conversation history, removing its user message, tool calls, and tool results so a dangling tool exchange cannot influence the next question.
+
+- *Kiwix natural-language query fallback* -- When a Kiwix query contains extra question or request words and the title-suggestion endpoint finds no exact or prefix match, the tool retries with a stopword-stripped query.  For example, "Manchester United original name" now searches "Manchester United" and retrieves the main club article instead of the women's team or unrelated pages.
+
+- *Streaming cursor clamping* -- With auto-scroll enabled, streaming output now moves the cursor only while it was already at the end of the response. Moving point into earlier text (or scrolling away) is preserved instead of being dragged back to the incoming stream. The same follow-only-at-tail logic applies to local Ollama streams, remote provider streams, and final completion notices.
 
 - *Scratch activity bar* -- Role-menu responses that use the scratch buffer now clear their header activity bar reliably.  Each chat header uses its own session's status instead of the globally active session's status, and the animation timer now stays alive while any live chat is busy rather than stopping when one session finishes.
 

@@ -40,8 +40,8 @@
          :key ?g
          :description "Git commit message"
          :group "Custom"
-         :prompt "write a concise git commit message for the following:"
-         :system "You are a version control expert who creates clear commit messages using imperative mood, keeping summaries under 50 characters, explaining the what and why of changes, and referencing issue numbers where applicable."
+         :prompt "Write a git commit message for the following. Return only the message: a one-line imperative title of at most 50 characters, then a blank line, then one short paragraph of description (2-3 sentences, under 60 words). No headings, bullets, labels, or preamble:"
+         :system "You are a version control expert. Return ONLY a git commit message in this exact shape: (1) a one-line imperative title of at most 50 characters, with no trailing period; (2) a blank line; (3) one short descriptive paragraph of 2-3 sentences and under 60 words explaining what changed and why. Do not include headings, bullet points, labels such as 'Title:' or 'Description:', or any other text."
          :action (lambda () (ollama-buddy--send-with-command 'git-commit))
          :destination chat)
 

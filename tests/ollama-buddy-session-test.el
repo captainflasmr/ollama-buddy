@@ -689,6 +689,7 @@ matching the local Ollama response layout."
     (let ((ollama-buddy--current-model "n:test-model")
           (ollama-buddy-history-enabled nil)
           (ollama-buddy-narrow-scratch-response t)
+          (ollama-buddy-stream-live-conversion nil)
           (ollama-buddy-remote--streaming-buffer "")
           (ollama-buddy-remote--streaming-headers-done t)
           (ollama-buddy-remote--streaming-token-count 0)

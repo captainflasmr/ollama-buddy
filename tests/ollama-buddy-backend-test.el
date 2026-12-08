@@ -241,6 +241,43 @@
         (should (equal "start+rag+file+skills" result))
         (should (equal '(skills file rag) call-order))))))
 
+(ert-deftest ollama-buddy-test-remote-inline-sync-skip-flag ()
+  "Remote synchronous inline processing respects the skip flag."
+  :tags '(backend)
+  (require 'ollama-buddy-remote)
+  (let ((ollama-buddy--skip-inline-processing t)
+        (rag-called nil))
+    (cl-letf (((symbol-function 'featurep)
+               (lambda (f &rest _) (eq f 'ollama-buddy-rag)))
+              ((symbol-function 'ollama-buddy-rag-process-inline)
+               (lambda (p) (setq rag-called t) (concat p "+rag"))))
+      (should (equal "test @rag(x)"
+                     (ollama-buddy-remote--process-inline-features
+                      "test @rag(x)")))
+      (should-not rag-called))))
+
+(ert-deftest ollama-buddy-test-remote-inline-async-skip-flag ()
+  "Remote asynchronous inline processing respects the skip flag."
+  :tags '(backend)
+  (require 'ollama-buddy-remote)
+  (let ((ollama-buddy--skip-inline-processing t)
+        (rag-called nil)
+        (web-called nil)
+        (result nil))
+    (cl-letf (((symbol-function 'featurep)
+               (lambda (f &rest _)
+                 (memq f '(ollama-buddy-rag ollama-buddy-web-search))))
+              ((symbol-function 'ollama-buddy-rag-process-inline-async)
+               (lambda (p callback) (setq rag-called t) (funcall callback p)))
+              ((symbol-function 'ollama-buddy-web-search-process-inline-async)
+               (lambda (p callback) (setq web-called t) (funcall callback p))))
+      (ollama-buddy-remote--process-inline-features-async
+       "test @rag(x) @search(y)"
+       (lambda (p) (setq result p)))
+      (should-not rag-called)
+      (should-not web-called)
+      (should (equal "test @rag(x) @search(y)" result)))))
+
 ;;; Curl JSON Line Delegation Tests
 ;; ============================================================================
 
@@ -277,31 +314,54 @@
 ;; ============================================================================
 
 (ert-deftest ollama-buddy-test-cancel-sets-flag ()
-  "Test that cancel-request sets the cancelled flag."
+  "Test that cancel-request sets the cancelled flag and rolls back history."
   :tags '(backend)
-  (let ((ollama-buddy--request-cancelled nil)
-        (ollama-buddy--active-process 'mock-process)
-        (ollama-buddy--token-update-timer nil)
-        (ollama-buddy--current-token-count 0)
-        (ollama-buddy--current-token-start-time nil)
-        (ollama-buddy--last-token-count 0)
-        (ollama-buddy--last-update-time nil)
-        (ollama-buddy--stream-pending "")
-        (ollama-buddy--multishot-prompt nil)
-        (ollama-buddy--multishot-sequence nil)
-        (ollama-buddy--multishot-progress 0))
-    (cl-letf (((symbol-function 'delete-process) (lambda (_) nil))
-              ((symbol-function 'ollama-buddy--cancel-response-wait-timer) (lambda () nil))
-              ((symbol-function 'ollama-buddy--multishot-cancel-timer) (lambda () nil))
-              ((symbol-function 'ollama-buddy--update-status) (lambda (&rest _) nil)))
-      (ollama-buddy--cancel-request)
-      (should ollama-buddy--request-cancelled)
-      (should-not ollama-buddy--active-process))))
+  (let* ((buffer (generate-new-buffer " *test-chat*"))
+         (ollama-buddy--chat-buffer buffer)
+         (ollama-buddy--request-cancelled nil)
+         (ollama-buddy--active-process 'mock-process)
+         (ollama-buddy--token-update-timer nil)
+         (ollama-buddy--current-token-count 0)
+         (ollama-buddy--current-token-start-time nil)
+         (ollama-buddy--last-token-count 0)
+         (ollama-buddy--last-update-time nil)
+         (ollama-buddy--stream-pending "")
+         (ollama-buddy--current-response "partial")
+         (ollama-buddy--multishot-prompt nil)
+         (ollama-buddy--multishot-sequence nil)
+         (ollama-buddy--multishot-progress 0)
+         (ollama-buddy--current-model "test-model")
+         (ollama-buddy-history-enabled t)
+         (ollama-buddy--conversation-history-by-model (make-hash-table :test 'equal)))
+    (puthash "test-model"
+             '(((role . "user") (content . "old"))
+               ((role . "assistant") (content . "old answer"))
+               ((role . "user") (content . "cancelled"))
+               ((role . "tool") (content . "partial result")))
+             ollama-buddy--conversation-history-by-model)
+    (unwind-protect
+        (progn
+          (with-current-buffer buffer
+            (setq-local ollama-buddy--turn-history-checkpoint 2))
+          (cl-letf (((symbol-function 'delete-process) (lambda (_) nil))
+                    ((symbol-function 'ollama-buddy--cancel-response-wait-timer) (lambda () nil))
+                    ((symbol-function 'ollama-buddy--multishot-cancel-timer) (lambda () nil))
+                    ((symbol-function 'ollama-buddy--update-status) (lambda (&rest _) nil)))
+            (ollama-buddy--cancel-request)
+            (should ollama-buddy--request-cancelled)
+            (should-not ollama-buddy--active-process)
+            (should-not (boundp 'ollama-buddy--current-response))
+            (should (= 2 (length (gethash "test-model"
+                                          ollama-buddy--conversation-history-by-model))))
+            (with-current-buffer buffer
+              (should-not ollama-buddy--turn-history-checkpoint))))
+      (kill-buffer buffer))))
 
 (ert-deftest ollama-buddy-test-setup-clears-cancelled-flag ()
-  "Test that setup-chat-send clears a stale cancelled flag."
+  "Test that setup-chat-send clears stale cancellation and response state."
   :tags '(backend)
   (let* ((ollama-buddy--request-cancelled t)
+         (ollama-buddy--current-response "stale partial response")
          (ollama-buddy--chat-buffer (generate-new-buffer " *test-chat*"))
          (ollama-buddy--multishot-sequence nil)
          (ollama-buddy--current-model nil)
@@ -309,11 +369,17 @@
          (ollama-buddy--current-tool-calls nil)
          (ollama-buddy--tool-call-iteration 0)
          (ollama-buddy--active-process nil)
+         (ollama-buddy-history-enabled t)
+         (ollama-buddy--conversation-history-by-model (make-hash-table :test 'equal))
          (ollama-buddy-streaming-enabled t)
          (request (list :model "llama3.2:1b"
                         :original-model "llama3.2:1b"
                         :has-images nil
                         :prompt "test")))
+    (puthash "llama3.2:1b"
+             '(((role . "user") (content . "old"))
+               ((role . "assistant") (content . "old answer")))
+             ollama-buddy--conversation-history-by-model)
     (unwind-protect
         (cl-letf (((symbol-function 'ollama-buddy--insert-response-header)
                    (lambda (&rest _) nil))
@@ -324,8 +390,33 @@
                   ((symbol-function 'ollama-buddy--create-intro-message) (lambda () "intro"))
                   ((symbol-function 'visual-line-mode) (lambda (&rest _) nil)))
           (ollama-buddy--setup-chat-send request nil)
-          (should-not ollama-buddy--request-cancelled))
+          (should-not ollama-buddy--request-cancelled)
+          (should-not (boundp 'ollama-buddy--current-response))
+          (with-current-buffer ollama-buddy--chat-buffer
+            (should (= 2 ollama-buddy--turn-history-checkpoint))))
       (kill-buffer ollama-buddy--chat-buffer))))
+
+(ert-deftest ollama-buddy-test-cancel-rolls-back-turn-history ()
+  "Cancelling removes the incomplete turn from conversation history."
+  :tags '(backend)
+  (let* ((buffer (generate-new-buffer " *test-chat*"))
+         (ollama-buddy--chat-buffer buffer)
+         (ollama-buddy--current-model "test-model")
+         (ollama-buddy-history-enabled t)
+         (ollama-buddy--conversation-history-by-model (make-hash-table :test 'equal))
+         (history '(((role . "user") (content . "old"))
+                    ((role . "assistant") (content . "old answer"))
+                    ((role . "user") (content . "cancelled"))
+                    ((role . "tool") (content . "partial tool result")))))
+    (puthash "test-model" history ollama-buddy--conversation-history-by-model)
+    (unwind-protect
+        (with-current-buffer buffer
+          (setq-local ollama-buddy--turn-history-checkpoint 2)
+          (ollama-buddy--rollback-cancelled-turn)
+          (should-not ollama-buddy--turn-history-checkpoint)
+          (should (= 2 (length (gethash "test-model"
+                                        ollama-buddy--conversation-history-by-model)))))
+      (kill-buffer buffer))))
 
 ;;; Backend Signature Parity Tests
 ;; ============================================================================
