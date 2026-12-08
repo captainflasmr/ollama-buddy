@@ -396,6 +396,40 @@ Exposes `rewrite-args', `send-args', and `scratch-called' to BODY."
               (should-not (buffer-narrowed-p)))))
       (kill-buffer buffer))))
 
+(ert-deftest ollama-buddy-test-narrow-scratch-response-countdown-heading ()
+  "Scratch narrowing finds the latest response even with a countdown."
+  :tags '(ui)
+  (let* ((buffer (generate-new-buffer " *ob-scratch-countdown*"))
+         (session (ollama-buddy--make-session
+                   :buffer buffer :name "Scratch" :scratch t)))
+    (setq ollama-buddy--sessions (list session)
+          ollama-buddy--active-session session)
+    (unwind-protect
+        (progn
+          (with-current-buffer buffer
+            (org-mode)
+            (setq-local ollama-buddy--session session)
+            (insert "* *o:qwen2.5:3b* >> PROMPT: synonyms\n\nappropriately\n\n")
+            (insert "** [o:qwen2.5:3b: RESPONSE]\n\nfirst synonym response\n\n")
+            (insert "* *o:qwen2.5:3b* >> PROMPT: dictionary\n\nappropriately\n\n")
+            (insert "** [o:qwen2.5:3b: RESPONSE ~3s]\n\nsecond dictionary response\n\n"))
+          (let ((ollama-buddy-narrow-scratch-response t))
+            (with-current-buffer buffer
+              (ollama-buddy--narrow-scratch-response)
+              (should (buffer-narrowed-p))
+              (should (string-match-p
+                       "second dictionary response"
+                       (buffer-substring-no-properties
+                        (point-min) (point-max))))
+              (should-not (string-match-p
+                           "first synonym response"
+                           (buffer-substring-no-properties
+                            (point-min) (point-max)))))))
+      (when (buffer-live-p buffer)
+        (kill-buffer buffer))
+      (setq ollama-buddy--sessions nil
+            ollama-buddy--active-session nil))))
+
 (ert-deftest ollama-buddy-test-narrow-scratch-response-live-grows ()
   "Live narrowing follows the streaming response as it grows."
   (let ((buffer (generate-new-buffer " *ob-scratch-live*"))
@@ -519,6 +553,73 @@ Exposes `rewrite-args', `send-args', and `scratch-called' to BODY."
                          "Capabilities: tools, thinking\n\n\n"
                          text))))
       (kill-buffer ollama-buddy--chat-buffer))))
+
+(ert-deftest ollama-buddy-test-menu-model-overrides-survive-role-load ()
+  "A :model assignment is reapplied after a role preset is loaded."
+  :tags '(ui)
+  (let* ((directory (make-temp-file "ob-roles-" t))
+         (ollama-buddy-roles-directory directory)
+         (ollama-buddy-command-definitions
+          '((refactor-code :prompt "default" :action ignore)))
+         (ollama-buddy-menu-model-overrides nil)
+         (ollama-buddy-roles--current-role "default"))
+    (unwind-protect
+        (progn
+          (ollama-buddy-update-menu-entry
+           'refactor-code :model "o:qwen2.5-coder:3b")
+          (should
+           (equal "o:qwen2.5-coder:3b"
+                  (plist-get
+                   (cdr (assq 'refactor-code ollama-buddy-command-definitions))
+                   :model)))
+          (with-temp-file
+              (expand-file-name "ollama-buddy--preset__test.el" directory)
+            (insert "(setq ollama-buddy-command-definitions\n"
+                    "      '((refactor-code :prompt \"role\" :action ignore)\n"
+                    "        (other-command :prompt \"other\")))\n"))
+          (ollama-buddy-roles--load-role-preset "test")
+          (let ((entry (cdr (assq 'refactor-code
+                                  ollama-buddy-command-definitions))))
+            (should (equal "o:qwen2.5-coder:3b" (plist-get entry :model)))
+            (should (equal "role" (plist-get entry :prompt))))
+          (should
+           (equal "o:qwen2.5-coder:3b"
+                  (cdr (assq 'refactor-code
+                             ollama-buddy-menu-model-overrides)))))
+      (delete-directory directory t))))
+
+(ert-deftest ollama-buddy-test-menu-model-overrides-can-be-cleared ()
+  "Setting :model nil removes a stored model override."
+  :tags '(ui)
+  (let ((ollama-buddy-command-definitions
+         '((proofread :prompt "Proofread:" :action ignore)))
+        (ollama-buddy-menu-model-overrides nil))
+    (ollama-buddy-update-menu-entry
+     'proofread :model "o:qwen2.5:3b")
+    (should (assq 'proofread ollama-buddy-menu-model-overrides))
+    (ollama-buddy-update-menu-entry 'proofread :model nil)
+    (should-not (assq 'proofread ollama-buddy-menu-model-overrides))
+    (should-not
+     (plist-get (cdr (assq 'proofread ollama-buddy-command-definitions))
+                :model))))
+
+(ert-deftest ollama-buddy-test-apply-menu-model-overrides-direct ()
+  "Directly declared overrides are applied to matching commands."
+  :tags '(ui)
+  (let ((ollama-buddy-command-definitions
+         '((dictionary-lookup :prompt "Define:" :action ignore)
+           (synonym :prompt "Synonyms:" :action ignore)))
+        (ollama-buddy-menu-model-overrides
+         '((dictionary-lookup . "o:qwen2.5:3b")
+           (missing-command . "o:qwen2.5:3b"))))
+    (ollama-buddy-apply-menu-model-overrides)
+    (should
+     (equal "o:qwen2.5:3b"
+            (plist-get
+             (cdr (assq 'dictionary-lookup ollama-buddy-command-definitions))
+             :model)))
+    (should-not
+     (assq 'missing-command ollama-buddy-command-definitions))))
 
 (provide 'ollama-buddy-command-test)
 ;;; ollama-buddy-command-test.el ends here

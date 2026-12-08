@@ -1719,10 +1719,46 @@ PARAMETERS should be a plist with parameter names and values."
       (setf (cdr entry) (plist-put current-plist :parameters new-params))))
   ollama-buddy-command-definitions)
 
+(defcustom ollama-buddy-menu-model-overrides nil
+  "Alist mapping menu commands to models that survive role changes.
+Each entry is (COMMAND . MODEL).  `ollama-buddy-update-menu-entry'
+records :model assignments here automatically, and the overrides are
+reapplied after a role preset replaces
+`ollama-buddy-command-definitions'.  Set this directly and call
+`ollama-buddy-apply-menu-model-overrides' if you prefer to declare
+the assignments yourself."
+  :type '(alist :key-type symbol :value-type string)
+  :set (lambda (symbol value)
+         (set-default symbol value)
+         (when (fboundp 'ollama-buddy-apply-menu-model-overrides)
+           (ollama-buddy-apply-menu-model-overrides)))
+  :group 'ollama-buddy)
+
+(defun ollama-buddy-apply-menu-model-overrides ()
+  "Reapply `ollama-buddy-menu-model-overrides' to the current menu.
+Commands that are absent from the current role are skipped.  Returns
+`ollama-buddy-command-definitions'."
+  (interactive)
+  (dolist (override ollama-buddy-menu-model-overrides)
+    (when-let* ((entry (assq (car override) ollama-buddy-command-definitions)))
+      (setf (cdr entry)
+            (plist-put (cdr entry) :model (cdr override)))))
+  ollama-buddy-command-definitions)
+
 ;;;###autoload
 (defun ollama-buddy-update-menu-entry (entry-name &rest props)
   "Update menu entry ENTRY-NAME with property-value pairs in PROPS.
-PROPS should be a sequence of property-value pairs."
+PROPS should be a sequence of property-value pairs.  A :model value
+is remembered in `ollama-buddy-menu-model-overrides' and reapplied
+after a role preset replaces the menu definitions."
+  (when (plist-member props :model)
+    (let ((model (plist-get props :model)))
+      (if model
+          (setf (alist-get entry-name ollama-buddy-menu-model-overrides)
+                model)
+        (setq ollama-buddy-menu-model-overrides
+              (assq-delete-all entry-name
+                               ollama-buddy-menu-model-overrides)))))
   (when-let* ((entry (assq entry-name ollama-buddy-command-definitions)))
     (let ((current-plist (cdr entry)))
       (while props
@@ -2678,6 +2714,7 @@ Captures the elapsed wait duration before clearing."
         (progn
           (load-file preset-file)
           (setq ollama-buddy-roles--current-role role)
+          (ollama-buddy-apply-menu-model-overrides)
           (message "Loaded Ollama Buddy role: %s" role))
       (message "Role preset file not found: %s" preset-file))))
 
@@ -5062,6 +5099,11 @@ TOOL-CONTINUATION-P non-nil means this follows tool execution."
           (set-marker pos nil)))
       (setq ollama-buddy--header-inserted-p t)
       (ollama-buddy-stream-start 2)
+      ;; Narrow the scratch response view before the first token arrives,
+      ;; so the header activity bar is visible during waiting and thinking
+      ;; instead of the whole previous scratch transcript.
+      (ollama-buddy--narrow-scratch-response-live
+       ollama-buddy--response-start-position)
 
       (visual-line-mode 1))
 

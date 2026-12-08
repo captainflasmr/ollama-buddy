@@ -805,31 +805,35 @@ These appear in a dedicated \"New\" section at the top of the buffer."
            :description "Everyday conversation, Q&A and general tasks"
            :models ("gemma4:latest" "qwen3.5:4b" "qwen3.5:9b" "qwen3.5:27b"
                     "qwen3.6:27b" "qwen3.8:27b" "muse-glimmer:30b"
-                    "llama3.1:8b" "mistral:latest"))
+                    "llama3.1:8b" "mistral:latest"
+                    "qwen2.5:3b" "llama3.2:3b"))
     (:name "Reasoning (Thinking Models)"
            :description "Step-by-step problem solving and analysis"
            :models ("qwen3.5:4b" "qwen3.5:9b" "qwen3.5:27b"
                     "qwen3.6:27b" "qwen3.8:27b" "gpt-oss:20b"
                     "deepseek-r1:8b" "phi4-reasoning:14b"
-                    "lfm2.5-thinking:1.2b" "nemotron-3-nano:4b"))
+                    "lfm2.5-thinking:1.2b" "nemotron-3-nano:4b"
+                    "deepseek-r1:1.5b"))
     (:name "Efficient & Capable"
            :description "Smaller models balancing speed, quality and memory"
            :models ("gemma4:e2b" "gemma4:e4b" "gemma4:12b" "gemma4:26b"
                     "gemma3n:e2b" "gemma3n:e4b" "lfm3:1.7b"
-                    "nemotron-3.5-bolt:e4b" "granite4.2:3b"))
+                    "nemotron-3.5-bolt:e4b" "granite4.2:3b"
+                    "qwen2.5:3b" "llama3.2:3b"))
     (:name "Coding & Agentic"
            :description "Code generation, review, debugging and agent workflows"
            :models ("qwen3-coder:30b" "qwen3-coder-next" "devstral-small-2:24b"
                     "glm-4.7-flash" "rnj-1:8b" "mimo-v2.6:9b"
                     "ripple-preview" "flint:40b" "laguna-xs-2.1"
-                    "qwen2.5-coder:7b"))
+                    "qwen2.5-coder:7b" "qwen2.5-coder:3b"
+                    "qwen2.5-coder:1.5b"))
     (:name "General Alternatives"
            :description "Other popular and versatile models"
            :models ("llama3.3:70b" "mistral-small3.2:24b" "granite4.2:8b"
                     "olmo-3:7b" "phi4:14b" "command-r7b" "smollm2:1.7b"))
     (:name "Vision & Multimodal"
            :description "Image, video and document understanding"
-           :models ("qwen3-vl:8b" "qwen3-vl:30b" "gemma4:12b"
+           :models ("qwen2.5vl:3b" "qwen3-vl:8b" "qwen3-vl:30b" "gemma4:12b"
                     "lfm3-vl:2b" "mimo-v2.6:9b" "minicpm-v4.6:1b"
                     "granite3.2-vision:2b" "gemma3n:e4b"))
     (:name "Embedding (RAG)"
@@ -1553,6 +1557,12 @@ The bar distinguishes waiting, thinking, streaming, and tool activity."
 (defvar ollama-buddy--response-countdown-marker nil
   "Marker pointing to the start of countdown text in the RESPONSE header.")
 
+(defconst ollama-buddy--response-heading-regexp
+  "^\\*\\* \\[.*: RESPONSE.*\\]"
+  "Regexp matching a response heading line.
+The `.*` after RESPONSE covers the countdown suffix (for example
+`~3s`) and the `with N image(s)` suffix.")
+
 (defvar ollama-buddy--response-heading-marker nil
   "Marker at the start of the current `** [model: RESPONSE]` heading.
 Used by `ollama-buddy--insert-response-properties' to add a property
@@ -1623,6 +1633,12 @@ message while this is set.")
 
 (defvar ollama-buddy--status "Idle"
   "Current status of the Ollama request.")
+
+(defvar-local ollama-buddy--header-status nil
+  "Status shown in this chat buffer's header line.
+When nil, use the global `ollama-buddy--status'.  Keeping a copy per
+buffer means completing a scratch session cannot leave that buffer's
+activity bar showing the status of another active session.")
 
 (defvar ollama-buddy--suppress-tools-once nil
   "When non-nil, omit the tools schema from the very next send request.
@@ -3434,7 +3450,7 @@ non-nil.  Earlier turns remain available after `widen'."
           (widen)
           (save-excursion
             (goto-char (point-max))
-            (when (re-search-backward "^\\*\\* \\[.*: RESPONSE\\]" nil t)
+            (when (re-search-backward ollama-buddy--response-heading-regexp nil t)
               (let ((heading (point)))
                 (goto-char heading)
                 (org-end-of-meta-data t)
@@ -4215,7 +4231,7 @@ current buffer.  Does nothing when no heading is found."
                  (save-excursion
                    (goto-char marker)
                    (beginning-of-line)
-                   (looking-at-p "\\*\\* \\[.*: RESPONSE")))
+                   (looking-at-p ollama-buddy--response-heading-regexp)))
             (save-excursion
               (goto-char marker)
               (end-of-line)
@@ -4226,7 +4242,7 @@ current buffer.  Does nothing when no heading is found."
            (t
             (save-excursion
               (goto-char (point-max))
-              (when (re-search-backward "^\\*\\* \\[.*: RESPONSE.*\\]" nil t)
+              (when (re-search-backward ollama-buddy--response-heading-regexp nil t)
                 (end-of-line)
                 (point)))))))
     (when insert-pos
@@ -4364,15 +4380,20 @@ Returns a propertized string with the SVG image."
               bar-text)))))
     ""))
 
-(defun ollama-buddy--activity-kind ()
-  "Return the current activity kind, or nil when idle.
-Kinds are `thinking', `streaming', `tools', and `waiting'."
-  (let* ((status (downcase (or ollama-buddy--status "")))
+(defun ollama-buddy--activity-kind (&optional status)
+  "Return the activity kind for STATUS, or nil when idle.
+STATUS defaults to the global `ollama-buddy--status'.  Kinds are
+`thinking', `streaming', `tools', and `waiting'.  An explicit STATUS
+is judged only by its text, so another session's process cannot make
+a quiet chat look busy."
+  (let* ((explicit (and status t))
+         (status (downcase (or status ollama-buddy--status "")))
          (terminal (string-match-p
                     "\\(?:completed\\|finished\\|cancelled\\|canceled\\|interrupted\\|error\\|failed\\|offline\\|idle\\)"
                     status))
          (process-live
-          (and (bound-and-true-p ollama-buddy--active-process)
+          (and (not explicit)
+               (bound-and-true-p ollama-buddy--active-process)
                (process-live-p ollama-buddy--active-process)))
          (active (and (not terminal)
                       (or process-live
@@ -4398,26 +4419,42 @@ Kinds are `thinking', `streaming', `tools', and `waiting'."
     ('tools 'ollama-buddy-activity-tools-face)
     (_ 'ollama-buddy-activity-waiting-face)))
 
+(defun ollama-buddy--activity-any-p ()
+  "Return non-nil when the active status or any chat header is busy."
+  (or (ollama-buddy--activity-kind)
+      (seq-some
+       (lambda (session)
+         (let ((buffer (ollama-buddy-session-buffer session)))
+           (and (buffer-live-p buffer)
+                (with-current-buffer buffer
+                  (and ollama-buddy--header-status
+                       (ollama-buddy--activity-kind
+                        ollama-buddy--header-status))))))
+       (ollama-buddy--live-sessions))))
+
 (defun ollama-buddy--activity-indicator-string ()
-  "Return the animated activity-bar string for the current status."
-  (when (and ollama-buddy-show-activity-indicator
-             (ollama-buddy--activity-kind))
-    (let* ((kind (ollama-buddy--activity-kind))
-           (width (max 1 ollama-buddy-activity-bar-width))
-           (cycle (* 2 (1- width)))
-           (position (if (<= cycle 0)
-                         0
-                       (let ((p (mod ollama-buddy--activity-frame cycle)))
-                         (if (< p width) p (- cycle p)))))
-           (parts (make-list width "░")))
-      (setcar (nthcdr position parts) "█")
-      (concat (propertize (mapconcat #'identity parts "")
-                          'face (ollama-buddy--activity-face kind))
-              " "))))
+  "Return the animated activity-bar string for this buffer's status.
+The chat header uses its own session's status rather than whichever
+session happens to be active."
+  (when ollama-buddy-show-activity-indicator
+    (let* ((status (or ollama-buddy--header-status ollama-buddy--status))
+           (kind (ollama-buddy--activity-kind status)))
+      (when kind
+        (let* ((width (max 1 ollama-buddy-activity-bar-width))
+               (cycle (* 2 (1- width)))
+               (position (if (<= cycle 0)
+                             0
+                           (let ((p (mod ollama-buddy--activity-frame cycle)))
+                             (if (< p width) p (- cycle p)))))
+               (parts (make-list width "░")))
+          (setcar (nthcdr position parts) "█")
+          (concat (propertize (mapconcat #'identity parts "")
+                              'face (ollama-buddy--activity-face kind))
+                  " "))))))
 
 (defun ollama-buddy--activity-tick ()
   "Advance the activity animation and refresh header lines."
-  (if (ollama-buddy--activity-kind)
+  (if (ollama-buddy--activity-any-p)
       (progn
         (setq ollama-buddy--activity-frame
               (1+ ollama-buddy--activity-frame))
@@ -4436,11 +4473,13 @@ Kinds are `thinking', `streaming', `tools', and `waiting'."
   (when (timerp ollama-buddy--activity-timer)
     (cancel-timer ollama-buddy--activity-timer)
     (setq ollama-buddy--activity-timer nil))
-  (setq ollama-buddy--activity-frame 0))
+  (setq ollama-buddy--activity-frame 0)
+  ;; Clear the last animated frame from every header line.
+  (force-mode-line-update t))
 
 (defun ollama-buddy--activity-sync ()
-  "Start or stop the activity animation for the current status."
-  (if (ollama-buddy--activity-kind)
+  "Start or stop the activity animation when any chat is busy."
+  (if (ollama-buddy--activity-any-p)
       (ollama-buddy--activity-start)
     (ollama-buddy--activity-stop)))
 
@@ -4449,6 +4488,9 @@ Kinds are `thinking', `streaming', `tools', and `waiting'."
 STATUS is the current operation status.
 ORIGINAL-MODEL is the model that was requested.
 ACTUAL-MODEL is the model being used instead."
+  (let ((buffer (get-buffer-create ollama-buddy--chat-buffer)))
+    (with-current-buffer buffer
+      (setq-local ollama-buddy--header-status status)))
   (setq ollama-buddy--status status)
   (ollama-buddy--activity-sync)
   (when ollama-buddy-show-context-percentage

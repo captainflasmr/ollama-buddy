@@ -344,6 +344,117 @@ rather than making them unbound."
                         (ollama-buddy-session-buffer
                          ollama-buddy--active-session))))))))
 
+(ert-deftest ollama-buddy-test-setup-chat-send-narrows-scratch-early ()
+  "A scratch request narrows to the response before streaming starts."
+  :tags '(core)
+  (ollama-buddy-test--with-clean-sessions
+    (let* ((scratch (ollama-buddy--create-session
+                     "Scratch" "*OB Scratch Early*" t))
+           (buffer (ollama-buddy-session-buffer scratch))
+           (ollama-buddy--chat-buffer (buffer-name buffer))
+           (ollama-buddy--active-session scratch)
+           (ollama-buddy-narrow-scratch-response t)
+           (ollama-buddy-streaming-enabled t)
+           (ollama-buddy--multishot-sequence nil)
+           (ollama-buddy--current-model "test-model")
+           (ollama-buddy--current-prompt "test")
+           (ollama-buddy--current-tool-calls nil)
+           (ollama-buddy--tool-call-iteration 0)
+           (ollama-buddy--active-process nil)
+           (ollama-buddy--request-cancelled nil)
+           (ollama-buddy--last-response-metrics nil)
+           (request (list :model "test-model"
+                          :original-model "test-model"
+                          :has-images nil
+                          :prompt "test")))
+      (with-current-buffer buffer
+        (org-mode)
+        (insert "* *old-model* >> PROMPT: previous question\n\nold answer\n\n")
+        (setq-local ollama-buddy--session scratch))
+      (cl-letf (((symbol-function 'pop-to-buffer) (lambda (&rest _) nil))
+                ((symbol-function 'set-register) (lambda (&rest _) nil))
+                ((symbol-function 'ollama-buddy--update-status)
+                 (lambda (&rest _) nil))
+                ((symbol-function 'ollama-buddy--start-response-wait-timer)
+                 (lambda (&rest _) nil))
+                ((symbol-function 'visual-line-mode) (lambda (&rest _) nil)))
+        (ollama-buddy--setup-chat-send request nil))
+      (with-current-buffer buffer
+        (should (buffer-narrowed-p))
+        ;; No response text has arrived yet, so the early view is empty.
+        (should (= (point-min) (point-max)))
+        (should (string-match-p
+                 "\\*\\* \\[test-model: RESPONSE\\]"
+                 (save-restriction
+                   (widen)
+                   (buffer-substring-no-properties
+                    (point-min) (point-max)))))))))
+
+(ert-deftest ollama-buddy-test-activity-header-uses-session-status ()
+  "A completed scratch header ignores another session's active status."
+  :tags '(core)
+  (ollama-buddy-test--with-clean-sessions
+    (let* ((normal (ollama-buddy--create-session "normal"))
+           (scratch (ollama-buddy--create-session "scratch"
+                                                  "*OB Scratch Test*" t)))
+      ;; The normal session is still streaming; the scratch session is done.
+      (with-current-buffer (ollama-buddy-session-buffer normal)
+        (setq-local ollama-buddy--header-status
+                    "Streaming from OpenAI..."))
+      (with-current-buffer (ollama-buddy-session-buffer scratch)
+        (setq-local ollama-buddy--header-status "Finished [10 2.0]"))
+      (let ((ollama-buddy--status "Streaming from OpenAI...")
+            (ollama-buddy-show-activity-indicator t)
+            (ollama-buddy--active-process nil))
+        (with-current-buffer (ollama-buddy-session-buffer scratch)
+          (should-not (ollama-buddy--activity-indicator-string)))
+        (with-current-buffer (ollama-buddy-session-buffer normal)
+          (should (ollama-buddy--activity-indicator-string)))))))
+
+(ert-deftest ollama-buddy-test-activity-any-p-checks-all-sessions ()
+  "The activity timer sees a busy non-active chat session."
+  :tags '(core)
+  (ollama-buddy-test--with-clean-sessions
+    (let ((session (ollama-buddy--create-session "other")))
+      (with-current-buffer (ollama-buddy-session-buffer session)
+        (setq-local ollama-buddy--header-status "Working..."))
+      (let ((ollama-buddy--status "Idle")
+            (ollama-buddy--active-process nil))
+        (should (ollama-buddy--activity-any-p))))))
+
+(ert-deftest ollama-buddy-test-update-status-records-buffer-status ()
+  "Updating a session's status stores it in that session's header."
+  :tags '(core)
+  (ollama-buddy-test--with-clean-sessions
+    (let ((session (ollama-buddy--create-session "status-test")))
+      (let ((ollama-buddy--chat-buffer
+             (buffer-name (ollama-buddy-session-buffer session)))
+            (ollama-buddy-show-context-percentage nil)
+            (ollama-buddy-show-history-indicator nil)
+            (ollama-buddy-show-params-in-header nil)
+            (ollama-buddy--current-model "test-model")
+            (ollama-buddy--current-attachments nil)
+            (ollama-buddy--multishot-sequence nil))
+        (cl-letf (((symbol-function 'ollama-buddy--check-status)
+                   (lambda (&rest _) t))
+                  ((symbol-function 'ollama-buddy--cloud-model-p)
+                   (lambda (_) nil))
+                  ((symbol-function 'ollama-buddy--model-supports-tools)
+                   (lambda (_) nil))
+                  ((symbol-function 'ollama-buddy--model-supports-vision)
+                   (lambda (_) nil))
+                  ((symbol-function 'ollama-buddy--thinking-indicator)
+                   (lambda (_) ""))
+                  ((symbol-function 'ollama-buddy--get-system-prompt-display)
+                   (lambda () ""))
+                  ((symbol-function 'ollama-buddy--update-multishot-status)
+                   (lambda () "")))
+          (ollama-buddy--update-status "Finished [1 1.0]")))
+      (with-current-buffer (ollama-buddy-session-buffer session)
+        (should (equal "Finished [1 1.0]"
+                       ollama-buddy--header-status)))
+      (ollama-buddy--activity-stop))))
+
 (ert-deftest ollama-buddy-test-session-state-restores-unbound ()
   "Unbound state variables are restored as unbound across switches."
   :tags '(core)

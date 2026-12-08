@@ -38,6 +38,11 @@ For a deeper dive have a ganders at:
 8.0.1 adds an experimental, opt-in live Markdown-to-Org streaming path.  It is off by default, so existing behaviour is unchanged.
 
 - *Live Org conversion (experimental, opt-in)* -- Complete Markdown lines can now be converted to Org as they stream.  Fenced code blocks are tracked across chunks, the final whole-response conversion is skipped to avoid double conversion, and both local and remote streaming paths are supported.  Enable it with =ollama-buddy-stream-live-conversion= or =L= in the transient; it requires =ollama-buddy-convert-markdown-to-org=.
+- *Early scratch response view* -- Role-menu responses now narrow to the in-flight response as soon as the request starts, so the header activity bar is visible during model loading and thinking.  The bar keeps its stage colours: waiting, thinking, streaming, and tools.
+- *Laptop-friendly model recommendations* -- The recommended model list now includes =qwen2.5vl:3b= for OCR and document work, plus =qwen2.5:3b=, =llama3.2:3b=, =qwen2.5-coder:3b= and =qwen2.5-coder:1.5b= for CPU-only and low-memory machines.
+- *Persistent menu model assignments* -- =:model= assignments made with =ollama-buddy-update-menu-entry= are remembered and reapplied after switching roles.  Direct declarations can be placed in =ollama-buddy-menu-model-overrides= and applied with =ollama-buddy-apply-menu-model-overrides=.
+- *Scratch activity bar fix* -- Each chat header now uses its own session's status, so completing a Role menu response in the scratch buffer no longer leaves the pulsing activity bar behind when another session is active.
+- *Scratch narrowing fix* -- Response headings with countdown or image suffixes are now recognised, so a second Role menu command no longer narrows back to the first response when its stream finishes.
 
 * What's New in 8.0.0
 
@@ -126,7 +131,7 @@ Submit queries, swap models, view token usage and statistics:
 
 | Version | Summary                                                                                                                                                                                                                   |
 |---------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| *8.0.1* | Experimental, opt-in live line-buffered Markdown-to-Org conversion during streaming; enable =ollama-buddy-stream-live-conversion= or press =L= in the transient.  Existing behaviour is unchanged while the option is nil.  See [[*What's New in 8.0.1][What's New in 8.0.1]]. |
+| *8.0.1* | Experimental, opt-in live line-buffered Markdown-to-Org conversion during streaming; enable =ollama-buddy-stream-live-conversion= or press =L= in the transient.  Existing behaviour is unchanged while the option is nil.  Role-menu scratch responses now narrow to the response at request start and clear the activity bar reliably.  See [[*What's New in 8.0.1][What's New in 8.0.1]]. |
 | *8.0.0* | Visual activity feedback: an animated header bar distinguishes waiting, thinking, streaming, and tool execution, and now stops cleanly on completion or cancel.  The top-level transient's primary group is renamed Quick Actions.  Includes the 7.8.0 review hardening.  See [[*What's New in 8.0.0][What's New in 8.0.0]]. |
 | *7.8.0* | Major workflow release: transient-first menus, concurrent sessions, in-buffer polish, prompt-library consolidation, Copilot provider normalization, provider-grouped model management, tool-aware history, and a rationalised keymap.  See [[*What's New in 7.8.0][What's New in 7.8.0]]. |
 | *7.7.0* | Named thinking levels and real =think: false= support; exact final-chunk token metrics; official cloud balance/usage report via API key; cloud structured-output guard; local-first Model Management ordering; refreshed Recommended Models and launch registry; removed cookie-based and OpenCode usage tracking. |
@@ -387,6 +392,8 @@ Configure targets:
   (with-eval-after-load 'dired
     (define-key dired-mode-map (kbd "C-c C-a") #'ollama-buddy-dired-attach-marked-files)))
 #+end_src
+
+Model assignments made with =ollama-buddy-update-menu-entry= are remembered and reapplied after switching roles.  You can also set =ollama-buddy-menu-model-overrides= directly and call =M-x ollama-buddy-apply-menu-model-overrides=.
 
 * Key Bindings (Chat Buffer)
 

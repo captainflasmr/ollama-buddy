@@ -719,7 +719,7 @@ so a rebuilt tool batch replaces the empty eager response heading."
     (save-restriction
       (widen)
       (goto-char start-point)
-      (if (not (re-search-backward "^\\*\\* \\[[^]\n]*: RESPONSE\\]" nil t))
+      (if (not (re-search-backward ollama-buddy--response-heading-regexp nil t))
           start-point
         (goto-char (line-beginning-position))
         (skip-chars-backward " \t\n")
