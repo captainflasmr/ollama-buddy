@@ -11,7 +11,8 @@
         (ollama-buddy-airplane-mode nil)
         (ollama-buddy-marker-prefix "o:")
         (ollama-buddy-cloud-marker-prefix "u:")
-        (ollama-buddy--model-letters nil))
+        (ollama-buddy--model-letters nil)
+        (ollama-buddy--models-metadata-cache (make-hash-table :test 'equal)))
     (unwind-protect
         (cl-letf (((symbol-function 'ollama-buddy--get-models)
                    (lambda (&rest _) '("llama3.2:1b" "qwen3:8b")))
@@ -34,6 +35,10 @@
                    (lambda (_) nil))
                   ((symbol-function 'ollama-buddy--model-supports-thinking)
                    (lambda (_) nil)))
+          (puthash "llama3.2:1b" '((size . 2147483648))
+                   ollama-buddy--models-metadata-cache)
+          (puthash "qwen3:8b" '((size . 5368709120))
+                   ollama-buddy--models-metadata-cache)
           (ollama-buddy-manage-models)
           (with-current-buffer "*Ollama Models Management*"
             (let ((text (buffer-string)))
@@ -48,6 +53,8 @@
               (should (string-match-p "Pull" text))
               (should (string-match-p "Copy" text))
               (should (string-match-p "Delete" text))
+              (should (string-match-p "2.0 GB" text))
+              (should (string-match-p "5.0 GB" text))
               ;; External rows expose only Select and Info.
               (let* ((start (string-match "\\*\\* p: Copilot" text))
                      (end (string-match "\\*\\* n: OpenCode Go" text))

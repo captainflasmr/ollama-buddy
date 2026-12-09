@@ -3877,6 +3877,13 @@ TCP packets split a JSON object across multiple filter calls."
       (format "%.0f MB" (/ (float bytes) 1048576)))
      (t (format "%d B" bytes)))))
 
+(defun ollama-buddy--model-disk-size-string (model)
+  "Return the formatted on-disk size for local MODEL, or nil.
+Provider and cloud models normally have no size metadata."
+  (let* ((meta (gethash model ollama-buddy--models-metadata-cache))
+         (size (and meta (alist-get 'size meta))))
+    (and size (ollama-buddy--format-model-size size))))
+
 (defun ollama-buddy--model-annotation (model)
   "Return annotation string for MODEL in completing-read.
 Shows provider, capability indicators, running status, display name,
@@ -3889,7 +3896,7 @@ context window, parameter count, quantization, and disk size."
          ;; Local Ollama model fields
          (params       (when meta (alist-get 'parameter-size meta)))
          (quant        (when meta (alist-get 'quantization meta)))
-         (size         (when meta (ollama-buddy--format-model-size (alist-get 'size meta))))
+         (size         (ollama-buddy--model-disk-size-string model))
          ;; Remote provider fields
          (provider     (ollama-buddy--get-provider-label model))
          (display-name (when meta (alist-get 'display-name meta)))
@@ -5843,6 +5850,9 @@ Modifies the variable in place."
              'action `(lambda (_)
                         (ollama-buddy-select-model ,model))
              'help-echo (format "Select %s" model))
+            (let ((size (ollama-buddy--model-disk-size-string model)))
+              (when size
+                (insert (propertize (format "  %s" size) 'face 'shadow))))
             (insert "  ")
             (insert-text-button
              "Unload"
@@ -5898,6 +5908,10 @@ Modifies the variable in place."
               (insert " ⊙"))
             (when (ollama-buddy--model-supports-thinking model)
               (insert " ✦"))
+
+            (let ((size (ollama-buddy--model-disk-size-string model)))
+              (when size
+                (insert (propertize (format "  %s" size) 'face 'shadow))))
 
             (insert "  ")
 
