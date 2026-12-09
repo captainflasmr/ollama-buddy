@@ -24,6 +24,8 @@
 
 - *Quiet tool progress* -- Tool preparation, execution, and completion status is now shown only in the chat header line instead of being echoed to the minibuffer.
 
+- *Default header auto-scroll indicator* -- The =↓= marker has been removed from the header line.  Auto-scroll itself is unchanged and still toggles with =G= or `ollama-buddy-toggle-auto-scroll`.
+
 - *Concise git-commit role* -- The default =git-commit= role now asks for a one-line imperative title of at most 50 characters, followed by a blank line and a single short paragraph of description (2-3 sentences, under 60 words).
 
 - *Role-menu prompt history* -- Canned role-menu command prompts are no longer added to =M-p= prompt history by default, so generated prompts such as the git-commit instruction do not clutter recall.  Set =ollama-buddy-command-prompts-in-history= to =t= to restore the old behaviour.

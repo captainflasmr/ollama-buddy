@@ -4639,7 +4639,6 @@ ACTUAL-MODEL is the model being used instead."
                               (propertize (format "⊕%d " (ollama-buddy-rag-count))
                                           'face '(:weight bold))
                             ""))
-           (scroll-indicator (if ollama-buddy-auto-scroll "↓" ""))
            (format-indicator (if (and ollama-buddy--response-format
                                       (not (ollama-buddy--cloud-model-p model)))
                                 (propertize "⚙" 'face '(:weight bold))
@@ -4659,10 +4658,9 @@ ACTUAL-MODEL is the model being used instead."
                   (replace-regexp-in-string
                    "%" "%%"
                    (concat
-                    (format "%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s %s%s%s %s%s%s"
+                    (format "%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s %s%s%s %s%s%s"
                             airplane-indicator
                             curl-indicator
-                            scroll-indicator
                             (if ollama-buddy-streaming-enabled "" "x")
                             (ollama-buddy--add-context-to-status-format)
                             (if ollama-buddy-global-system-prompt-enabled "" "<")
