@@ -40,6 +40,48 @@
       (should (equal "one" (ollama-buddy-session-name first)))
       (should (equal "two" (ollama-buddy-session-name second))))))
 
+(ert-deftest ollama-buddy-test-session-meaningful-name-uses-first-prompt ()
+  "An unnamed session falls back to a name generated from its first prompt."
+  :tags '(core)
+  (ollama-buddy-test--with-clean-sessions
+    (let ((session (ollama-buddy--create-session)))
+      (ollama-buddy--session-activate session)
+      (setq ollama-buddy--current-model "test-model")
+      (puthash "test-model"
+               '(((role . "assistant") (content . "preamble"))
+                 ((role . "tool") (content . "tool result"))
+                 ((role . "user") (content . "What about Eliza Dushku")))
+               ollama-buddy--conversation-history-by-model)
+      (should (equal "eliza-dushku"
+                     (ollama-buddy--meaningful-session-name)))
+      (setq ollama-buddy-current-session-name "my-custom-name")
+      (should (equal "my-custom-name"
+                     (ollama-buddy--meaningful-session-name))))))
+
+(ert-deftest ollama-buddy-test-session-save-uses-heuristic-name ()
+  "Saving an unnamed session proposes its first-prompt heuristic name."
+  :tags '(core)
+  (ollama-buddy-test--with-clean-sessions
+    (let* ((dir (make-temp-file "ob-sessions-" t))
+           (ollama-buddy-sessions-directory dir)
+           (session (ollama-buddy--create-session))
+           (captured-default nil))
+      (unwind-protect
+          (progn
+            (ollama-buddy--session-activate session)
+            (setq ollama-buddy--current-model "test-model")
+            (puthash "test-model"
+                     '(((role . "user")
+                        (content . "What about Eliza Dushku")))
+                     ollama-buddy--conversation-history-by-model)
+            (cl-letf (((symbol-function 'read-string)
+                       (lambda (_prompt default &rest _)
+                         (setq captured-default default)
+                         "saved-session")))
+              (ollama-buddy-sessions-save))
+            (should (string-match-p "eliza-dushku" captured-default)))
+        (delete-directory dir t)))))
+
 (ert-deftest ollama-buddy-test-session-state-isolation ()
   "Switching sessions preserves model and history independently."
   :tags '(core)

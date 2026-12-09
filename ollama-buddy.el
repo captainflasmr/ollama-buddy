@@ -2206,12 +2206,19 @@ Called after each completed response to protect against data loss."
     (error nil)))
 
 (defun ollama-buddy--generate-session-name ()
-  "Generate a session name from the first user message.
+  "Generate a session name from the first valid user message.
 Filters stop words and returns up to 5 key words joined by hyphens."
   (when-let* ((history (gethash ollama-buddy--current-model
                                 ollama-buddy--conversation-history-by-model nil))
-              (first-msg (car history))
-              (content (cdr (assoc 'content first-msg))))
+              (first-msg (cl-find-if
+                          (lambda (message)
+                            (and (equal (alist-get 'role message) "user")
+                                 (let ((content (alist-get 'content message)))
+                                   (and (stringp content)
+                                        (not (string-empty-p
+                                              (string-trim content)))))))
+                          history))
+              (content (alist-get 'content first-msg)))
     (let* ((stop-words '("the" "a" "an" "is" "are" "was" "were" "be" "been"
                          "being" "have" "has" "had" "do" "does" "did" "will"
                          "would" "could" "should" "may" "might" "can" "shall"
@@ -2229,6 +2236,27 @@ Filters stop words and returns up to 5 key words joined by hyphens."
       (if key-words
           (string-join key-words "-")
         (string-join (seq-take (split-string content) 5) "-")))))
+
+(defun ollama-buddy--meaningful-session-name ()
+  "Return a meaningful name for the current session.
+The automatically allocated buffer name (for example \"Ollama Buddy
+Chat\") is not considered meaningful; in that case fall back to the
+heuristic name generated from the first user prompt."
+  (let* ((session ollama-buddy--active-session)
+         (default-name
+          (and session
+               (buffer-live-p (ollama-buddy-session-buffer session))
+               (string-trim
+                (buffer-name (ollama-buddy-session-buffer session))
+                "\\*" "\\*")))
+         (current ollama-buddy-current-session-name))
+    (or (and current
+             (not (string-empty-p current))
+             (not (equal current default-name))
+             current)
+        (ollama-buddy--generate-session-name)
+        default-name
+        current)))
 
 (defun ollama-buddy--hash-table-to-alist (hash-table)
   "Convert HASH-TABLE to an alist for serialization."
@@ -2254,8 +2282,7 @@ Filters stop words and returns up to 5 key words joined by hyphens."
 (defun ollama-buddy-sessions-save ()
   "Save the current Ollama Buddy session including attachments."
   (interactive)
-  (let* ((description (or ollama-buddy-current-session-name
-                          (ollama-buddy--generate-session-name)))
+  (let* ((description (ollama-buddy--meaningful-session-name))
          (default-name (concat (format-time-string "%F-%H%M%S")
                                (if (and description (not (string-empty-p description)))
                                    (concat "-" description)
