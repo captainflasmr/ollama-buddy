@@ -28,6 +28,8 @@
 
 - *Role-menu prompt history* -- Canned role-menu command prompts are no longer added to =M-p= prompt history by default, so generated prompts such as the git-commit instruction do not clutter recall.  Set =ollama-buddy-command-prompts-in-history= to =t= to restore the old behaviour.
 
+- *Provider model context sizes* -- Registered external provider models such as =n:deepseek-v4.1-flash= are now treated as internet models, so their fallback context size is 128K rather than the local 4K default.  DeepSeek V4.1 Flash is mapped to its real 1,048,576-token window, and DeepSeek V4 Flash to 1,000,000 tokens.
+
 - *Session save naming* -- Saving a session that still has its allocated buffer name (for example \"Ollama Buddy Chat\") now falls back to the heuristic name generated from the first user prompt, instead of embedding the allocated name in the saved session title.
 
 - *Persistent menu model assignments* -- =ollama-buddy-update-menu-entry= now records =:model= assignments in =ollama-buddy-menu-model-overrides= and reapplies them after a role preset replaces the menu definitions.  Assignments can also be declared directly in that variable and applied with =ollama-buddy-apply-menu-model-overrides=.

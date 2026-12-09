@@ -178,6 +178,8 @@ First character is for filled portion, second for empty portion."
     ("qwen3:8b" . 8192)
     ("deepseek-r1:7b" . 8192)
     ("deepseek-r1:1.5b" . 4096)
+    ("deepseek-v4.1-flash" . 1048576)
+    ("deepseek-v4-flash" . 1000000)
     ("gemma4" . 131072)
     ("gemma4:e2b" . 131072)
     ("gemma4:e4b" . 131072)
@@ -1393,6 +1395,8 @@ For remote models keys are the full prefixed name with fields:
     ("grok-2"               . 131072)
     ("grok-1"               . 8192)
     ;; DeepSeek
+    ("deepseek-v4.1-flash" . 1048576)
+    ("deepseek-v4-flash"   . 1000000)
     ("deepseek-chat"        . 65536)
     ("deepseek-reasoner"    . 65536)
     ;; Mistral / Codestral
@@ -3887,11 +3891,13 @@ or are in `ollama-buddy-cloud-models'."
 (defun ollama-buddy--internet-model-p (model)
   "Return non-nil if MODEL requires internet access.
 This includes Ollama cloud models and all external provider models
-\(OpenAI, Claude, Gemini, Grok, Copilot, Codestral, DeepSeek, OpenRouter)."
+\(OpenAI, Claude, Gemini, Grok, Copilot, Codestral, DeepSeek, OpenRouter,
+OpenCode Go)."
   (when model
     (or (ollama-buddy--cloud-model-p model)
+        (ollama-buddy--provider-registered-model-p model)
         (seq-some (lambda (prefix) (string-prefix-p prefix model))
-                  '("a:" "c:" "g:" "k:" "p:" "s:" "d:" "r:")))))
+                  '("a:" "c:" "g:" "k:" "p:" "s:" "d:" "r:" "n:")))))
 
 (defun ollama-buddy-toggle-airplane-mode ()
   "Toggle airplane mode on/off.

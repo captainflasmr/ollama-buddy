@@ -61,3 +61,24 @@
                 (should-not (string-match-p "Launch" section))))))
       (when (get-buffer "*Ollama Models Management*")
         (kill-buffer "*Ollama Models Management*")))))
+
+(ert-deftest ollama-buddy-test-provider-model-context-size ()
+  "Provider-prefixed models use their real context window, not 4096."
+  :tags '(core)
+  (let ((ollama-buddy--models-metadata-cache (make-hash-table :test 'equal))
+        (ollama-buddy--model-context-sizes (make-hash-table :test 'equal))
+        (ollama-buddy--model-context-sources (make-hash-table :test 'equal))
+        (ollama-buddy--provider-labels
+         (cons '("n:" . "OpenCode Go") ollama-buddy--provider-labels)))
+    (should (ollama-buddy--internet-model-p "n:deepseek-v4.1-flash"))
+    (should (= 1048576
+               (ollama-buddy--get-fallback-context-size
+                "n:deepseek-v4.1-flash")))
+    (should (= 1048576
+               (ollama-buddy--get-context-window
+                "n:deepseek-v4.1-flash")))
+    (should (= 1048576
+               (ollama-buddy--get-model-context-size
+                "n:deepseek-v4.1-flash")))
+    (should (= 1000000
+               (ollama-buddy--get-context-window "n:deepseek-v4-flash")))))
