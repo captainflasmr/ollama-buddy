@@ -9,10 +9,6 @@ This document contains the current bugs/improvements, this is just for me mainly
 
 * Bugs/Improvements
 
-** TODO completion module polish
-
-Remote providers are now supported through the provider registry (provider-prefixed models use their chat API; local models keep =/api/generate=). The module still lacks progress feedback, caching, customisable temperature/system-prompt, multi-line candidate selection, and partial-accept.
-
 ** DOING structured outputs
 
 ** TODO annotate code prompt
@@ -20,8 +16,6 @@ Remote providers are now supported through the provider registry (provider-prefi
 ** TODO tool: check multiple ediffs can be added with propose_file_changes
 
 ** TODO regenerate videos
-
-** TODO No streaming with hiding reasoning corrupts output
 
 * Issues
 
