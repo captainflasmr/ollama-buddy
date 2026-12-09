@@ -4615,7 +4615,9 @@ prompt and selection go to the chat buffer."
           (when system-text
             (setq ollama-buddy--current-system-prompt system-text))
 
-          (when (and prompt-text (not (string-empty-p prompt-text)))
+          (when (and ollama-buddy-command-prompts-in-history
+                     prompt-text
+                     (not (string-empty-p prompt-text)))
             (put 'ollama-buddy--cycle-prompt-history 'history-position -1)
             (add-to-history 'ollama-buddy--prompt-history prompt-text))
 

@@ -790,6 +790,13 @@ The \"In-Buffer\" tone is automatically applied when
   :type 'integer
   :group 'ollama-buddy)
 
+(defcustom ollama-buddy-command-prompts-in-history nil
+  "Whether role-menu command prompts are added to prompt history.
+When nil (the default), only prompts you type are recorded, so canned
+role-menu prompts do not clutter =M-p= history."
+  :type 'boolean
+  :group 'ollama-buddy)
+
 (defcustom ollama-buddy-show-history-indicator nil
   "Whether to show the history indicator in the header line."
   :type 'boolean

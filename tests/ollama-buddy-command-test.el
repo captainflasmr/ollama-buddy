@@ -102,6 +102,57 @@
     (should (string-match-p "one short descriptive paragraph" system))
     (should-not (string-match-p "under 50 characters" system))))
 
+(ert-deftest ollama-buddy-test-command-prompts-not-in-history-by-default ()
+  "Role-menu command prompts do not pollute M-p history by default."
+  :tags '(ui)
+  (let ((ollama-buddy-command-definitions
+         '((test-git
+            :prompt "Write a commit message:"
+            :destination chat
+            :action ignore)))
+        (ollama-buddy-command-prompts-in-history nil)
+        (ollama-buddy--prompt-history nil))
+    (cl-letf (((symbol-function 'ollama-buddy--ensure-chat-session)
+               (lambda () nil))
+              ((symbol-function 'ollama-buddy--prepare-command-prompt)
+               (lambda (_command _selected) "Write a commit message:\n\ndiff"))
+              ((symbol-function 'ollama-buddy--send-backend)
+               (lambda (&rest _) nil)))
+      (with-temp-buffer
+        (insert "diff")
+        (goto-char (point-min))
+        (set-mark (point))
+        (goto-char (point-max))
+        (activate-mark)
+        (ollama-buddy--send-with-command 'test-git)
+        (should-not ollama-buddy--prompt-history)))))
+
+(ert-deftest ollama-buddy-test-command-prompts-history-opt-in ()
+  "Role-menu command prompts can be recorded when explicitly enabled."
+  :tags '(ui)
+  (let ((ollama-buddy-command-definitions
+         '((test-git
+            :prompt "Write a commit message:"
+            :destination chat
+            :action ignore)))
+        (ollama-buddy-command-prompts-in-history t)
+        (ollama-buddy--prompt-history nil))
+    (cl-letf (((symbol-function 'ollama-buddy--ensure-chat-session)
+               (lambda () nil))
+              ((symbol-function 'ollama-buddy--prepare-command-prompt)
+               (lambda (_command _selected) "Write a commit message:\n\ndiff"))
+              ((symbol-function 'ollama-buddy--send-backend)
+               (lambda (&rest _) nil)))
+      (with-temp-buffer
+        (insert "diff")
+        (goto-char (point-min))
+        (set-mark (point))
+        (goto-char (point-max))
+        (activate-mark)
+        (ollama-buddy--send-with-command 'test-git)
+        (should (equal '("Write a commit message:")
+                       ollama-buddy--prompt-history))))))
+
 (ert-deftest ollama-buddy-test-in-buffer-command-uses-symbol-bounds ()
   "An in-buffer rewrite without a region replaces the symbol at point."
   :tags '(ui)
